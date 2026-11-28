@@ -32,6 +32,17 @@ for (const href of [groteskUrl, monoUrl]) {
 // Before the first render: browser translate must not crash React (lib/translateGuard.ts).
 guardTranslatedDom()
 
+// Native <input switch> (Notifications toggles): load the polyfill — role +
+// switch styling — only where the platform lacks the attribute (Modern Web
+// Guidance `switch` guide). Its CSS is imported explicitly because the
+// polyfill's own stylesheet fetch doesn't survive bundling; the CSS is
+// class-scoped (.switch, added by the polyfill JS), so it stays inert where
+// the native attribute renders.
+if (!('switch' in HTMLInputElement.prototype)) {
+  void import('input-switch-polyfill')
+  void import('input-switch-polyfill/input-switch-polyfill.css')
+}
+
 const queryClient = makeQueryClient()
 
 // Offline writes (lib/outbox.ts): replay on start/online/visible; refetch everything once sent.

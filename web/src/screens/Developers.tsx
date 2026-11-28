@@ -176,7 +176,7 @@ function Playground() {
         className="mb-2 w-full rounded border border-line bg-canvas px-2 py-1 font-mono text-[12px] text-ink"
         value={path}
         onChange={(e) => setPath(e.target.value)}
-        onKeyDown={(e) => { if (e.key === "Enter") run(); }}
+        onKeyDown={(e) => { if (e.key === "Enter" && !e.nativeEvent.isComposing && e.keyCode !== 229) run(); }}
         spellCheck={false}
       />
       {err && <p className="font-mono text-[12px] text-red">Error: {err}</p>}

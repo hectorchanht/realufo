@@ -314,7 +314,7 @@ async function rerank<T extends { text: string }>(env: Env, q: string, pool: T[]
     const out = (await env.AI.run(ASK_RERANK_MODEL as any, { query: q, contexts: pool.map((c) => ({ text: c.text })) } as any)) as {
       response?: { id: number; score: number }[];
     };
-    const ranked = [...(out.response ?? [])].sort((a, b) => b.score - a.score).map((r) => pool[r.id]).filter(Boolean);
+    const ranked = (out.response ?? []).toSorted((a, b) => b.score - a.score).map((r) => pool[r.id]).filter(Boolean);
     return ranked.length === pool.length ? ranked : pool;
   } catch (e) {
     console.error("ask rerank failed", e);

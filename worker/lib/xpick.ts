@@ -109,7 +109,7 @@ async function releaseFrom(env: Env, ref: string, label: string, link: string, r
   const kinds: Record<string, number> = {};
   for (const r of rows) kinds[r.kind] = (kinds[r.kind] ?? 0) + 1;
   let media: Media = null;
-  for (const r of [...rows].sort((a, b) => Number(b.kind === "video") - Number(a.kind === "video")).slice(0, 5))
+  for (const r of rows.toSorted((a, b) => Number(b.kind === "video") - Number(a.kind === "video")).slice(0, 5))
     if ((media = await mediaFor(env, r))) break;
   return { stream: "release", ref, label, link, kinds, titles: rows.slice(0, 5).map((r) => docTitle(r.title ?? "", r.id, r.kind)), media };
 }

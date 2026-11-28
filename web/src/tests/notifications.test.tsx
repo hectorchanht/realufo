@@ -36,9 +36,12 @@ beforeEach(() => {
 describe("Notifications screen", () => {
   it("shows prefs and follows; toggling a pref posts it", async () => {
     renderAppAt("/notifications");
-    const files = await screen.findByRole("switch", { name: "All new files" });
+    // Toggles are native <input switch> (no hand-rolled role="switch" since
+    // the Modern Web Guidance migration) — query them by their labels.
+    const files = await screen.findByLabelText("All new files");
+    expect(files).toHaveAttribute("switch");
     expect(files).not.toBeChecked();
-    expect(screen.getByRole("switch", { name: "Replies to my posts" })).toBeChecked();
+    expect(screen.getByLabelText("Replies to my posts")).toBeChecked();
     expect(screen.getByRole("link", { name: "FBI" })).toHaveAttribute("href", "/agency/fbi");
     fireEvent.click(files);
     await waitFor(() => expect(posts).toContainEqual(["/api/push/prefs", { endpoint: "https://push.test/me", new_files: true }]));
@@ -53,18 +56,18 @@ describe("Notifications screen", () => {
   it("enabling re-reads the server state even when the endpoint didn't change", async () => {
     prefs = null; // server dropped the subscription; the browser still has it
     renderAppAt("/notifications");
-    const sw = await screen.findByRole("switch", { name: /Notifications on this device/ });
+    const sw = await screen.findByLabelText(/Notifications on this device/);
     await waitFor(() => expect(sw).not.toBeChecked());
     prefs = { replies: true, new_files: true, daily: true };
     fireEvent.click(sw);
-    await waitFor(() => expect(screen.getByRole("switch", { name: /Notifications on this device/ })).toBeChecked());
+    await waitFor(() => expect(screen.getByLabelText(/Notifications on this device/)).toBeChecked());
   });
 
   it("a failing enable toasts instead of rejecting", async () => {
     prefs = null;
     vi.mocked(enablePush).mockRejectedValueOnce(new Error("no push service"));
     renderAppAt("/notifications");
-    fireEvent.click(await screen.findByRole("switch", { name: /Notifications on this device/ }));
+    fireEvent.click(await screen.findByLabelText(/Notifications on this device/));
     expect(await screen.findByText(/Could not update — try again/)).toBeInTheDocument();
   });
 });

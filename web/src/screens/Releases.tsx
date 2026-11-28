@@ -38,7 +38,7 @@ export default function Releases() {
             </tr>
           </thead>
           <tbody>
-            {[...data.series].reverse().map((r) => (
+            {data.series.toReversed().map((r) => (
               <tr key={r.no} className="border-t border-line">
                 <td className="py-2 pr-3"><Link to={`/release/${r.no}`} className="text-signal hover:underline">Release {pad2(r.no)}</Link></td>
                 <td className="py-2 pr-3 text-dim">{r.weekday.slice(0, 3)} {r.date}</td>

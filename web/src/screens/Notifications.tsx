@@ -18,6 +18,13 @@ const PREF_LABELS: [keyof Prefs, string][] = [
   ["daily", "Daily pick"],
 ];
 const row = "flex min-h-[48px] items-center justify-between gap-3 border-b border-line py-2 font-mono text-[13px] text-ink";
+// Native switch inputs (Modern Web Guidance `switch` guide): React's types
+// don't know the HTML `switch` attribute yet, so it is spread via the props
+// type. The value must be "" (the HTML boolean-attribute form): React DOM
+// drops boolean `true` for attributes it doesn't know, which would silently
+// lose the switch. Browsers without native support get the role + switch
+// styling from input-switch-polyfill (see main.tsx).
+const switchAttr = { switch: "" } as unknown as React.InputHTMLAttributes<HTMLInputElement>;
 
 export default function Notifications() {
   useSetPageTitle("NOTIFICATIONS", "What you hear about");
@@ -72,13 +79,13 @@ export default function Notifications() {
       <h2 className="mb-1 mt-6 font-mono text-[11px] font-semibold tracking-[.4px] text-faint">PUSH</h2>
       <label className={row}>
         Notifications on this device
-        <input type="checkbox" role="switch" checked={enabled} onChange={toggleEnabled} />
+        <input type="checkbox" {...switchAttr} checked={enabled} onChange={toggleEnabled} />
       </label>
       {enabled &&
         PREF_LABELS.map(([k, label]) => (
           <label key={k} className={row}>
             {label}
-            <input type="checkbox" role="switch" aria-label={label} checked={!!me?.prefs?.[k]} onChange={(e) => void setPref(k, e.target.checked)} />
+            <input type="checkbox" {...switchAttr} aria-label={label} checked={!!me?.prefs?.[k]} onChange={(e) => void setPref(k, e.target.checked)} />
           </label>
         ))}
       <h2 className="mb-1 mt-6 font-mono text-[11px] font-semibold tracking-[.4px] text-faint">FOLLOWING</h2>

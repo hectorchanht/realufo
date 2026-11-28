@@ -168,8 +168,8 @@ export const releaseBlockHtml = (b: ReleaseBlock) => {
 
 export function releasesBody(d: TrackerData): string {
   const total = d.series.reduce((n, r) => n + r.files, 0);
-  const rows = [...d.series]
-    .reverse()
+  const rows = d.series
+    .toReversed()
     .map((r) => `<tr><td>${a({ href: hubHref("release", String(r.no)), text: `Release ${pad2(r.no)}` })}</td><td>${esc(`${r.weekday}, ${longDate(r.date)}`)}</td><td>${r.files}</td><td>${r.gap ?? "—"}</td><td>${esc(agencyList(r, 3))}</td></tr>`)
     .join("");
   const facts = [
