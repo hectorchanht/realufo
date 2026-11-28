@@ -16,7 +16,14 @@ const ALLOWLIST = new Set(['f147259@gmail.com']);
 const SESSION_COOKIE = '__ds_admin';
 const SESSION_TTL_S = 30 * 24 * 3600;
 const MAGIC_TTL_MS = 15 * 60 * 1000;
-const MAGIC_RATE_PER_HOUR = 5;
+// APP AUTH STANDARD rate limits (@dawn-studio/auth defaults): magic-link
+// requests 3/email + 10/IP per 10 min; verify-code 10/email + 50/IP per 10 min.
+const RL_WINDOW_MS = 10 * 60 * 1000;
+const ML_PER_EMAIL = 3;
+const ML_PER_IP = 10;
+const VC_PER_EMAIL = 10;
+const VC_PER_IP = 50;
+const MAX_CODE_ATTEMPTS = 5;
 
 // The six Dawn Studio apps + their Gumroad tip-jar permalinks.
 const APPS = [
@@ -109,19 +116,143 @@ async function rateLimit(env: Env, key: string, max: number, windowMs: number): 
   return true;
 }
 
+// ---------- sign-in email (united template) ----------
+//
+// INLINE PORT of buildSignInEmail from @dawn-studio/auth (canonical source:
+// ~/workspace/dawn-auth/src/email.ts) — this Worker has no bundler/package.json,
+// so the function is copied faithfully rather than imported. If the lib's house
+// template changes, re-port from there; do not fork the design here.
+// House shape: the CODE leads (subject + body, mirroring Meta's OTP emails so
+// Gmail's "Copy code" detector fires) in a dashed box with user-select:all,
+// then a divider, a table pill CTA button for the magic link, a formal footer,
+// and a plain-text fallback leading with the labelled code.
+
+function escapeHtml(s: string): string {
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+/** '15 minutes' / '1 hour' / '30 days' — from a TTL in ms, for the email copy. */
+function ttlText(ms: number): string {
+  const mins = Math.round(ms / 60000);
+  if (mins < 60) return `${mins} minute${mins === 1 ? '' : 's'}`;
+  const hours = Math.round(mins / 60);
+  if (hours < 48) return `${hours} hour${hours === 1 ? '' : 's'}`;
+  const days = Math.round(hours / 24);
+  return `${days} day${days === 1 ? '' : 's'}`;
+}
+
+function fillTpl(tpl: string, vars: Record<string, string>): string {
+  return tpl.replace(/\{(\w+)\}/g, (_m, k) => vars[k] ?? `{${k}}`);
+}
+
+interface SignInEmailParams {
+  appName: string;
+  domain: string;
+  brandColor: string;
+  link: string;
+  code: string;
+  toEmail: string;
+  ttlMs?: number;
+  maxAttempts?: number;
+}
+
+function buildSignInEmail(p: SignInEmailParams): { subject: string; html: string; text: string } {
+  const { appName, domain, brandColor, link, code, toEmail } = p;
+  const copy = {
+    subject: 'Use code {code} to sign in to {app}',
+    greeting: 'Hi there,',
+    codeIntro: 'You can sign in to {app} by entering the following code.',
+    codeLabel: 'Sign-in code',
+    codeNote: 'The code expires in {ttl} and stops working after {attempts} wrong tries. Long-press the code to copy it.',
+    linkIntro: 'Or tap the button below to sign in instantly.',
+    ctaLabel: 'Sign in to {app}',
+    linkNote: 'The link expires in {ttl} and can only be used once.',
+    footerSent: 'This message was sent to {email} at your request.',
+    footerBrand: '{app} · Dawn Studio · {domain}',
+  };
+  const vars = {
+    app: appName,
+    code,
+    email: toEmail,
+    domain,
+    ttl: ttlText(p.ttlMs ?? 15 * 60 * 1000),
+    attempts: String(p.maxAttempts ?? 5),
+  };
+  const safeLink = escapeHtml(link);
+  const html = `<!doctype html><html><body style="margin:0;padding:0;background-color:#0a0a0a;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
+<div style="max-width:480px;margin:0 auto;padding:32px 24px;">
+<div style="text-align:center;margin-bottom:24px;">
+<span style="font-size:22px;font-weight:700;color:#ffffff;letter-spacing:0.5px;">${escapeHtml(appName)}</span>
+</div>
+<div style="background-color:#141414;border:1px solid #2a2a2a;border-radius:16px;padding:32px 28px;">
+<p style="color:#ffffff;font-size:16px;margin:0 0 16px;">${escapeHtml(fillTpl(copy.greeting, vars))}</p>
+<p style="color:#b3b3b3;font-size:14px;line-height:1.6;margin:0 0 12px;">${escapeHtml(fillTpl(copy.codeIntro, vars))}</p>
+<p style="color:#b3b3b3;font-size:14px;margin:0 0 8px;">${escapeHtml(fillTpl(copy.codeLabel, vars))}</p>
+<div style="background-color:#0a0a0a;border:1px dashed ${brandColor};border-radius:12px;padding:20px 12px;text-align:center;margin:0 0 8px;">
+<span style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:28px;font-weight:700;letter-spacing:6px;text-indent:6px;color:#ffffff;user-select:all;-webkit-user-select:all;white-space:nowrap;">${escapeHtml(code)}</span>
+</div>
+<p style="color:#737373;font-size:12px;margin:0 0 24px;">${escapeHtml(fillTpl(copy.codeNote, vars))}</p>
+<div style="border-top:1px solid #2a2a2a;margin:0 0 24px;"></div>
+<p style="color:#b3b3b3;font-size:14px;line-height:1.6;margin:0 0 16px;">${escapeHtml(fillTpl(copy.linkIntro, vars))}</p>
+<table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:0 auto 8px;"><tr><td style="border-radius:999px;background-color:${brandColor};">
+<a href="${safeLink}" style="display:inline-block;padding:14px 36px;font-size:16px;font-weight:600;color:#ffffff;text-decoration:none;border-radius:999px;">${escapeHtml(fillTpl(copy.ctaLabel, vars))}</a>
+</td></tr></table>
+<p style="color:#737373;font-size:12px;margin:16px 0 0;">${escapeHtml(fillTpl(copy.linkNote, vars))}</p>
+</div>
+<p style="color:#737373;font-size:12px;line-height:1.6;text-align:center;margin:24px 0 8px;">${escapeHtml(fillTpl(copy.footerSent, vars))}</p>
+<p style="color:#525252;font-size:12px;text-align:center;margin:0;">${escapeHtml(fillTpl(copy.footerBrand, vars)).replace(/·/g, '&middot;')}</p>
+</div>
+</body></html>`;
+  const text = `${fillTpl(copy.greeting, vars)}
+
+${fillTpl(copy.codeIntro, vars)}
+
+${fillTpl(copy.codeLabel, vars)}: ${code}
+
+${fillTpl(copy.codeNote, vars)}
+
+${fillTpl(copy.linkIntro, vars)} (${fillTpl(copy.linkNote, vars)})
+${link}
+
+${fillTpl(copy.footerSent, vars)}
+${fillTpl(copy.footerBrand, vars)}`;
+  return { subject: fillTpl(copy.subject, vars), html, text };
+}
+
+/**
+ * Crypto-random numeric code of `length` digits (default 6 ⇒ 100000–999999),
+ * rejection-sampled off a full uint32 — no modulo bias. Mirrors randomCode
+ * in @dawn-studio/auth (src/core.ts), itself ported from OpenMusic.
+ */
+function randomCode(length = 6): string {
+  const min = 10 ** (length - 1);
+  const range = 9 * min;
+  const limit = 4294967296 - (4294967296 % range);
+  const b = new Uint32Array(1);
+  do {
+    crypto.getRandomValues(b);
+  } while ((b[0] as number) >= limit);
+  return String(min + ((b[0] as number) % range));
+}
+
 // ---------- email (Resend) ----------
 
 async function sendMagicLinkEmail(env: Env, to: string, link: string, code: string): Promise<void> {
   const from = env.MAGIC_LINK_FROM || 'Dawn Studio <login@dawnstudio.app>';
+  const mail = buildSignInEmail({
+    appName: 'Dawn Studio Admin',
+    domain: 'dawnstudio.app',
+    brandColor: '#00c2b8', // Dawn teal — the @dawn-studio/auth default
+    link,
+    code,
+    toEmail: to,
+    ttlMs: MAGIC_TTL_MS,
+    maxAttempts: MAX_CODE_ATTEMPTS,
+  });
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      from, to,
-      subject: 'Your Dawn Studio Admin sign-in link and code',
-      html: `<p>Hi there,</p><p>Click the button below to sign in to the Dawn Studio admin portal. It expires in 15 minutes and can only be used once.</p><p><a href="${link}" style="display:inline-block;background:#1f6feb;color:#ffffff;padding:10px 18px;border-radius:8px;text-decoration:none">Sign in to Dawn Studio Admin</a></p><p>Or enter this 6-digit code on the sign-in page:</p><p style="font-size:28px;font-weight:700;letter-spacing:6px">${code}</p><p>The link and the code are the same sign-in — using either one uses it up. If you didn't request this, just ignore this email.</p><p style="color:#888;font-size:12px">This message was sent to ${to} at your request. Dawn Studio Admin · dawnstudio.app</p>`,
-      text: `Sign in to Dawn Studio Admin (expires in 15 minutes, single use): ${link}\n\nOr enter this 6-digit code on the sign-in page: ${code}\n\nThe link and the code are the same sign-in — using either one uses it up.`,
-    }),
+    body: JSON.stringify({ from, to, subject: mail.subject, html: mail.html, text: mail.text }),
   });
   if (!res.ok) throw new Error(`Resend HTTP ${res.status}`);
 }
@@ -158,7 +289,12 @@ async function handleMagicLink(req: Request, env: Env): Promise<Response> {
   if (!isValidEmail(email)) return json({ error: 'Enter a valid email address.' }, 400);
 
   const ip = clientIp(req);
-  if (!(await rateLimit(env, `ml:ip:${ip}`, MAGIC_RATE_PER_HOUR, 3600_000))) {
+  // APP AUTH STANDARD limits (@dawn-studio/auth defaults), checked for every
+  // address alike — allowlisted or not — so the 429 leaks nothing either.
+  if (!(await rateLimit(env, `ml:email:${email}`, ML_PER_EMAIL, RL_WINDOW_MS))) {
+    return json({ error: 'Too many requests — try again later.' }, 429);
+  }
+  if (!(await rateLimit(env, `ml:ip:${ip}`, ML_PER_IP, RL_WINDOW_MS))) {
     return json({ error: 'Too many requests — try again later.' }, 429);
   }
 
@@ -170,8 +306,7 @@ async function handleMagicLink(req: Request, env: Env): Promise<Response> {
   await ensureFullMagic(env);
   const token = randomToken(32);
   const tokenHash = await sha256hex('magic:' + token);
-  const rb = new Uint32Array(1); crypto.getRandomValues(rb);
-  const code = String(100000 + (rb[0] % 900000));
+  const code = randomCode(6);
   const codeHash = await sha256hex('code:' + code);
   await env.DB.prepare('INSERT INTO magic_tokens (token_hash, email, expires_at, code_hash, code_attempts) VALUES (?, ?, ?, ?, 0)')
     .bind(tokenHash, email, Date.now() + MAGIC_TTL_MS, codeHash).run();
@@ -199,6 +334,14 @@ async function handleVerifyCode(req: Request, env: Env): Promise<Response> {
   const email = String(body.email || '').trim().toLowerCase();
   const code = String(body.code || '').trim();
   if (!isValidEmail(email) || !/^\d{6}$/.test(code)) return json({ error: 'Enter the 6-digit code from your email.' }, 400);
+  // Guess-rate limit BEFORE touching the token row (defense in depth over the
+  // per-code 5-attempt burn) — @dawn-studio/auth verifyCode defaults.
+  if (!(await rateLimit(env, `vc:email:${email}`, VC_PER_EMAIL, RL_WINDOW_MS))) {
+    return json({ error: 'Too many attempts — try again later.' }, 429);
+  }
+  if (!(await rateLimit(env, `vc:ip:${clientIp(req)}`, VC_PER_IP, RL_WINDOW_MS))) {
+    return json({ error: 'Too many attempts — try again later.' }, 429);
+  }
   if (!ALLOWLIST.has(email)) return json({ error: 'That code is invalid or expired.' }, 400);
   await ensureFullMagic(env);
   const codeHash = await sha256hex('code:' + code);
@@ -218,7 +361,7 @@ async function handleVerifyCode(req: Request, env: Env): Promise<Response> {
     .bind(email).first<{ token_hash: string; code_attempts: number }>();
   if (live) {
     const attempts = (live.code_attempts || 0) + 1;
-    if (attempts >= 5) {
+    if (attempts >= MAX_CODE_ATTEMPTS) {
       await env.DB.prepare('UPDATE magic_tokens SET used_at = ?, code_attempts = ? WHERE token_hash = ?').bind(now, attempts, live.token_hash).run();
     } else {
       await env.DB.prepare('UPDATE magic_tokens SET code_attempts = ? WHERE token_hash = ?').bind(attempts, live.token_hash).run();
