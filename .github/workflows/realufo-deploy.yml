@@ -1,0 +1,29 @@
+name: realufo-deploy
+# Deploy RealUFO (Worker + D1 + web/dist SPA assets) to Cloudflare with this
+# repo's working API token. Machine-way deploy route, same pattern as
+# dawn-admin-deploy.yml / stealline-deploy.yml. Mirrors the repo's own
+# `pnpm run deploy` script (package.json): build the gitignored web/dist,
+# apply D1 migrations, then wrangler deploy. Manual dispatch only.
+on:
+  workflow_dispatch:
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "main" }
+      - uses: pnpm/action-setup@v4
+        with: { version: "8.15.5" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm -C web install --frozen-lockfile
+      - run: pnpm build:web
+      - name: Apply D1 migrations + deploy worker
+        run: |
+          pnpm exec wrangler d1 migrations apply realufo-db --remote --env-file /dev/null
+          pnpm exec wrangler deploy --env-file /dev/null
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
