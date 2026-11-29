@@ -1,8 +1,10 @@
 // Ask mode with no question open: this browser's past questions and the
 // public "shared questions" list (questions their askers shared). Tapping an item
 // asks it, or opens its shared page when it has one. Each list hides when empty; the recent list also hides on error.
+import { IconButton } from "@astryxdesign/core";
 import { Trash2 } from "lucide-react";
 import { useState } from "react";
+import AstryxScope from "./AstryxScope";
 import { Link } from "react-router-dom";
 import { useAskRecent } from "../api/queries";
 import { clearAskHistory, readAskHistory } from "../lib/askHistory";
@@ -22,18 +24,19 @@ export function AskHistory({ onPick }: { onPick: (q: string) => void }) {
         <section>
           <div className={HEAD}>
             <span>YOUR QUESTIONS</span>
-            <button
-              type="button"
-              aria-label="Clear your questions"
-              title="Clear your questions"
-              onClick={() => {
-                clearAskHistory();
-                setMine([]);
-              }}
-              className="-m-2 grid size-8 place-items-center text-dim hover:text-signal"
-            >
-              <Trash2 size={16} strokeWidth={1.75} aria-hidden="true" />
-            </button>
+            <AstryxScope className="-m-2 flex-none">
+              <IconButton
+                label="Clear your questions"
+                tooltip="Clear your questions"
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  clearAskHistory();
+                  setMine([]);
+                }}
+                icon={<Trash2 size={16} strokeWidth={1.75} aria-hidden="true" />}
+              />
+            </AstryxScope>
           </div>
           <div className="flex flex-col gap-1">
             {mine.map((q) => (

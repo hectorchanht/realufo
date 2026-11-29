@@ -1,7 +1,9 @@
 // /podcast — "RealUFO Case Files": the weekly case file in audio.
 // Same case as the Friday email — listen or read, your pick.
+import { IconButton } from "@astryxdesign/core";
 import { Copy, Check } from "lucide-react";
 import { useEffect, useState } from "react";
+import AstryxScope from "../components/AstryxScope";
 import { Link } from "react-router-dom";
 import { useSetPageTitle } from "../lib/pageTitle";
 import { api } from "../api/client";
@@ -57,14 +59,16 @@ export default function Podcast() {
         SUBSCRIBE
       </h2>
       <div data-scroll className="mb-6 flex gap-2 overflow-x-auto pb-1 [&>*]:flex-none">
-        <button
-          onClick={copyFeed}
-          aria-label={copied ? "Copied!" : "Copy RSS feed"}
-          title={copied ? "Copied!" : "Copy RSS feed"}
-          className="grid h-9 w-9 flex-none place-items-center rounded-lg border border-line text-signal"
-        >
-          {copied ? <Check size={16} strokeWidth={2.25} aria-hidden="true" /> : <Copy size={16} strokeWidth={2} aria-hidden="true" />}
-        </button>
+        <AstryxScope className="flex-none">
+          <IconButton
+            label={copied ? "Copied!" : "Copy RSS feed"}
+            tooltip={copied ? "Copied!" : "Copy RSS feed"}
+            variant="secondary"
+            size="sm"
+            onClick={copyFeed}
+            icon={copied ? <Check size={16} strokeWidth={2.25} aria-hidden="true" /> : <Copy size={16} strokeWidth={2} aria-hidden="true" />}
+          />
+        </AstryxScope>
         <a
           className="rounded-lg border border-line px-3 py-2 text-[13px] text-signal hover:underline"
           href={`overcast://x-callback-url/add?url=${encodeURIComponent(FEED_URL)}`}

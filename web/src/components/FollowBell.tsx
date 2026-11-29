@@ -1,7 +1,9 @@
 // Bell on doc/thread/case/hub pages (spec Phase 2c). First tap turns notifications on
 // (the permission prompt comes from this tap only), then follows the page.
+import { IconButton } from "@astryxdesign/core";
 import { useState } from "react";
 import { Bell, BellRing } from "lucide-react";
+import AstryxScope from "./AstryxScope";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
 import { useBootstrap } from "../api/queries";
@@ -46,17 +48,18 @@ function Bell_({ kind, id }: { kind: FollowKind; id: string }) {
   const Icon = following ? BellRing : Bell;
   const label = following ? "Unfollow" : "Follow for notifications";
   return (
-    <button
-      type="button"
-      onClick={tap}
-      disabled={busy}
-      aria-label={label}
-      title={label}
-      aria-pressed={following}
-      className="grid h-[34px] w-[34px] flex-none place-items-center rounded-[10px] border border-line text-dim hover:text-signal disabled:opacity-50"
-      style={following ? { color: "var(--signal)" } : undefined}
-    >
-      <Icon size={17} aria-hidden="true" />
-    </button>
+    <AstryxScope className="flex-none">
+      <IconButton
+        label={label}
+        tooltip={label}
+        variant="secondary"
+        size="sm"
+        onClick={() => { if (!busy) void tap(); }}
+        isDisabled={busy}
+        aria-pressed={following}
+        style={following ? { color: "var(--signal)" } : undefined}
+        icon={<Icon size={17} aria-hidden="true" />}
+      />
+    </AstryxScope>
   );
 }

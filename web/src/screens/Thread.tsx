@@ -31,8 +31,10 @@
 // thumb. Guarded defensively below (`post.source_record_id ===
 // sourceRecord?.id`) rather than assumed, so an unmatched id degrades to "no
 // image" instead of a wrong thumb.
+import { IconButton } from "@astryxdesign/core";
 import { Reply, Pencil } from "lucide-react";
 import { Fragment } from "react";
+import AstryxScope from "../components/AstryxScope";
 import type { ReactNode } from "react";
 import { Link, useParams } from "react-router-dom";
 import { RecordEmbed } from "../components/RecordEmbed";
@@ -273,9 +275,9 @@ function PostRow({ post, sourceRecord, thread, nos, replies, onQuote }: PostRowP
           <VoteButton targetType="post" targetId={post.id} votes={post.votes} />
         )}
 
-        <button type="button" onClick={() => onQuote(post.no)} aria-label={`Reply to No.${post.no}`} title="Reply" className="rounded-[10px] border border-line2 grid size-8 ml-auto place-items-center text-dim hover:text-signal">
-          <Reply size={16} strokeWidth={1.75} aria-hidden="true" />
-        </button>
+        <AstryxScope className="ml-auto flex-none">
+          <IconButton label={`Reply to No.${post.no}`} tooltip="Reply" variant="secondary" size="sm" onClick={() => onQuote(post.no)} icon={<Reply size={16} strokeWidth={1.75} aria-hidden="true" />} />
+        </AstryxScope>
       </div>
       {replies.length > 0 && (
         <div className="mt-2 font-mono text-[10px] text-faint">

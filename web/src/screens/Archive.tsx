@@ -39,10 +39,12 @@
 // one loads (dimmed) instead of flashing the loading line. DocCards carry
 // the whole query string (filters + page) to /doc so its swipe list is this
 // exact page (Doc.tsx crosses into neighbour pages at the edges).
+import { IconButton, Selector } from "@astryxdesign/core";
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties, FormEvent, ReactNode } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { Dices, Trophy, ChevronLeft, ChevronRight, ArrowRight, Satellite, X } from "lucide-react";
+import AstryxScope from "../components/AstryxScope";
 import { useBootstrap, useFacets, useHubs, useRecords, useShorts } from "../api/queries";
 import { hubForFilters } from "../lib/hubLink";
 import { useSetFooterLinks } from "../lib/footerLinks";
@@ -227,7 +229,7 @@ function TypeChip({ selected, style, onClick, children }: ChipProps) {
   );
 }
 
-// Native select for one facet; "" = no filter.
+// Astryx Selector for one facet; "" = no filter (the "all" option).
 function FacetSelect({ label, value, all, options, onChange }: {
   label: string;
   value: string;
@@ -236,21 +238,15 @@ function FacetSelect({ label, value, all, options, onChange }: {
   onChange: (value: string | null) => void;
 }) {
   return (
-    <select
-      aria-label={label}
+    <Selector
+      label={label}
+      isLabelHidden
+      size="sm"
+      options={[{ value: "", label: all }, ...options]}
       value={value}
-      onChange={(e) => onChange(e.target.value || null)}
-      className={`min-w-0 flex-1 rounded-lg border bg-surface px-2 py-1 font-mono text-[10.5px] ${
-        value ? "border-signal text-signal" : "border-line2 text-dim focus:border-signal"
-      }`}
-    >
-      <option value="">{all}</option>
-      {options.map((o) => (
-        <option key={o.value} value={o.value}>
-          {o.label}
-        </option>
-      ))}
-    </select>
+      onChange={(v) => onChange(v || null)}
+      containerClassName="min-w-0 w-full"
+    />
   );
 }
 
@@ -294,16 +290,16 @@ function RandomButton() {
     }
   };
   return (
-    <button
-      type="button"
-      onClick={() => void surprise()}
-      disabled={busy}
-      aria-label="Open a random record"
-      title="Surprise me — open a random record"
-      className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-dim transition hover:bg-surface hover:text-ink disabled:opacity-50"
-    >
-      <Dices size={18} />
-    </button>
+    <AstryxScope className="flex-none">
+      <IconButton
+        label="Open a random record"
+        tooltip="Surprise me — open a random record"
+        variant="ghost"
+        isDisabled={busy}
+        onClick={() => void surprise()}
+        icon={<Dices size={18} />}
+      />
+    </AstryxScope>
   );
 }
 
@@ -538,7 +534,7 @@ export function Archive() {
         )}
 
         {/* agency / decade / location */}
-        <div className="mb-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <AstryxScope className="mb-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
           <FacetSelect
             label="Agency"
             all="All agencies"
@@ -569,7 +565,7 @@ export function Archive() {
             <Trophy size={13} />
             {t("leaderboard.link")}
           </Link>
-        </div>
+        </AstryxScope>
 
         {/* type chips */}
         <div className="mb-2 px-0.5 py-1">

@@ -9,9 +9,11 @@
 // then sizes to the whole article height and its card lands far below the
 // viewport, leaving only the dim visible. (Same trap MoreMenu's sheet avoids
 // by portaling past BottomTab's slide-away transform.)
+import { Button, IconButton } from "@astryxdesign/core";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Quote, X, Copy, Check } from "lucide-react";
+import AstryxScope from "./AstryxScope";
 import { useOverlay } from "../overlays/OverlayProvider";
 import { buildCitations, type CiteRecord } from "../lib/cite";
 import { useModal } from "../lib/useModal";
@@ -62,15 +64,9 @@ export default function CiteButton({ record }: { record: CiteRecord | undefined 
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        aria-label="Cite this record"
-        title="Cite this record"
-        className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-dim transition hover:bg-surface hover:text-ink"
-      >
-        <Quote size={20} />
-      </button>
+      <AstryxScope className="flex-none">
+        <IconButton label="Cite this record" tooltip="Cite this record" variant="ghost" onClick={() => setOpen(true)} icon={<Quote size={20} />} />
+      </AstryxScope>
       {open &&
         createPortal(
           <div
@@ -89,14 +85,9 @@ export default function CiteButton({ record }: { record: CiteRecord | undefined 
               <h2 className="font-mono text-[11px] font-semibold uppercase tracking-[.5px] text-ink">
                 Cite this record
               </h2>
-              <button
-                type="button"
-                onClick={() => setOpen(false)}
-                aria-label="Close"
-                className="grid h-9 w-9 place-items-center rounded-full text-dim hover:bg-surface hover:text-ink"
-              >
-                <X size={18} />
-              </button>
+              <AstryxScope className="flex-none">
+                <IconButton label="Close" variant="ghost" size="sm" onClick={() => setOpen(false)} icon={<X size={18} />} />
+              </AstryxScope>
             </div>
             {/* flex-wrap: on ~320px phones the four tabs (~277px min-content)
                 would otherwise force the card wider than the viewport */}
@@ -119,14 +110,15 @@ export default function CiteButton({ record }: { record: CiteRecord | undefined 
             <pre className="mb-3 max-h-[40vh] overflow-auto whitespace-pre-wrap rounded-xl border border-line bg-surface p-3 font-mono text-[12px] leading-[1.6] text-ink">
               {cites[fmt]}
             </pre>
-            <button
-              type="button"
-              onClick={copy}
-              className="flex w-full items-center justify-center gap-2 rounded-full bg-signal py-3 font-mono text-[13px] font-semibold text-bg transition hover:opacity-90"
-            >
-              {copied ? <Check size={16} /> : <Copy size={16} />}
-              {copied ? "Copied" : `Copy ${fmt}`}
-            </button>
+            <AstryxScope>
+              <Button
+                label={copied ? "Copied" : `Copy ${fmt}`}
+                variant="primary"
+                onClick={copy}
+                width="100%"
+                icon={copied ? <Check size={16} /> : <Copy size={16} />}
+              />
+            </AstryxScope>
             <p className="mt-2 text-center font-mono text-[11px] text-faint">
               Mirrored official values stay verbatim — cite, don't rewrite.
             </p>

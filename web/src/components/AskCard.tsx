@@ -1,8 +1,10 @@
 // "Ask the Archive" answer card (Spec 3 §4.4), shared by the live answer
 // (AskAnswer) and a shared answer's page (AskShared). Answer is plain text;
 // each [n] becomes a button that scrolls to + flashes source n.
+import { TextInput } from "@astryxdesign/core";
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
+import AstryxScope from "./AstryxScope";
 import { useHubs } from "../api/queries";
 import { docTitleParts } from "../lib/docTitle";
 import { scrollBehavior } from "../lib/motion";
@@ -13,9 +15,9 @@ import type { AskSource, HubKind, HubLinks } from "../api/types";
 const srcTitle = (s: { record_id: string; title: string; kind?: string }) => docTitleParts(s.record_id, s.title, s.kind);
 
 export const CARD = "mb-4 rounded-xl border border-line2 bg-surface px-3 py-3";
-export const ACTION = "rounded-md border border-line2 px-2 py-1 font-mono text-[10px] text-signal hover:border-signal disabled:opacity-50";
-/** ACTION for an icon-only button (32px target). */
-export const ICON_ACTION = "inline-grid size-8 place-items-center rounded-md border border-line2 text-signal hover:border-signal disabled:opacity-50";
+/* The ACTION / ICON_ACTION class strings were retired by the Astryx
+   adoption (fleet wave step 2): the footer action family is now Astryx
+   IconButton (variant="secondary", size="sm") inside the footer scope. */
 
 const CHIP_KINDS: HubKind[] = ["release", "agency", "location", "decade"];
 
@@ -126,7 +128,11 @@ export function AskCard({ question, data, footer }: { question: string; data: { 
       <p className="mt-2 font-mono text-[9.5px] text-faint">
         AI answer drawn from archive text, OCR &amp; AI descriptions — can be wrong. Check the sources.
       </p>
-      {footer && <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-line pt-2">{footer}</div>}
+      {footer && (
+        <div className="mt-2 border-t border-line pt-2">
+          <AstryxScope className="flex flex-wrap items-center gap-2">{footer}</AstryxScope>
+        </div>
+      )}
     </section>
   );
 }
@@ -136,12 +142,13 @@ export function ShareNote({ result, url }: { result: ShareResult | null; url: st
   if (result === "copied") return <span className="font-mono text-[10px] text-faint">link copied</span>;
   if (result !== "failed") return null;
   return (
-    <input
-      readOnly
+    <TextInput
+      label="share link"
+      isLabelHidden
+      isReadOnly
       value={absUrl(url)}
-      aria-label="share link"
-      onFocus={(e) => e.currentTarget.select()}
-      className="min-w-0 flex-1 rounded-md border border-line bg-transparent px-2 py-1 font-mono text-[10px] text-ink"
+      onFocus={(e) => (e.currentTarget as HTMLInputElement).select()}
+      containerClassName="min-w-0 flex-1"
     />
   );
 }

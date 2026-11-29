@@ -16,6 +16,12 @@ import './theme/theme.css'
 import groteskUrl from '@fontsource/space-grotesk/files/space-grotesk-latin-400-normal.woff2?url'
 import monoUrl from '@fontsource/jetbrains-mono/files/jetbrains-mono-latin-500-normal.woff2?url'
 import './index.css'
+// Astryx sheets MUST follow the Tailwind sheet: later-declared cascade
+// layers win, and preflight (@layer base) otherwise strips Astryx control
+// backgrounds. Brand/mode mapping for the scopes: theme/astryx-scope.css.
+import "@astryxdesign/core/astryx.css";
+import "@dawn-studio/astryx-theme/theme.css";
+import './theme/astryx-scope.css'
 import { ThemeProvider } from './theme/ThemeProvider'
 import { LangProvider } from './lib/lang'
 import App from './App.tsx'

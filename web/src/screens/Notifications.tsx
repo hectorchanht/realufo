@@ -1,7 +1,9 @@
 // Notification settings (spec Phase 2c): on/off, what to hear about, what you follow.
+import { IconButton } from "@astryxdesign/core";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { X } from "lucide-react";
+import AstryxScope from "../components/AstryxScope";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
 import { useBootstrap } from "../api/queries";
@@ -96,15 +98,9 @@ export default function Notifications() {
             <Link to={f.url} className="min-w-0 flex-1 truncate hover:text-signal">
               {f.title}
             </Link>
-            <button
-              type="button"
-              onClick={() => void unfollow(f)}
-              aria-label={`Stop following ${f.title}`}
-              title="Stop following"
-              className="grid h-[34px] w-[34px] flex-none place-items-center rounded-[10px] text-dim hover:text-signal"
-            >
-              <X size={16} aria-hidden="true" />
-            </button>
+            <AstryxScope className="flex-none">
+              <IconButton label={`Stop following ${f.title}`} tooltip="Stop following" variant="ghost" size="sm" onClick={() => void unfollow(f)} icon={<X size={16} aria-hidden="true" />} />
+            </AstryxScope>
           </li>
         ))}
       </ul>

@@ -1,12 +1,14 @@
 // Live "Ask the Archive" answer: fetches /api/ask, shows loading/error states,
 // and lets the asker share it as a public page (Spec 8 §3.3).
+import { IconButton } from "@astryxdesign/core";
 import { RotateCw, Share2, Undo2, Megaphone } from "lucide-react";
 import { BrandIcon } from "./SiteFooter";
 import { useState } from "react";
 import { useAsk, useShareAsk } from "../api/queries";
 import { ApiError } from "../api/client";
 import { shareLink, xIntent, type ShareResult } from "../lib/shareLink";
-import { AskCard, ShareNote, CARD, ICON_ACTION } from "./AskCard";
+import { AskCard, ShareNote, CARD } from "./AskCard";
+import AstryxScope from "./AstryxScope";
 import type { AskResponse } from "../api/types";
 
 function errorCopy(e: unknown) {
@@ -23,6 +25,7 @@ function ShareControls({ question, logId }: { question: string; logId: number })
   const [undoFailed, setUndoFailed] = useState(false);
 
   function publish() {
+    if (share.isPending) return;
     setFailed(false);
     setUndoFailed(false);
     share.mutate(
@@ -40,37 +43,31 @@ function ShareControls({ question, logId }: { question: string; logId: number })
   if (!url)
     return (
       <>
-        <button type="button" disabled={share.isPending} onClick={publish} aria-label="share" title="share" className={ICON_ACTION}>
-          <Share2 size={16} strokeWidth={1.75} aria-hidden="true" />
-        </button>
+        <IconButton label="share" tooltip="share" variant="secondary" size="sm" isDisabled={share.isPending} onClick={publish} icon={<Share2 size={16} strokeWidth={1.75} aria-hidden="true" />} />
         {failed && <span className="font-mono text-[10px] text-dim">couldn't share — try again</span>}
       </>
     );
   return (
     <>
       <span className="font-mono text-[10px] text-signal">✓ shared</span>
-      <button type="button" onClick={async () => setResult(await shareLink(question, url))} aria-label="Share link" title="Share link" className={ICON_ACTION}>
-        <Share2 size={16} strokeWidth={1.75} aria-hidden="true" />
-      </button>
-      <a href={xIntent(question, url)} target="_blank" rel="noopener" aria-label="Post on X" title="Post on X" className={ICON_ACTION}>
-        <BrandIcon name="X" size={14} />
-      </a>
-      <button
-        type="button"
-        disabled={share.isPending}
+      <IconButton label="Share link" tooltip="Share link" variant="secondary" size="sm" onClick={async () => setResult(await shareLink(question, url))} icon={<Share2 size={16} strokeWidth={1.75} aria-hidden="true" />} />
+      <IconButton label="Post on X" tooltip="Post on X" variant="secondary" size="sm" href={xIntent(question, url)} target="_blank" rel="noopener" icon={<BrandIcon name="X" size={14} />} />
+      <IconButton
+        label="undo"
+        tooltip="undo"
+        variant="secondary"
+        size="sm"
+        isDisabled={share.isPending}
         onClick={() => {
+          if (share.isPending) return;
           setUndoFailed(false);
           share.mutate(
             { id: logId, public: false },
             { onSuccess: () => { setUrl(null); setResult(null); }, onError: () => setUndoFailed(true) }
           );
         }}
-        aria-label="undo"
-        title="undo"
-        className={ICON_ACTION}
-      >
-        <Undo2 size={16} strokeWidth={1.75} aria-hidden="true" />
-      </button>
+        icon={<Undo2 size={16} strokeWidth={1.75} aria-hidden="true" />}
+      />
       {undoFailed && <span className="font-mono text-[10px] text-dim">couldn't undo — try again</span>}
       <ShareNote result={result} url={url} />
     </>
@@ -98,9 +95,9 @@ function AskAnswerBody({ question, onPost }: AskAnswerProps) {
       <div className={`${CARD} flex items-center gap-3 font-mono text-[11px] text-dim`}>
         <span className="flex-1">{copy ?? "Couldn't reach the archive — try again"}</span>
         {!copy && (
-          <button type="button" onClick={() => refetch()} aria-label="Retry" title="Retry" className="grid size-8 place-items-center rounded-md border border-line2 text-signal">
-            <RotateCw size={16} strokeWidth={1.75} aria-hidden="true" />
-          </button>
+          <AstryxScope>
+            <IconButton label="Retry" tooltip="Retry" variant="secondary" size="sm" onClick={() => refetch()} icon={<RotateCw size={16} strokeWidth={1.75} aria-hidden="true" />} />
+          </AstryxScope>
         )}
       </div>
     );
@@ -118,9 +115,7 @@ function AskAnswerBody({ question, onPost }: AskAnswerProps) {
           <>
             {canShare && <ShareControls key={data.log_id} question={question} logId={data.log_id!} />}
             {canPost && (
-              <button type="button" onClick={() => onPost!(data)} aria-label="post to a board" title="post to a board" className={ICON_ACTION}>
-                <Megaphone size={16} strokeWidth={1.75} aria-hidden="true" />
-              </button>
+              <IconButton label="post to a board" tooltip="post to a board" variant="secondary" size="sm" onClick={() => onPost!(data)} icon={<Megaphone size={16} strokeWidth={1.75} aria-hidden="true" />} />
             )}
           </>
         ) : undefined

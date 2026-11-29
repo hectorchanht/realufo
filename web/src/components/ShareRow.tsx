@@ -1,6 +1,8 @@
+import { IconButton } from "@astryxdesign/core";
 import { useRef, useState } from "react";
 import { Link2, Check } from "lucide-react";
 import { useLang } from "../lib/lang";
+import AstryxScope from "./AstryxScope";
 
 // Share row for a record: copy link, X, Facebook, WhatsApp.
 // Lucide dropped brand icons, so X/Facebook/WhatsApp are minimal inline SVGs;
@@ -74,15 +76,15 @@ export function ShareRow({ url, title }: { url: string; title: string }) {
 
   return (
     <div aria-label={t("share.rowLabel")} className="flex items-center gap-0.5" role="group">
-      <button
-        type="button"
-        onClick={onCopy}
-        aria-label={copied ? t("share.copied") : t("share.copyLink")}
-        title={copied ? t("share.copied") : t("share.copyLink")}
-        className={`${btn} hover:text-ink`}
-      >
-        {copied ? <Check size={19} className="text-[var(--signal)]" /> : <Link2 size={19} />}
-      </button>
+      <AstryxScope>
+        <IconButton
+          label={copied ? t("share.copied") : t("share.copyLink")}
+          tooltip={copied ? t("share.copied") : t("share.copyLink")}
+          variant="ghost"
+          onClick={onCopy}
+          icon={copied ? <Check size={19} className="text-[var(--signal)]" /> : <Link2 size={19} />}
+        />
+      </AstryxScope>
       {targets.map((s) => (
         <a
           key={s.key}

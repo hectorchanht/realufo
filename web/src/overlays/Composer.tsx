@@ -15,8 +15,10 @@
 // small grab-bar element is added here purely to host that pointer handling
 // without stealing pointer capture from the header's close button or any
 // input inside the sheet.
+import { Button, IconButton, TextArea, TextInput } from "@astryxdesign/core";
 import { ImagePlus, BellRing, X, Send, Minus, Heart, HelpCircle, Microscope, ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import AstryxScope from "../components/AstryxScope";
 import { useNavigate } from "react-router-dom";
 import { useAddComment, useAddCaseComment, useCreateThread, useReply } from "../api/queries";
 import { ApiError, QueuedError } from "../api/client";
@@ -285,14 +287,9 @@ export function Composer() {
           <div className="flex-1">
             <div className="font-pixel text-[8px] tracking-[.5px] text-ink">{HEADLINES[composer.mode]}</div>
           </div>
-          <button
-            type="button"
-            onClick={closeComposer}
-            aria-label="Close composer"
-            className="flex h-8 w-8 flex-none items-center justify-center rounded-[9px] border border-line2 text-dim active:scale-[.94]"
-          >
-            <X size={15} strokeWidth={2} aria-hidden="true" />
-          </button>
+          <AstryxScope className="flex-none">
+            <IconButton label="Close composer" variant="secondary" size="sm" onClick={closeComposer} icon={<X size={15} strokeWidth={2} aria-hidden="true" />} />
+          </AstryxScope>
         </div>
 
         {composer.refLabel && (
@@ -308,13 +305,16 @@ export function Composer() {
         )}
 
         {composer.mode === "newThread" && (
-          <input
-            value={threadTitle}
-            onChange={(e) => setThreadTitle(e.target.value)}
-            placeholder="Thread title"
-            aria-label="Thread title"
-            className="mb-3 w-full rounded-[10px] border border-line2 bg-surface px-3 py-2 font-body text-sm font-semibold text-ink outline-none focus:border-signal"
-          />
+          <AstryxScope className="mb-3">
+            <TextInput
+              label="Thread title"
+              isLabelHidden
+              value={threadTitle}
+              onChange={(v) => setThreadTitle(v)}
+              placeholder="Thread title"
+              width="100%"
+            />
+          </AstryxScope>
         )}
 
         <div data-scroll className="mb-3 flex gap-2 overflow-x-auto pb-1 [&>*]:flex-none">
@@ -339,22 +339,29 @@ export function Composer() {
           })}
         </div>
 
-        <textarea
-          value={body}
-          onChange={(e) => setBody(e.target.value)}
-          placeholder="Say your piece. Keep it sourced."
-          aria-label="Your post"
-          className="min-h-[100px] w-full resize-none rounded-xl border border-line2 bg-surface p-3 font-body text-sm leading-[1.5] text-ink outline-none focus:border-signal"
-        />
+        <AstryxScope>
+          <TextArea
+            label="Your post"
+            isLabelHidden
+            value={body}
+            onChange={(v) => setBody(v)}
+            placeholder="Say your piece. Keep it sourced."
+            rows={5}
+            width="100%"
+          />
+        </AstryxScope>
 
         <div className="mt-3 flex items-center gap-2">
-          <input
-            value={handle}
-            onChange={(e) => setHandle(e.target.value)}
-            placeholder="handle (optional)"
-            aria-label="Handle (optional)"
-            className="min-w-0 flex-1 rounded-[10px] border border-line2 bg-surface px-3 py-2 font-mono text-xs text-ink outline-none focus:border-signal"
-          />
+          <AstryxScope className="min-w-0 flex-1">
+            <TextInput
+              label="Handle (optional)"
+              isLabelHidden
+              value={handle}
+              onChange={(v) => setHandle(v)}
+              placeholder="handle (optional)"
+              width="100%"
+            />
+          </AstryxScope>
           {(imgs.length > 0 || imgUrl) && (
             <div className="flex flex-none items-center gap-2">
               {previews.map((src, i) => (
@@ -435,15 +442,18 @@ export function Composer() {
           <div className="mt-3">
             <div className="flex items-center gap-2">
               <BellRing size={15} strokeWidth={1.75} aria-hidden="true" className="flex-none text-dim" />
-              <input
-                value={notifyEmail}
-                onChange={(e) => setNotifyEmail(e.target.value)}
-                placeholder={t("thread.notifyEmailPh")}
-                type="email"
-                autoComplete="email"
-                aria-label={t("thread.notifyEmailPh")}
-                className="min-w-0 flex-1 rounded-[10px] border border-line2 bg-surface px-3 py-2 font-mono text-xs text-ink outline-none focus:border-signal"
-              />
+              <AstryxScope className="min-w-0 flex-1">
+                <TextInput
+                  label={t("thread.notifyEmailPh")}
+                  isLabelHidden
+                  value={notifyEmail}
+                  onChange={(v) => setNotifyEmail(v)}
+                  placeholder={t("thread.notifyEmailPh")}
+                  type="email"
+                  autoComplete="email"
+                  width="100%"
+                />
+              </AstryxScope>
             </div>
             <p className="mt-2 font-mono text-[9.5px] leading-[1.5] text-faint">{t("thread.notifyEmailHint")}</p>
           </div>
@@ -451,15 +461,16 @@ export function Composer() {
 
         <div className="mt-4 flex items-center gap-3">
           <span className="flex-1 font-mono text-[9.5px] text-faint">◉ Posting as {asLabel}</span>
-          <button
-            type="button"
-            onClick={handleSubmit}
-            disabled={busy}
-            className="flex flex-none items-center gap-2 rounded-[11px] bg-signal px-6 py-3 font-mono text-xs font-bold tracking-[.5px] text-on-signal active:scale-[.96] disabled:pointer-events-none disabled:opacity-60"
-          >
-            <Send size={13} strokeWidth={2.25} aria-hidden="true" />
-            POST
-          </button>
+          <AstryxScope className="flex-none">
+            <Button
+              label="POST"
+              variant="primary"
+              onClick={handleSubmit}
+              isDisabled={busy}
+              isLoading={busy}
+              icon={<Send size={13} strokeWidth={2.25} aria-hidden="true" />}
+            />
+          </AstryxScope>
         </div>
       </div>
 

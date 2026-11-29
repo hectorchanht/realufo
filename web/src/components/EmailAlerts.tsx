@@ -1,7 +1,9 @@
 // Email alert signup (double opt-in via Resend).
+import { Button, TextInput } from "@astryxdesign/core";
 import { Bell } from "lucide-react";
 import { useState } from "react";
 import { api } from "../api/client";
+import AstryxScope from "./AstryxScope";
 
 export default function EmailAlerts() {
   const [email, setEmail] = useState("");
@@ -10,7 +12,7 @@ export default function EmailAlerts() {
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!email.trim()) return;
+    if (!email.trim() || state === "sending") return;
     setState("sending");
     try {
       const r = await api.post<{ ok: boolean; sent: boolean; already?: boolean }>("/api/email/subscribe", { email: email.trim() });
@@ -37,25 +39,27 @@ export default function EmailAlerts() {
       {state === "sent" ? (
         <p className="rounded-lg border border-line p-3 text-[13px] text-ink">{msg}</p>
       ) : (
-        <form onSubmit={submit} className="flex gap-2">
-          <input
-            type="email"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="you@example.com"
-            aria-label="Email for alerts"
-            className="min-w-0 flex-1 rounded-lg border border-line bg-bg px-3 py-2 text-[14px] text-ink placeholder:text-faint"
-          />
-          <button
-            type="submit"
-            disabled={state === "sending"}
-            className="flex flex-none items-center gap-2 rounded-lg bg-signal px-4 py-2 font-mono text-[13px] font-bold text-on-signal disabled:opacity-50"
-          >
-            <Bell size={14} strokeWidth={2.25} aria-hidden="true" />
-            {state === "sending" ? "…" : "ALERT ME"}
-          </button>
-        </form>
+        <AstryxScope>
+          <form onSubmit={submit} className="flex items-start gap-2">
+            <TextInput
+              label="Email for alerts"
+              isLabelHidden
+              type="email"
+              isRequired
+              value={email}
+              onChange={(v) => setEmail(v)}
+              placeholder="you@example.com"
+              containerClassName="min-w-0 flex-1"
+            />
+            <Button
+              type="submit"
+              label="ALERT ME"
+              variant="primary"
+              isLoading={state === "sending"}
+              icon={<Bell size={14} strokeWidth={2.25} aria-hidden="true" />}
+            />
+          </form>
+        </AstryxScope>
       )}
       {state === "error" && <p className="mt-1 text-[12px] text-red">{msg}</p>}
     </section>

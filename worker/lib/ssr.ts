@@ -10,6 +10,7 @@ import { caseStoryUrl, RELEASES_TITLE } from "./shared";
 import { agencyList, longDate, pad2, shortDate, type FaqItem, type ReleaseBlock, type TrackerData } from "./releases";
 import type { TopicBlock } from "./topics";
 import { sourceLinks } from "../../web/src/lib/sourceLinks";
+import { smallThumb } from "../../web/src/lib/recordMedia";
 import { DATASET_URL } from "./profiles";
 import { PLACES, placeSlug } from "./places";
 import { yearOf } from "./facets";
@@ -352,12 +353,19 @@ export const homeBody = (
 export type SsrClip = { id: string; title: string | null; thumb: string | null };
 const clipsGrid = (clips: SsrClip[]) =>
   `<ul>${clips
-    .map(
-      (c) =>
-        `<li><a href="/shorts/${encodeURIComponent(c.id)}">${
-          c.thumb ? `<img src="${esc(c.thumb)}" alt="${esc(c.title || c.id)}" loading="lazy" width="132" height="234">` : ""
-        }<span>${esc(c.title || c.id)}</span></a></li>`
-    )
+    .map((c) => {
+      // Same srcset treatment as the SPA's DocCard: the 400px WebP sibling
+      // (ingest writes it next to every card image) at the 132px display size,
+      // the original JPEG as the 640w candidate. srcset splits on whitespace,
+      // and R2 keys can contain raw spaces — %-encode them like DocCard does.
+      const small = c.thumb ? smallThumb(c.thumb) : null;
+      const srcset = small
+        ? ` srcset="${esc(`${small.replace(/ /g, "%20")} 400w, ${c.thumb!.replace(/ /g, "%20")} 640w`)}" sizes="132px"`
+        : "";
+      return `<li><a href="/shorts/${encodeURIComponent(c.id)}">${
+        c.thumb ? `<img src="${esc(c.thumb)}"${srcset} alt="${esc(c.title || c.id)}" loading="lazy" width="132" height="234">` : ""
+      }<span>${esc(c.title || c.id)}</span></a></li>`;
+    })
     .join("")}</ul>`;
 
 export type DocData = {

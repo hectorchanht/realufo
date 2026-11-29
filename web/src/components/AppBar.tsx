@@ -7,8 +7,10 @@
 // the PageTitleProvider context (Task 23b — lib/pageTitle.tsx), not props:
 // the AppShell-mounted provider is the single source of truth screens push
 // their contextual title into, and AppBar just reads it.
+import { IconButton } from "@astryxdesign/core";
 import { useState } from "react";
 import { ArrowLeft } from "lucide-react";
+import AstryxScope from "./AstryxScope";
 import { Saucer } from "./Saucer";
 import { usePageTitle } from "../lib/pageTitle";
 import { ThemeToggle } from "./ThemeToggle";
@@ -55,14 +57,9 @@ export function AppBar({
       }}
     >
       {canBack && (
-        <button
-          type="button"
-          onClick={onBack}
-          aria-label="Back"
-          className="-ml-2 grid h-[34px] w-[34px] flex-none place-items-center rounded-[8px] text-ink active:scale-[.94]"
-        >
-          <ArrowLeft size={19} strokeWidth={2} aria-hidden="true" />
-        </button>
+        <AstryxScope className="-ml-2 flex-none">
+          <IconButton label="Back" variant="ghost" size="sm" onClick={onBack} icon={<ArrowLeft size={19} strokeWidth={2} aria-hidden="true" />} />
+        </AstryxScope>
       )}
       {showBrand && (
         <div className="flex-none">

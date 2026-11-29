@@ -99,14 +99,21 @@ body {
   color: var(--ink);
   -webkit-font-smoothing: antialiased;
 }
-a {
+/* The :not() exclusions keep these resets off Astryx controls (fleet wave
+   step 2): this file is UNLAYERED, and unlayered rules beat Astryx's
+   layered StyleX rules regardless of specificity — without the exclusion
+   every Astryx <button> lost its variant background/color to the reset
+   below (verified in Chromium: primary button rendered transparent with
+   inherited text color). Astryx controls only ever render inside
+   [data-astryx-theme] scopes (components/AstryxScope). */
+a:not([data-astryx-theme] a) {
   color: var(--cyan);
   text-decoration: none;
 }
-a:hover {
+a:not([data-astryx-theme] a):hover {
   color: var(--grn);
 }
-button {
+button:not([data-astryx-theme] button) {
   font-family: inherit;
   cursor: pointer;
   border-width: 0; /* width only: keeps preflight's solid style so `border` utilities work */

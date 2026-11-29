@@ -1,7 +1,9 @@
 // /developers — public API v1 documentation for third-party developers.
 // Read-only, keyless, CORS-open. Code samples are copy-pasteable curl.
+import { Button, Selector, TextInput } from "@astryxdesign/core";
 import { Play } from "lucide-react";
 import { useEffect, useState } from "react";
+import AstryxScope from "../components/AstryxScope";
 import { useSetPageTitle } from "../lib/pageTitle";
 
 const Code = ({ children }: { children: string }) => (
@@ -147,38 +149,33 @@ function Playground() {
   };
   return (
     <div className="max-w-[680px] rounded border border-line bg-surface p-3">
-      <div data-scroll className="mb-2 flex gap-2 overflow-x-auto pb-1 [&>*]:flex-none">
-        <select
-          aria-label="Example request"
-          className="max-w-full rounded border border-line bg-canvas px-2 py-1 font-mono text-[12px] text-ink"
+      <AstryxScope className="mb-2 flex items-start gap-2">
+        <Selector
+          label="Example request"
+          isLabelHidden
+          options={PRESET_GROUPS.map((g) => ({
+            type: "section" as const,
+            title: g.label,
+            options: g.items.map((p) => ({ value: p.path, label: p.label })),
+          }))}
           value={path}
-          onChange={(e) => setPath(e.target.value)}
-        >
-          {PRESET_GROUPS.map((g) => (
-            <optgroup key={g.label} label={g.label}>
-              {g.items.map((p) => (
-                <option key={p.path} value={p.path}>{p.label}</option>
-              ))}
-            </optgroup>
-          ))}
-        </select>
-        <button
-          onClick={run}
-          disabled={busy}
-          className="inline-flex items-center gap-2 rounded border border-line bg-signal px-3 py-1 font-mono text-[12px] font-bold text-canvas disabled:opacity-50"
-        >
-          {busy ? "…" : (<><Play size={12} strokeWidth={2.5} aria-hidden="true" />Run</>)}
-        </button>
-      </div>
+          onChange={(v) => { if (v) setPath(v); }}
+          containerClassName="min-w-0 flex-1"
+        />
+        <Button label="Run" variant="primary" size="sm" onClick={() => { if (!busy) void run(); }} isLoading={busy} icon={<Play size={12} strokeWidth={2.5} aria-hidden="true" />} />
+      </AstryxScope>
       {active && <p className="mb-2 font-mono text-[11px] text-faint">{active.desc}</p>}
-      <input
-        aria-label="Request path"
-        className="mb-2 w-full rounded border border-line bg-canvas px-2 py-1 font-mono text-[12px] text-ink"
-        value={path}
-        onChange={(e) => setPath(e.target.value)}
-        onKeyDown={(e) => { if (e.key === "Enter" && !e.nativeEvent.isComposing && e.keyCode !== 229) run(); }}
-        spellCheck={false}
-      />
+      <AstryxScope className="mb-2">
+        <TextInput
+          label="Request path"
+          isLabelHidden
+          value={path}
+          onChange={(v) => setPath(v)}
+          onKeyDown={(e) => { if (e.key === "Enter" && !e.nativeEvent.isComposing && e.keyCode !== 229) void run(); }}
+          hasSpellCheck={false}
+          width="100%"
+        />
+      </AstryxScope>
       {err && <p className="font-mono text-[12px] text-red">Error: {err}</p>}
       {out && (
         <pre className="max-h-[320px] overflow-auto rounded border border-line bg-canvas p-3 font-mono text-[12px] leading-[1.5] text-ink">

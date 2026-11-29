@@ -27,7 +27,9 @@
 // Loading/not-found: `record` is undefined both while `useRecord` hasn't
 // settled and if the id doesn't resolve to a real record — both cases render
 // the same simple safe states (no attempt to index into `undefined`).
+import { IconButton } from "@astryxdesign/core";
 import { Expand, Columns2, MessageCircle, MessageSquarePlus, MessagesSquare, X, ChevronLeft, ChevronRight, CornerUpRight } from "lucide-react";
+import AstryxScope from "../components/AstryxScope";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent, ReactNode } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
@@ -648,15 +650,9 @@ export function Doc() {
       </h1>
       <div className="mb-3 flex flex-wrap items-center gap-1">
         <CiteButton record={record} />
-        <button
-          type="button"
-          onClick={() => navigate(`/compare?a=${encodeURIComponent(id)}`)}
-          aria-label="Compare with another record"
-          title="Compare with another record"
-          className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-dim transition hover:bg-surface hover:text-ink"
-        >
-          <Columns2 size={20} aria-hidden="true" />
-        </button>
+        <AstryxScope className="flex-none">
+          <IconButton label="Compare with another record" tooltip="Compare with another record" variant="ghost" onClick={() => navigate(`/compare?a=${encodeURIComponent(id)}`)} icon={<Columns2 size={20} aria-hidden="true" />} />
+        </AstryxScope>
         <FollowBell kind="record" id={id} />
         <div className="ml-auto">
           <ShareRow url={shareUrl} title={title} />
@@ -1110,14 +1106,9 @@ export function Doc() {
               <MessageCircle size={18} className="flex-none text-signal" aria-hidden="true" />
               <span className="truncate text-[13.5px] font-medium text-ink">{t("doc.voteNudge")}</span>
             </button>
-            <button
-              type="button"
-              onClick={() => setShowVoteNudge(false)}
-              aria-label={t("doc.dismiss")}
-              className="grid h-9 w-9 flex-none place-items-center rounded-lg text-dim active:scale-90"
-            >
-              <X size={16} aria-hidden="true" />
-            </button>
+            <AstryxScope className="flex-none">
+              <IconButton label={t("doc.dismiss")} variant="ghost" size="sm" onClick={() => setShowVoteNudge(false)} icon={<X size={16} aria-hidden="true" />} />
+            </AstryxScope>
           </div>
         )}
 

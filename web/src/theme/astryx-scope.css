@@ -1,0 +1,98 @@
+/*
+ * Astryx in RealUFO (fleet optimization wave step 2, 2026-11-29).
+ *
+ * Import order (main.tsx) is load-bearing: this file and the Astryx sheets
+ * come AFTER the Tailwind sheet (index.css). Later-declared cascade layers
+ * win, and Tailwind's preflight (@layer base) would otherwise strip every
+ * Astryx control's background (the HuntSteals pilot's make-or-break lesson).
+ *
+ * Scoping rule (pilot lesson 2): [data-astryx-theme] is wrapped around
+ * CONTROL SUBTREES ONLY (a form, a toolbar cluster) — never whole panels —
+ * because the Dawn theme's @layer reset restyles h1–h6/p/small/code/hr
+ * inside the scope. Headings and prose stay the app's own.
+ *
+ * Mode: Astryx tokens resolve through light-dark(), driven by color-scheme
+ * on the scope. Dark is the default; the app's persisted theme choice
+ * (ThemeProvider sets data-theme="light" on <html>) flips the scope.
+ */
+.astryx-scope {
+  color-scheme: dark;
+}
+:root[data-theme="light"] .astryx-scope {
+  color-scheme: light;
+}
+
+/*
+ * Preflight shield — the Tailwind v3 half of the pilot's layer lesson.
+ *
+ * HuntSteals (Tailwind v4) only needed import order: v4 emits its
+ * preflight into @layer base, so Astryx's later-declared layers win.
+ * RealUFO is Tailwind v3, whose preflight is UNLAYERED — and unlayered
+ * rules beat ALL layered rules regardless of specificity or order, so
+ * the preflight's `padding: 0`, `background: transparent`, `color:
+ * inherit` and the `*` border reset silently ate every Astryx control's
+ * paint (verified in Chromium: primary button transparent, padding 0).
+ * Layering the preflight is not available in v3 (the PostCSS plugin
+ * silently drops a @tailwind directive nested inside @layer — verified),
+ * so the contested properties are handed back to the layered cascade
+ * with revert-layer, inside Astryx scopes only. The property list is
+ * exactly what preflight sets on form controls / all elements; layout
+ * properties the app itself sets on Astryx elements through utility
+ * classes (width, height, flex, min-width, margins) are deliberately
+ * NOT listed, so app overrides keep working. Native surfaces are
+ * untouched: outside a scope, nothing changes.
+ */
+[data-astryx-theme] :is(button, input, select, textarea),
+[data-astryx-theme] [class*="astryx-"] {
+  background-color: revert-layer;
+  background-image: revert-layer;
+  border-width: revert-layer;
+  border-style: revert-layer;
+  border-color: revert-layer;
+  padding: revert-layer;
+  color: revert-layer;
+  font-family: revert-layer;
+  font-size: revert-layer;
+  font-weight: revert-layer;
+  line-height: revert-layer;
+  letter-spacing: revert-layer;
+  cursor: revert-layer;
+}
+
+/*
+ * RealUFO brand mapping — tokens, never component overrides.
+ *
+ * §8: this app's ONE accent is the user-selectable --signal family
+ * (phosphor #4df0a6 by default; cyan/amber/violet from Settings — the
+ * curated palette §8 allows). The Dawn theme's teal is Dawn's default
+ * accent, not RealUFO's, so the accent token family is re-pointed at
+ * --signal: Astryx controls then follow the member's accent choice
+ * instantly, exactly like every other control in the app. --signal is
+ * mode-aware via theme.css's own [data-theme="light"] values (tuned
+ * ≥4.5:1 as foreground in both modes), so no light-dark() is needed here.
+ *
+ * The background family is mapped for the same reason: Astryx fields and
+ * cards sit inside RealUFO's CRT palette (its --surface/--elev are the
+ * app's contrast-tuned surfaces in both modes) instead of the neutral
+ * grays. Fonts map to the app's stacks, keeping the Dawn CJK fallbacks.
+ * Text/border/icon neutrals stay the theme's (achromatic; they sit fine
+ * on both palettes). This block is unlayered, so it beats the theme's
+ * @layer astryx-theme declarations for elements inside a RealUFO scope.
+ */
+@scope ([data-astryx-theme="dawn"]) to ([data-astryx-theme]) {
+  :scope {
+    --color-accent: var(--signal);
+    --color-on-accent: var(--on-signal);
+    --color-text-accent: var(--signal);
+    --color-icon-accent: var(--signal);
+    --color-accent-muted: var(--signal-dim);
+    --color-background-body: var(--bg2);
+    --color-background-surface: var(--surface);
+    --color-background-card: var(--surface);
+    --color-background-popover: var(--elev);
+    --color-background-muted: var(--surface2);
+    --font-family-body: "Space Grotesk", "Noto Sans TC", "PingFang TC", "PingFang HK", "Microsoft JhengHei", system-ui, sans-serif;
+    --font-family-heading: "Space Grotesk", "Noto Sans TC", "PingFang TC", "PingFang HK", "Microsoft JhengHei", system-ui, sans-serif;
+    --font-family-code: "JetBrains Mono", "Noto Sans TC", "PingFang TC", "PingFang HK", "Microsoft JhengHei", monospace;
+  }
+}

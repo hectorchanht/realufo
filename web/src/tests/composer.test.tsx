@@ -280,7 +280,10 @@ describe("Composer", () => {
     });
 
     const postButton = screen.getByRole("button", { name: /post/i });
-    expect(postButton).toBeDisabled();
+    // Astryx Button disables via aria-disabled (stays focusable); the
+    // no-duplicate-submit outcome is what this test pins — handleSubmit's
+    // own busy guard (belt-and-suspenders in Composer.tsx) enforces it.
+    expect(postButton).toHaveAttribute("aria-disabled", "true");
 
     fireEvent.click(postButton);
     expect(mockCreateThreadMutate).not.toHaveBeenCalled();

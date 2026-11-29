@@ -1,9 +1,11 @@
 // /compare?a=<id>&b=<id> — side-by-side record comparison, for spotting what
 // changed between releases (redactions, renames, new summaries). Differing
 // values are highlighted; each column links back to its doc page.
+import { Button, IconButton, TextInput } from "@astryxdesign/core";
 import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { ArrowLeftRight, X, ChevronLeft, ChevronRight } from "lucide-react";
+import AstryxScope from "../components/AstryxScope";
 import { useRecord, useRecords } from "../api/queries";
 import { useSetPageTitle } from "../lib/pageTitle";
 import { Skeleton } from "../components/Skeleton";
@@ -17,27 +19,21 @@ function Picker({ label, value, onPick }: { label: string; value: string; onPick
   return (
     <div className="relative min-w-0 flex-1">
       <div className="mb-1 font-mono text-[10px] uppercase tracking-[.5px] text-faint">{label}</div>
-      <div className="flex items-center gap-2">
-        <input
+      <AstryxScope className="flex items-start gap-2">
+        <TextInput
+          label={`${label} record search`}
+          isLabelHidden
           value={q}
-          onChange={(e) => { setQ(e.target.value); setOpen(true); }}
+          onChange={(v) => { setQ(v); setOpen(true); }}
           onFocus={() => setOpen(true)}
           onBlur={() => setTimeout(() => setOpen(false), 150)}
           placeholder={value || "Search records…"}
-          aria-label={`${label} record search`}
-          className="min-w-0 flex-1 rounded-xl border border-line bg-surface px-3 py-2 text-[14px] text-ink placeholder:text-faint focus:border-signal focus:outline-none"
+          containerClassName="min-w-0 flex-1"
         />
         {value && (
-          <button
-            type="button"
-            onClick={() => onPick("")}
-            aria-label={`Clear ${label}`}
-            className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-dim hover:bg-surface hover:text-ink"
-          >
-            <X size={16} />
-          </button>
+          <IconButton label={`Clear ${label}`} variant="ghost" onClick={() => onPick("")} icon={<X size={16} />} />
         )}
-      </div>
+      </AstryxScope>
       {value && !open && (
         <div className="mt-1 truncate font-mono text-[11px] text-signal">{value}</div>
       )}
@@ -151,34 +147,28 @@ export default function Compare() {
       <h1 className="mb-4 text-[19px] font-bold text-ink">Compare records</h1>
       <div className="mb-2 flex items-start gap-2">
         <Picker label="A" value={a} onPick={(id) => set("a", id)} />
-        <button
-          type="button"
-          onClick={() => { const n = new URLSearchParams(sp); n.set("a", b); n.set("b", a); if (!b) n.delete("a"); if (!a) n.delete("b"); setSp(n, { replace: true }); }}
-          aria-label="Swap A and B"
-          title="Swap"
-          disabled={!a && !b}
-          className="mt-6 grid h-10 w-10 shrink-0 place-items-center rounded-full border border-line text-dim transition hover:border-signal hover:text-ink disabled:opacity-30"
-        >
-          <ArrowLeftRight size={16} />
-        </button>
+        <AstryxScope className="mt-6 flex-none">
+          <IconButton
+            label="Swap A and B"
+            tooltip="Swap"
+            variant="secondary"
+            isDisabled={!a && !b}
+            onClick={() => { if (!a && !b) return; const n = new URLSearchParams(sp); n.set("a", b); n.set("b", a); if (!b) n.delete("a"); if (!a) n.delete("b"); setSp(n, { replace: true }); }}
+            icon={<ArrowLeftRight size={16} />}
+          />
+        </AstryxScope>
         <Picker label="B" value={b} onPick={(id) => set("b", id)} />
       </div>
       {a && !b && series && (series.prev || series.next) && (
-        <div className="mb-4 flex flex-wrap gap-2 font-mono text-[11px]">
-          <span className="self-center text-faint">Same series:</span>
+        <AstryxScope className="mb-4 flex flex-wrap gap-2">
+          <span className="self-center font-mono text-[11px] text-faint">Same series:</span>
           {series.prev && (
-            <button type="button" onClick={() => set("b", series.prev!)} className="inline-flex items-center gap-1 rounded-full border border-line2 px-3 py-2 text-dim hover:border-signal hover:text-signal">
-              <ChevronLeft size={13} strokeWidth={2.25} aria-hidden="true" />
-              {series.prevTitle || series.prev}
-            </button>
+            <Button label={series.prevTitle || series.prev} variant="secondary" size="sm" onClick={() => set("b", series.prev!)} icon={<ChevronLeft size={13} strokeWidth={2.25} aria-hidden="true" />} />
           )}
           {series.next && (
-            <button type="button" onClick={() => set("b", series.next!)} className="inline-flex items-center gap-1 rounded-full border border-line2 px-3 py-2 text-dim hover:border-signal hover:text-signal">
-              {series.nextTitle || series.next}
-              <ChevronRight size={13} strokeWidth={2.25} aria-hidden="true" />
-            </button>
+            <Button label={series.nextTitle || series.next} variant="secondary" size="sm" onClick={() => set("b", series.next!)} endContent={<ChevronRight size={13} strokeWidth={2.25} aria-hidden="true" />} />
           )}
-        </div>
+        </AstryxScope>
       )}
       {(a || b) && (
         <div className="flex flex-col gap-6 md:flex-row">

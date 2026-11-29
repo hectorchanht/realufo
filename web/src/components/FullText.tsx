@@ -1,5 +1,7 @@
+import { Button } from "@astryxdesign/core";
 import { useEffect, useRef, useState } from "react";
 import { FileText, Sparkles, ExternalLink, ChevronLeft, ChevronRight } from "lucide-react";
+import AstryxScope from "./AstryxScope";
 import type { FullText as FullTextData } from "../api/types";
 import { chip, off, on } from "./ImageTools";
 import { formatPage } from "../../../worker/lib/ocrMarkdown";
@@ -211,14 +213,9 @@ export default function FullText({
             )}
           </div>
           {data.truncated && !all && (
-            <button
-              type="button"
-              onClick={onOpenOriginal}
-              className="flex w-full items-center justify-center gap-2 rounded-xl border border-line2 py-3 font-mono text-xs font-semibold text-ink active:scale-[.99]"
-            >
-              Text continues in the original file
-              <ExternalLink size={13} strokeWidth={2} aria-hidden="true" />
-            </button>
+            <AstryxScope>
+              <Button label="Text continues in the original file" variant="secondary" onClick={onOpenOriginal} width="100%" endContent={<ExternalLink size={13} strokeWidth={2} aria-hidden="true" />} />
+            </AstryxScope>
           )}
         </>
       )}

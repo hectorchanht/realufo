@@ -101,6 +101,13 @@ vi.mock("../api/queries", () => ({
 const records = (params: { archive?: string }) =>
   params.archive === "nara" ? { data: naraOnly, isLoading: false } : { data: allRecords, isLoading: false };
 
+// Facet pickers are Astryx Selectors (fleet wave step 2): open the combobox
+// named by the facet label, then click the option by its visible label.
+function pickFacet(label: string, option: string) {
+  fireEvent.click(screen.getByRole("combobox", { name: label }));
+  fireEvent.click(screen.getByRole("option", { name: option }));
+}
+
 beforeEach(() => {
   useRecordsMock.mockReset();
   useRecordsMock.mockImplementation(records);
@@ -258,9 +265,9 @@ describe("Archive", () => {
     );
     expect(screen.getByRole("button", { name: /^R02/ })).toHaveAttribute("aria-pressed", "true");
 
-    fireEvent.change(screen.getByLabelText("Agency"), { target: { value: "FBI" } });
-    fireEvent.change(screen.getByLabelText("Decade"), { target: { value: "1950" } });
-    fireEvent.change(screen.getByLabelText("Location"), { target: { value: "Harare, Zimbabwe" } });
+    pickFacet("Agency", "FBI (11)");
+    pickFacet("Decade", "1950s (40)");
+    pickFacet("Location", "Harare, Zimbabwe (1)");
     await waitFor(() =>
       expect(useRecordsMock).toHaveBeenLastCalledWith(
         expect.objectContaining({ release: "2", agency: "FBI", decade: "1950", location: "Harare, Zimbabwe" }),
@@ -293,8 +300,8 @@ describe("Archive", () => {
     fireEvent.click(screen.getByRole("button", { name: "AI summary 370" }));
     fireEvent.click(screen.getByRole("button", { name: "Featured 14" }));
     await waitFor(() => expect(last().has).toBe("ai,featured"));
-    fireEvent.change(screen.getByLabelText("Agency"), { target: { value: "FBI" } });
-    fireEvent.change(screen.getByLabelText("Sort"), { target: { value: "old" } });
+    pickFacet("Agency", "FBI (11)");
+    pickFacet("Sort", "Oldest incident");
     await waitFor(() => expect(last()).toEqual(expect.objectContaining({ agency: "FBI", sort: "old" })));
 
     // one pill per active filter (sort is an order, not a filter)
@@ -312,9 +319,8 @@ describe("Archive", () => {
     renderAppAt("/archive");
     await screen.findByText(/CIA-UAP-017/);
     const last = () => useRecordsMock.mock.lastCall![0];
-    const sort = screen.getByLabelText("Sort");
-    expect(within(sort as HTMLElement).getByRole("option", { name: "Most discussed" })).toHaveValue("discussed");
-    fireEvent.change(sort, { target: { value: "discussed" } });
+    fireEvent.click(screen.getByRole("combobox", { name: "Sort" }));
+    fireEvent.click(screen.getByRole("option", { name: "Most discussed" }));
     await waitFor(() => expect(last()).toEqual(expect.objectContaining({ sort: "discussed" })));
   });
 

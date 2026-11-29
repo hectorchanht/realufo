@@ -6,7 +6,9 @@
 // This component renders ONLY the screen content — AppShell (Task 14) owns
 // the app frame/AppBar/nav and mounts this inside its `<Outlet/>`, same as
 // every other screen task.
+import { Button } from "@astryxdesign/core";
 import { MessageCircle, ArrowUpRight, MessageSquarePlus } from "lucide-react";
+import AstryxScope from "../components/AstryxScope";
 import { Link, useParams } from "react-router-dom";
 import { useBootstrap, useCase, useCaseComments } from "../api/queries";
 import { caseStoryUrl } from "../../../worker/lib/shared";
@@ -214,38 +216,42 @@ export function Case() {
             {<UploadThumbs urls={c.image_urls} fallback={c.image_url} />}
             <div className="mt-2 flex items-center gap-4">
               <VoteButton targetType="comment" targetId={c.id} votes={c.votes} />
-              <button
-                type="button"
-                onClick={() =>
-                  openComposer(
-                    promoteCommentOpts(c, { title: caseDetail.name, boardId: DEFAULT_CASE_BOARD, caseSlug: slug }),
-                  )
-                }
-                className="flex items-center gap-2 font-mono text-[11px] text-cyan active:scale-[.93]"
-              >
-                <ArrowUpRight size={13} strokeWidth={2.25} aria-hidden="true" />to a board
-              </button>
+              <AstryxScope>
+                <Button
+                  label="to a board"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() =>
+                    openComposer(
+                      promoteCommentOpts(c, { title: caseDetail.name, boardId: DEFAULT_CASE_BOARD, caseSlug: slug }),
+                    )
+                  }
+                  icon={<ArrowUpRight size={13} strokeWidth={2.25} aria-hidden="true" />}
+                  style={{ color: "var(--cyan)" }}
+                />
+              </AstryxScope>
             </div>
           </div>
         ))}
       </div>
 
-      <button
-        type="button"
-        onClick={() =>
-          openComposer({
-            mode: "newThread",
-            caseSlug: slug,
-            boardId: DEFAULT_CASE_BOARD,
-            presetTitle: caseDetail.name,
-            refLabel: caseDetail.name,
-          })
-        }
-        className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-line2 py-3 font-mono text-xs font-semibold text-ink hover:border-signal hover:text-signal active:scale-[.98]"
-      >
-        <MessageSquarePlus size={15} strokeWidth={2} aria-hidden="true" />
-        Start a board thread about this case
-      </button>
+      <AstryxScope className="mt-4 block">
+        <Button
+          label="Start a board thread about this case"
+          variant="secondary"
+          onClick={() =>
+            openComposer({
+              mode: "newThread",
+              caseSlug: slug,
+              boardId: DEFAULT_CASE_BOARD,
+              presetTitle: caseDetail.name,
+              refLabel: caseDetail.name,
+            })
+          }
+          width="100%"
+          icon={<MessageSquarePlus size={15} strokeWidth={2} aria-hidden="true" />}
+        />
+      </AstryxScope>
 
       {otherCases.length > 0 && (
         <nav aria-label="More cold cases" className="mt-8">

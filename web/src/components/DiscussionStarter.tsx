@@ -4,10 +4,12 @@
 // comments; hidden once discussion is alive. Dismiss persists per record in
 // localStorage. The "Reply" affordance focuses the sticky quick-reply bar via
 // the onReply callback (same focus pattern as the vote nudge).
+import { IconButton } from "@astryxdesign/core";
 import { useState } from "react";
 import { MessageCircle, Sparkles, X } from "lucide-react";
 import { useDiscussionStarter } from "../api/queries";
 import { useLang } from "../lib/lang";
+import AstryxScope from "./AstryxScope";
 
 export const STARTER_MAX_COMMENTS = 3;
 
@@ -50,25 +52,14 @@ export function DiscussionStarter({
           <Sparkles size={12} aria-hidden="true" />
           {t("doc.starterLabel")}
         </span>
-        <button
-          type="button"
-          onClick={dismiss}
-          aria-label={t("doc.dismiss")}
-          className="grid h-7 w-7 flex-none place-items-center rounded-lg text-dim active:scale-90"
-        >
-          <X size={14} aria-hidden="true" />
-        </button>
+        <AstryxScope className="flex-none">
+          <IconButton label={t("doc.dismiss")} variant="ghost" size="sm" onClick={dismiss} icon={<X size={14} aria-hidden="true" />} />
+        </AstryxScope>
       </div>
       <p className="text-[13.5px] leading-[1.6] text-ink">{data.question}</p>
-      <button
-        type="button"
-        onClick={onReply}
-        aria-label={t("doc.starterReply")}
-        title={t("doc.starterReply")}
-        className="mt-2 grid h-9 w-9 place-items-center rounded-full text-cyan active:scale-[.97]"
-      >
-        <MessageCircle size={17} aria-hidden="true" />
-      </button>
+      <AstryxScope className="mt-2">
+        <IconButton label={t("doc.starterReply")} tooltip={t("doc.starterReply")} variant="ghost" size="sm" onClick={onReply} style={{ color: "var(--cyan)" }} icon={<MessageCircle size={17} aria-hidden="true" />} />
+      </AstryxScope>
     </div>
   );
 }

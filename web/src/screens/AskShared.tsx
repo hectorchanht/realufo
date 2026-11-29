@@ -1,12 +1,13 @@
 // A shared Ask answer's permanent page (Spec 8 §3.4): the answer frozen when it
 // was asked, free to open, and shown even while new asks are resting. The
 // worker pre-renders the same URL (indexed) for crawlers and link previews.
+import { IconButton } from "@astryxdesign/core";
 import { Share2, Send } from "lucide-react";
 import { BrandIcon } from "../components/SiteFooter";
 import { useState, type FormEvent } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useBootstrap, useSharedAsk } from "../api/queries";
-import { AskCard, ShareNote, CARD, ICON_ACTION } from "../components/AskCard";
+import { AskCard, ShareNote, CARD } from "../components/AskCard";
 import { LoadError } from "../components/LoadError";
 import { addAskHistory } from "../lib/askHistory";
 import { askIdOf, shareLink, xIntent, type ShareResult } from "../lib/shareLink";
@@ -49,12 +50,8 @@ function SharedAnswer({ id }: { id: number | null }) {
         data={data}
         footer={
           <>
-            <button type="button" onClick={async () => setResult(await shareLink(data.question, data.url))} aria-label="Share" title="Share" className={ICON_ACTION}>
-              <Share2 size={16} strokeWidth={1.75} aria-hidden="true" />
-            </button>
-            <a href={xIntent(data.question, data.url)} target="_blank" rel="noopener" aria-label="Post on X" title="Post on X" className={ICON_ACTION}>
-              <BrandIcon name="X" size={14} />
-            </a>
+            <IconButton label="Share" tooltip="Share" variant="secondary" size="sm" onClick={async () => setResult(await shareLink(data.question, data.url))} icon={<Share2 size={16} strokeWidth={1.75} aria-hidden="true" />} />
+            <IconButton label="Post on X" tooltip="Post on X" variant="secondary" size="sm" href={xIntent(data.question, data.url)} target="_blank" rel="noopener" icon={<BrandIcon name="X" size={14} />} />
             <ShareNote result={result} url={data.url} />
           </>
         }
