@@ -1,6 +1,6 @@
 // "FURTHER READING" — the monetization module on doc + hub pages.
 // Keyword-matched affiliate picks for what's being read, then the full
-// 65-title shelf (expandable), then the funnel's support strip: email
+// full shelf (expandable), then the funnel's support strip: email
 // alerts + Ko-fi. Blurbs explain WHY each book matters here — that's
 // what makes people click.
 import { useState } from "react";
@@ -9,7 +9,7 @@ import { BookOpen, ChevronDown, Coffee, Bell, Newspaper } from "lucide-react";
 import {
   AMAZON_TAG,
   affiliateUrl,
-  ALL_PICKS,
+  livePicks,
   type AffiliatePick,
 } from "../../../worker/lib/affiliate";
 import { SOCIAL_PROFILES } from "../../../worker/lib/profiles";
@@ -105,7 +105,8 @@ export function pressRefFor(incidentDate?: string | null, location?: string | nu
 export default function GoDeeper({ picks, note, press }: { picks: AffiliatePick[]; note?: string; press?: PressRef | null }) {
   const [shelfOpen, setShelfOpen] = useState(false);
   const shown = new Set(picks.map((p) => p.title));
-  const rest = ALL_PICKS.filter((p) => !shown.has(p.title));
+  const all = livePicks();
+  const rest = all.filter((p) => !shown.has(p.title));
   return (
     <section aria-labelledby="further-reading" className="mb-6">
       <h2
@@ -127,7 +128,7 @@ export default function GoDeeper({ picks, note, press }: { picks: AffiliatePick[
         </>
       ) : (
         <p className="mb-2 text-[12px] text-dim">
-          Sixty-five books, audiobooks and documentaries the researchers behind these files actually read — start with the shelf.
+          {all.length} books, audiobooks and documentaries the researchers behind these files actually read — start with the shelf.
         </p>
       )}
       {press && (
@@ -157,7 +158,7 @@ export default function GoDeeper({ picks, note, press }: { picks: AffiliatePick[
             aria-expanded={shelfOpen}
             className="flex w-full items-center justify-between px-3 py-2 font-mono text-[11px] text-dim hover:text-ink"
           >
-            <span>Browse the full {ALL_PICKS.length}-book shelf</span>
+            <span>Browse the full {all.length}-book shelf</span>
             <ChevronDown
               size={14}
               className={`transition-transform ${shelfOpen ? "rotate-180" : ""}`}

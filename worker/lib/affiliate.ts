@@ -12,6 +12,7 @@ export interface AffiliatePick {
   query: string; // Amazon search query (fallback when asin is absent)
   asin?: string; // direct product link: amazon.com/dp/<asin> — preferred
   match?: string[]; // keywords (lowercase) matched against record title+summary
+  releaseOn?: string; // YYYY-MM-DD (UTC): a queued title, public from that day on
 }
 
 function amz(pick: AffiliatePick): string {
@@ -540,28 +541,298 @@ const PICKS: AffiliatePick[] = [
   },
 ];
 
-// The full 65-title shelf (48 books + 10 audiobooks + 7 documentaries), in D1 affiliate_picks sort order.
-export const ALL_PICKS: AffiliatePick[] = PICKS;
+// The daily schedule (Hector 2026-10-08: "Schedule to add 2 books per day").
+// Draft-first: each title is researched and checked (author, year, edition via
+// Open Library) and committed here with a release day, so the queue is reviewable
+// in git before it goes out. The site shows a title from its releaseOn day (UTC)
+// on — no cron to stall. Leave asin out unless verified on the Amazon page itself;
+// the tagged search link is the honest fallback. Refill: append the next batch
+// here + the matching rows in a new db/migrations file (worker/tests/shelf-queue.spec.ts
+// keeps the two in step); .github/workflows/shelf-queue.yml opens an issue when
+// fewer than 7 days are left.
+export const PER_DAY = 2;
+const QUEUED: AffiliatePick[] = [
+  {
+    title: "Scientific Study of Unidentified Flying Objects",
+    creator: "Edward U. Condon (University of Colorado)",
+    blurb: "The Condon Report: the Air Force–funded 1968 study whose verdict closed Project Blue Book in 1969 — while its own case chapters left a stubborn share of sightings unexplained. Read the conclusion, then the cases.",
+    query: "Scientific Study of Unidentified Flying Objects Condon",
+    match: ["condon", "university of colorado", "colorado project"],
+    releaseOn: "2026-12-01",
+  },
+  {
+    title: "The Roswell Report: Fact vs. Fiction in the New Mexico Desert",
+    creator: "Headquarters, U.S. Air Force",
+    blurb: "The Air Force's own 1995 answer to Roswell — Project Mogul balloons, declassified memos and interviews. The official case against the crash story, to weigh against the records here.",
+    query: "The Roswell Report Fact vs Fiction Air Force",
+    match: ["roswell", "mogul"],
+    releaseOn: "2026-12-01",
+  },
+  {
+    title: "UFOs and Government: A Historical Inquiry",
+    creator: "Michael Swords & Robert Powell",
+    blurb: "Historians trace how every agency handled the subject from the 1940s to the 1970s, footnoted to the same FOIA documents this archive holds — the most rigorous government history yet written.",
+    query: "UFOs and Government A Historical Inquiry Swords Powell",
+    match: ["robertson panel", "project sign", "estimate of the situation"],
+    releaseOn: "2026-12-02",
+  },
+  {
+    title: "Captured! The Betty and Barney Hill UFO Experience",
+    creator: "Stanton T. Friedman & Kathleen Marden",
+    blurb: "Betty Hill's niece and nuclear physicist Stanton Friedman reopen the 1961 New Hampshire case with the couple's own papers and the Pease AFB radar report — the abduction case every later one is measured against.",
+    query: "Captured Betty and Barney Hill UFO Experience Friedman Marden",
+    match: ["betty hill", "barney hill", "pease"],
+    releaseOn: "2026-12-02",
+  },
+  {
+    title: "Above Top Secret",
+    creator: "Timothy Good",
+    blurb: "A landmark tour of official UFO documents from Britain, the US, the USSR and beyond — the book that made government paper, not anecdotes, the centre of the debate.",
+    query: "Above Top Secret Good",
+    match: ["nsa", "gchq", "ministry of defence"],
+    releaseOn: "2026-12-03",
+  },
+  {
+    title: "UFOs Explained",
+    creator: "Philip J. Klass",
+    blurb: "The skeptic's casebook: Aviation Week's senior editor takes famous sightings apart one at a time — the strongest counter-reading to keep beside these files.",
+    query: "UFOs Explained Klass",
+    match: ["klass", "plasma", "ball lightning"],
+    releaseOn: "2026-12-03",
+  },
+  {
+    title: "Flying Saucers from Outer Space",
+    creator: "Donald E. Keyhoe",
+    blurb: "Keyhoe's 1953 follow-up, written with Pentagon press-desk cooperation and quoting Air Force intelligence reports — the 1952 wave told from the paperwork of the time.",
+    query: "Flying Saucers from Outer Space Keyhoe",
+    match: ["keyhoe", "washington national", "1952 wave"],
+    releaseOn: "2026-12-04",
+  },
+  {
+    title: "The UFO Controversy in America",
+    creator: "David M. Jacobs",
+    blurb: "The first academic history of the subject (1975): how the Air Force, scientists, the press and civilian groups fought over UFOs, from the 1896 airships to the Condon Report.",
+    query: "The UFO Controversy in America Jacobs",
+    match: ["nicap", "condon", "airship"],
+    releaseOn: "2026-12-04",
+  },
+  {
+    title: "UFO Crash at Roswell",
+    creator: "Kevin D. Randle & Donald R. Schmitt",
+    blurb: "The 1991 investigation that rebuilt the Roswell story from hundreds of witness interviews — the case the Air Force's 1990s reports set out to answer.",
+    query: "UFO Crash at Roswell Randle",
+    match: ["roswell", "509th", "brazel"],
+    releaseOn: "2026-12-05",
+  },
+  {
+    title: "The Edge of Reality",
+    creator: "J. Allen Hynek & Jacques Vallée",
+    blurb: "Blue Book's chief scientist and his protégé in recorded conversation, 1975 — what the cases looked like from the inside once the Air Force contract was over.",
+    query: "The Edge of Reality Hynek",
+    match: ["hynek", "vallee"],
+    releaseOn: "2026-12-05",
+  },
+  {
+    title: "The Roswell Incident",
+    creator: "Charles Berlitz & William L. Moore",
+    blurb: "The 1980 book that put Roswell back on the map after 33 years — Jesse Marcel's first public account, and the start of every Roswell investigation since.",
+    query: "The Roswell Incident Berlitz",
+    match: ["roswell", "marcel"],
+    releaseOn: "2026-12-06",
+  },
+  {
+    title: "The Cash-Landrum UFO Incident",
+    creator: "John F. Schuessler",
+    blurb: "Texas, 1980: two women and a boy burned by a diamond-shaped object escorted by helicopters. The aerospace engineer who investigated it follows the injuries, the lawsuit and the official denials.",
+    query: "The Cash-Landrum UFO Incident Schuessler",
+    match: ["cash", "landrum", "huffman"],
+    releaseOn: "2026-12-06",
+  },
+  {
+    title: "Flying Saucers: A Modern Myth of Things Seen in the Skies",
+    creator: "C. G. Jung",
+    blurb: "Jung in 1958, at the height of the saucer era: whatever the objects are, what do they mean to us? The psychologist's careful reading still frames every report here.",
+    query: "Flying Saucers A Modern Myth Jung",
+    match: ["jung", "archetype", "mandala"],
+    releaseOn: "2026-12-07",
+  },
+  {
+    title: "UFOs: Myths, Conspiracies, and Realities",
+    creator: "John B. Alexander",
+    blurb: "A retired Army colonel who worked on classified anomaly studies asks who in government actually studied UFOs — and finds bureaucracy, not a master cover-up. The insider's sober counterweight.",
+    query: "UFOs Myths Conspiracies and Realities Alexander",
+    match: ["advanced theoretical physics", "cover-up", "alexander"],
+    releaseOn: "2026-12-07",
+  },
+  {
+    title: "Behind the Flying Saucers",
+    creator: "Frank Scully",
+    blurb: "The 1950 bestseller that launched the Aztec crash story — best read alongside the FBI's notes on the men who sold it.",
+    query: "Behind the Flying Saucers Scully",
+    match: ["aztec", "scully", "gebauer"],
+    releaseOn: "2026-12-08",
+  },
+  {
+    title: "Roswell: Inconvenient Facts and the Will to Believe",
+    creator: "Karl T. Pflock",
+    blurb: "A former CIA officer and one-time believer goes through the Roswell witnesses one by one and lands on Mogul — the most careful skeptical Roswell book.",
+    query: "Roswell Inconvenient Facts Will to Believe Pflock",
+    match: ["roswell", "mogul", "pflock"],
+    releaseOn: "2026-12-08",
+  },
+  {
+    title: "Out There",
+    creator: "Howard Blum",
+    blurb: "A New York Times reporter's 1990 account of a Pentagon UFO working group and the intelligence officers who tracked sightings in the 1980s.",
+    query: "Out There Blum",
+    match: ["working group", "pentagon"],
+    releaseOn: "2026-12-09",
+  },
+  {
+    title: "The UFO Files",
+    creator: "David Clarke",
+    blurb: "Britain's side of the files: the historian who helped release the Ministry of Defence UFO archive walks through it — Rendlesham, RAF radar and the desk that logged it all.",
+    query: "The UFO Files Clarke",
+    match: ["ministry of defence", "raf", "rendlesham"],
+    releaseOn: "2026-12-09",
+  },
+  {
+    title: "Shoot Them Down! The Flying Saucer Air Wars of 1952",
+    creator: "Frank C. Feschino Jr.",
+    blurb: "The Braxton County author reconstructs the summer of 1952, when jets were scrambled against UFOs across the US — built from the Blue Book reports of that wave.",
+    query: "Shoot Them Down Flying Saucer Air Wars 1952 Feschino",
+    match: ["scramble", "intercept", "f-94", "1952"],
+    releaseOn: "2026-12-10",
+  },
+  {
+    title: "Sky Crash",
+    creator: "Brenda Butler, Dot Street & Jenny Randles",
+    blurb: "The first book on Rendlesham Forest (1984), by the three researchers who broke the story — with the Halt memo and the locals' own accounts.",
+    query: "Sky Crash Butler",
+    match: ["rendlesham", "halt", "bentwaters", "woodbridge"],
+    releaseOn: "2026-12-10",
+  },
+  {
+    title: "Unconventional Flying Objects",
+    creator: "Paul R. Hill",
+    blurb: "A NASA Langley aerospace engineer works out the physics of UFO flight — acceleration, silence, glow — from the sighting data. Engineering, not belief.",
+    query: "Unconventional Flying Objects Hill",
+    match: ["propulsion", "nasa", "hypersonic"],
+    releaseOn: "2026-12-11",
+  },
+  {
+    title: "Close Encounters of the Fourth Kind",
+    creator: "C. D. B. Bryan",
+    blurb: "An acclaimed journalist attends MIT's 1992 abduction conference as a skeptic and writes the most even-handed reporting on abduction research there is.",
+    query: "Close Encounters of the Fourth Kind Bryan",
+    match: ["abduction", "mit", "mack"],
+    releaseOn: "2026-12-11",
+  },
+  {
+    title: "Project Blue Book",
+    creator: "Brad Steiger",
+    blurb: "The 1976 compilation that put actual Blue Book case reports, letters and memos in readers' hands soon after the files opened — the original paper trail, edited for the shelf.",
+    query: "Project Blue Book Steiger",
+    match: ["blue book"],
+    releaseOn: "2026-12-12",
+  },
+  {
+    title: "Situation Red: The UFO Siege",
+    creator: "Leonard H. Stringfield",
+    blurb: "A veteran NICAP investigator's 1977 report on the 1970s wave — and the first service-member testimonies about crash retrievals.",
+    query: "Situation Red Stringfield",
+    match: ["crash retrieval", "nicap", "1973"],
+    releaseOn: "2026-12-12",
+  },
+  {
+    title: "Alien Agenda",
+    creator: "Jim Marrs",
+    blurb: "A Texas newspaperman's sweep of the government UFO record, from foo fighters to MJ-12 — a map of claims to check against the primary files here.",
+    query: "Alien Agenda Marrs",
+    match: ["foo fighter", "mj-12", "majestic"],
+    releaseOn: "2026-12-13",
+  },
+  {
+    title: "The UFO Encyclopedia",
+    creator: "Jerome Clark",
+    blurb: "The reference work: thousands of entries on cases, people, investigations and hoaxes, written with a historian's caution — where to check a name or a date in these files.",
+    query: "The UFO Encyclopedia Clark",
+    releaseOn: "2026-12-13",
+  },
+  {
+    title: "UFOs: The Public Deceived",
+    creator: "Philip J. Klass",
+    blurb: "Klass turns from sightings to the case for a cover-up and tests it document by document against FOIA releases — the skeptic's reading of these very files.",
+    query: "UFOs The Public Deceived Klass",
+    match: ["foia", "cover-up", "klass"],
+    releaseOn: "2026-12-14",
+  },
+  {
+    title: "Wonders in the Sky",
+    creator: "Jacques Vallée & Chris Aubeck",
+    blurb: "Five hundred sky anomalies from antiquity to 1879, each sourced and graded — the phenomenon, and the misreadings, began long before Blue Book.",
+    query: "Wonders in the Sky Vallee",
+    match: ["airship", "1896", "ancient"],
+    releaseOn: "2026-12-14",
+  },
+];
+
+// Every title, released or queued, in D1 affiliate_picks sort order.
+export const SHELF: AffiliatePick[] = [...PICKS, ...QUEUED];
+
+export const utcDay = (now: Date = new Date()): string => now.toISOString().slice(0, 10);
+
+// The shelf as visitors see it today: the original picks plus every queued title
+// whose release day has come.
+export function livePicks(now: Date = new Date()): AffiliatePick[] {
+  const today = utcDay(now);
+  return SHELF.filter((p) => !p.releaseOn || p.releaseOn <= today);
+}
+
+export interface ShelfQueue {
+  today: string;
+  perDay: number;
+  live: number;
+  queued: number;
+  nextReleaseOn: string | null;
+  lastReleaseOn: string | null;
+  daysLeft: number; // release days still ahead (today excluded)
+}
+
+export function shelfQueue(now: Date = new Date()): ShelfQueue {
+  const today = utcDay(now);
+  const ahead = SHELF.filter((p) => p.releaseOn && p.releaseOn > today).map((p) => p.releaseOn!).sort();
+  return {
+    today,
+    perDay: PER_DAY,
+    live: livePicks(now).length,
+    queued: ahead.length,
+    nextReleaseOn: ahead[0] ?? null,
+    lastReleaseOn: ahead[ahead.length - 1] ?? null,
+    daysLeft: new Set(ahead).size,
+  };
+}
 
 // Topic hub pages: which picks show on each topic.
 const TOPIC_PICKS: Record<string, string[]> = {
-  "project-blue-book": ["The UFO Experience", "The Hynek UFO Report", "Project Blue Book Declassified", "The Report on Unidentified Flying Objects", "The Braxton County Monster"],
-  "flying-discs": ["The Coming of the Saucers", "Flying Saucers Are Real"],
+  "project-blue-book": ["The UFO Experience", "The Hynek UFO Report", "Project Blue Book Declassified", "The Report on Unidentified Flying Objects", "The Braxton County Monster", "Scientific Study of Unidentified Flying Objects", "Project Blue Book"],
+  "flying-discs": ["The Coming of the Saucers", "Flying Saucers Are Real", "Flying Saucers from Outer Space", "Shoot Them Down! The Flying Saucer Air Wars of 1952"],
   "nuclear-sites": ["UFOs and Nukes", "Faded Giant"],
   "aawsap": ["Skinwalkers at the Pentagon", "Hunt for the Skinwalker"],
   "congress": ["Imminent", "UFO: The Inside Story", "UFOs: Generals, Pilots, and Government Officials Go on the Record", "A.D. After Disclosure", "In Plain Sight"],
   "fbi-62-hq-83894": ["The FBI-CIA-UFO Connection"],
 };
 
-export function picksForTopic(slug: string): AffiliatePick[] {
+export function picksForTopic(slug: string, now: Date = new Date()): AffiliatePick[] {
   const titles = TOPIC_PICKS[slug] ?? [];
-  return titles.map((t) => PICKS.find((p) => p.title === t)!).filter(Boolean);
+  const live = livePicks(now);
+  return titles.map((t) => live.find((p) => p.title === t)!).filter(Boolean);
 }
 
 // Doc pages: match record title+summary against pick keywords (max 2).
-export function picksForRecord(title: string, summary: string): AffiliatePick[] {
+export function picksForRecord(title: string, summary: string, now: Date = new Date()): AffiliatePick[] {
   const hay = `${title} ${summary}`.toLowerCase();
-  const scored = PICKS.map((p) => ({
+  const scored = livePicks(now).map((p) => ({
     p,
     hits: (p.match ?? []).filter((k) => hay.includes(k)).length,
   })).filter((s) => s.hits > 0).sort((a, b) => b.hits - a.hits);

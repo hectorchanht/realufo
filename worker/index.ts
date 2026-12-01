@@ -4,6 +4,7 @@ import { on, dispatch } from "./router";
 import { sameSecret } from "./lib/secret";
 import { error, json } from "./lib/json";
 import { health } from "./routes/health";
+import { shelfQueueApi } from "./routes/shelf";
 import { bootstrap } from "./routes/bootstrap";
 import { feed } from "./routes/feed";
 import { shorts, likeShort } from "./routes/shorts";
@@ -49,6 +50,7 @@ import { badge, card } from "./routes/embed";
 import { hashAssets, hashBackfillTick } from "./routes/hashbackfill";
 
 on("GET", "/api/health", health);
+on("GET", "/api/shelf/queue", shelfQueueApi);
 on("GET", "/api/bootstrap", bootstrap);
 on("GET", "/api/feed", feed);
 on("GET", "/api/shorts", shorts);

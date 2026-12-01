@@ -1,16 +1,17 @@
-// /shelf — the reading-shelf funnel page: all 65 affiliate picks with the
+// /shelf — the reading-shelf funnel page: every released affiliate pick with the
 // Associates tag, the FTC disclosure, the Ko-fi support card, and email signup.
 import { describe, it, expect } from "vitest";
 import { screen } from "@testing-library/react";
 import { renderAppAt } from "./util";
-import { ALL_PICKS } from "../../../worker/lib/affiliate";
+import { livePicks } from "../../../worker/lib/affiliate";
 
 describe("/shelf", () => {
-  it("renders all 48 picks as tagged Amazon affiliate links", async () => {
+  it("renders every released pick as tagged Amazon affiliate links", async () => {
     renderAppAt("/shelf");
     await screen.findByRole("heading", { level: 1, name: /reading shelf/i });
     const amzLinks = screen.getAllByRole("link", { name: /view on amazon/i });
-    expect(amzLinks).toHaveLength(ALL_PICKS.length);
+    expect(amzLinks).toHaveLength(livePicks().length);
+    expect(screen.getByText(new RegExp(`^${livePicks().length} books, audiobooks`))).toBeInTheDocument();
     for (const a of amzLinks) {
       expect(a.getAttribute("href")).toContain("tag=realufo-20");
       expect(a.getAttribute("rel")).toContain("sponsored");

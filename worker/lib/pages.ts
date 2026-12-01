@@ -26,7 +26,7 @@ import { HOME_AGENCY_LEAD, HOME_STATS_FALLBACK, HOME_TOPIC_LEAD } from "./home";
 import { CONTACT_HTML } from "./contact";
 import { FAQ_ITEMS, FAQ_HTML } from "./faq";
 import { SOCIAL_PROFILES } from "./profiles";
-import { ALL_PICKS, affiliateUrl } from "./affiliate";
+import { livePicks, affiliateUrl } from "./affiliate";
 import { MAP_INTRO, RELEASES_DESCRIPTION, RELEASES_TITLE } from "./shared";
 import { PLACES, placeSlug } from "./places";
 import { yearOf, wargovReleases } from "./facets";
@@ -829,10 +829,13 @@ const comparePage: Loader = async () => ({
 // /shelf is in sitemap.xml, so it must pre-render (not 404+noindex) — and the
 // crawler gets the real book list, not just the SPA shell.
 const escAttr = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-const shelfPage: Loader = async () => ({
-  meta: { title: "Reading Shelf", description: "Sixty-five books, audiobooks and documentaries the researchers behind these declassified UAP files actually read — RealUFO's recommended reading shelf.", type: "website" },
-  body: `<h1>Reading Shelf</h1><p>Sixty-five books, audiobooks and documentaries the researchers behind these files actually read — each one picked because it illuminates something in the archive.</p><ul>${ALL_PICKS.map((p) => `<li><a href="${escAttr(affiliateUrl(p))}" rel="sponsored nofollow">${escAttr(p.title)}</a> — ${escAttr(p.creator)}</li>`).join("")}</ul>`,
-});
+const shelfPage: Loader = async () => {
+  const picks = livePicks();
+  return {
+  meta: { title: "Reading Shelf", description: `${picks.length} books, audiobooks and documentaries the researchers behind these declassified UAP files actually read — RealUFO's recommended reading shelf.`, type: "website" },
+  body: `<h1>Reading Shelf</h1><p>${picks.length} books, audiobooks and documentaries the researchers behind these files actually read — each one picked because it illuminates something in the archive.</p><ul>${picks.map((p) => `<li><a href="${escAttr(affiliateUrl(p))}" rel="sponsored nofollow">${escAttr(p.title)}</a> — ${escAttr(p.creator)}</li>`).join("")}</ul>`,
+  };
+};
 
 // /newsletter is in sitemap.xml, so it must pre-render (not 404+noindex) — and the
 // crawler gets the real issue list, not just the SPA shell.

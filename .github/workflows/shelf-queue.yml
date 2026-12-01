@@ -1,0 +1,40 @@
+name: shelf-queue
+# The Reading Shelf adds 2 queued titles a day (worker/lib/affiliate.ts QUEUED,
+# each with a releaseOn day). This watches the live queue: when fewer than 7
+# release days are left — or the endpoint is down / not deployed — it opens (or
+# comments on) one "Reading Shelf queue low" issue and fails, so the schedule
+# never runs dry silently. Refill = next researched batch in affiliate.ts + a
+# matching db/migrations file, then deploy.
+on:
+  schedule:
+    - cron: "17 14 * * 1,4"   # Mon + Thu 14:17 UTC
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Read live queue depth
+        id: q
+        run: |
+          set -euo pipefail
+          body=$(curl -fsS --retry 3 "https://realufo.org/api/shelf/queue?ts=$(date +%s)" || echo '{}')
+          echo "$body"
+          days=$(echo "$body" | jq -r '.daysLeft // "missing"')
+          echo "days=$days" >> "$GITHUB_OUTPUT"
+          echo "body=$(echo "$body" | jq -c .)" >> "$GITHUB_OUTPUT"
+      - name: Open or update the refill issue when low
+        if: steps.q.outputs.days == 'missing' || fromJSON(steps.q.outputs.days) < 7
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DAYS: ${{ steps.q.outputs.days }}
+          BODY: ${{ steps.q.outputs.body }}
+        run: |
+          title="Reading Shelf queue low"
+          msg="Live /api/shelf/queue: \`$BODY\` (daysLeft=$DAYS, threshold 7). Refill: research the next batch (2/day, no repeats, ASIN only if verified on Amazon), append to QUEUED in worker/lib/affiliate.ts with releaseOn days, add the matching rows in a new db/migrations file, run worker/tests/shelf-queue.spec.ts, deploy."
+          n=$(gh issue list -R "$GITHUB_REPOSITORY" --state open --search "in:title \"$title\"" --json number --jq '.[0].number // empty')
+          if [ -n "$n" ]; then gh issue comment "$n" -R "$GITHUB_REPOSITORY" --body "$msg"; else gh issue create -R "$GITHUB_REPOSITORY" --title "$title" --body "$msg"; fi
+          exit 1
