@@ -47,6 +47,25 @@ AUTOMATION_UA = ["bot", "crawl", "spider", "scrap", "python", "curl", "wget",
                  "go-http", "httpclient", "java/", "okhttp", "headless",
                  "axios", "node-fetch", "libwww", "aiohttp", "httpx", "scrapy"]
 
+# Networks a rule must never challenge. The first live run (2026-12-01) showed
+# why: the biggest "range" was Cloudflare's own (2a06:98c0::/29, blank UA:
+# Worker subrequests), and several 404-heavy ranges were Google/Meta crawlers.
+# Findings inside these are reported as known traffic, never as rule candidates.
+KNOWN_NETWORKS = [
+    ("Cloudflare", ["2a06:98c0::/29", "2606:4700::/32", "2803:f800::/32", "2405:b500::/32",
+                    "2405:8100::/32", "2c0f:f248::/32", "2400:cb00::/32", "173.245.48.0/20",
+                    "103.21.244.0/22", "103.22.200.0/22", "103.31.4.0/22", "141.101.64.0/18",
+                    "108.162.192.0/18", "190.93.240.0/20", "188.114.96.0/20", "197.234.240.0/22",
+                    "198.41.128.0/17", "162.158.0.0/15", "104.16.0.0/13", "104.24.0.0/14",
+                    "172.64.0.0/13", "131.0.72.0/22"]),
+    ("Google crawler", ["66.249.64.0/19", "192.178.0.0/15", "2001:4860:4801::/48"]),
+    ("Meta crawler", ["2a03:2880::/32", "69.63.176.0/20", "69.171.224.0/19", "173.252.64.0/18",
+                      "31.13.24.0/21", "66.220.144.0/20"]),
+    ("Bing crawler", ["157.55.39.0/24", "207.46.13.0/24", "40.77.167.0/24", "52.167.144.0/24"]),
+]
+_KNOWN = [(name, ipaddress.ip_network(c)) for name, cs in KNOWN_NETWORKS for c in cs]
+CLOUDFLARE_CIDRS = KNOWN_NETWORKS[0][1]
+
 DEFAULTS = {
     "range_share": 0.10,      # one IP range > 10% of all requests ...
     "range_min": 2000,        # ... and at least this many requests
@@ -67,8 +86,10 @@ QUERIES = {
     "ip_status": "dimensions { clientIP edgeResponseStatus } count",
     "paths": "dimensions { clientRequestPath } count",
     "agents": "dimensions { userAgent } count",
+    "blank_ua": "dimensions { clientIP } count",   # requests with no user agent, by IP
 }
-LIMITS = {"total": 10, "ips": 500, "ip_status": 1000, "paths": 300, "agents": 100}
+EXTRA_FILTER = {"blank_ua": 'userAgent: ""'}
+LIMITS = {"total": 10, "ips": 500, "ip_status": 1000, "paths": 300, "agents": 100, "blank_ua": 500}
 
 
 # ---------- pure helpers (tested) ----------
@@ -83,11 +104,24 @@ def ip_range(ip):
     return str(ipaddress.ip_network("%s/%d" % (addr, prefix), strict=False))
 
 
+def known_network(range_or_ip):
+    """Name of the known network an IP or range sits in, else None."""
+    try:
+        net = ipaddress.ip_network(str(range_or_ip), strict=False)
+    except ValueError:
+        return None
+    for name, known in _KNOWN:
+        if net.version == known.version and net.subnet_of(known):
+            return name
+    return None
+
+
 def build_query(zone_id, section, start, end):
+    extra = (", " + EXTRA_FILTER[section]) if section in EXTRA_FILTER else ""
     return ("{ viewer { zones(filter: {zoneTag: \"%s\"}) { httpRequestsAdaptiveGroups("
-            "limit: %d, filter: {datetime_geq: \"%s\", datetime_lt: \"%s\"}, "
+            "limit: %d, filter: {datetime_geq: \"%s\", datetime_lt: \"%s\"%s}, "
             "orderBy: [count_DESC]) { %s } } } }"
-            % (zone_id, LIMITS[section], start, end, QUERIES[section]))
+            % (zone_id, LIMITS[section], start, end, extra, QUERIES[section]))
 
 
 def groups_of(response):
@@ -126,7 +160,11 @@ def summarise(sections):
             key = ip_range(d.get("clientIP"))
             if key in ranges:
                 ranges[key]["status_404"] += r["count"]
+    for e in ranges.values():
+        e["known"] = known_network(e["range"])
     top_ranges = sorted(ranges.values(), key=lambda e: -e["requests"])[:25]
+    blank = sections.get("blank_ua") or []
+    blank_known = sum(r["count"] for r in blank if known_network(r["dimensions"].get("clientIP")))
     paths = [{"path": r["dimensions"]["clientRequestPath"], "requests": r["count"]}
              for r in sections.get("paths") or []]
     scanner = [p for p in paths if is_scanner_path(p["path"])]
@@ -139,6 +177,7 @@ def summarise(sections):
         "scanner_paths": scanner[:25],
         "scanner_requests": sum(p["requests"] for p in scanner),
         "top_agents": agents[:15],
+        "blank_ua": {"requests": sum(r["count"] for r in blank), "from_known": blank_known},
     }
 
 
@@ -162,6 +201,8 @@ def assess(snap, history_totals, th=None):
     total = snap["total"]
     out = []
     for e in snap["top_ranges"]:
+        if e.get("known"):
+            continue  # reported in the table, never a rule candidate
         share = e["requests"] / total if total else 0
         if e["requests"] >= th["range_min"] and share >= th["range_share"]:
             out.append({
@@ -186,7 +227,24 @@ def assess(snap, history_totals, th=None):
                 '(lower(http.request.uri.path) contains "%s")' % n for n in SCANNER_NEEDLES)},
         })
     for a in snap["top_agents"]:
-        share = a["requests"] / total if total else 0
+        n = a["requests"]
+        if a["ua"] == "":
+            # Only blank-UA traffic from outside known networks counts (the Worker's own
+            # subrequests come from Cloudflare with no UA). Unknown split -> no finding.
+            b = snap.get("blank_ua") or {}
+            if not b.get("requests"):
+                continue
+            n = max(0, n - b.get("from_known", 0))
+        share = n / total if total else 0
+        if a["ua"] == "" and is_automation_ua("") and n >= th["ua_min"] and share >= th["ua_share"]:
+            out.append({
+                "kind": "ua_share", "ua": "",
+                "evidence": "%d of %d requests (%.0f%%) had no user agent and came from outside known networks"
+                            % (n, total, share * 100),
+                "rule": {"action": "managed_challenge",
+                         "expression": '(http.user_agent eq "" and not ip.src in {%s})' % " ".join(CLOUDFLARE_CIDRS)},
+            })
+            continue
         if is_automation_ua(a["ua"]) and a["requests"] >= th["ua_min"] and share >= th["ua_share"]:
             out.append({
                 "kind": "ua_share", "ua": a["ua"],
@@ -239,7 +297,7 @@ def summary_md(rec):
         lines += ["", "| range | requests | 404s | country |", "|---|---|---|---|"]
         for e in rec["top_ranges"][:10]:
             lines.append("| %s | %d | %d | %s |" % (
-                e["range"], e["requests"], e["status_404"], e["country"] or ""))
+                e["range"], e["requests"], e["status_404"], (e["country"] or "") + (" — %s" % e["known"] if e.get("known") else "")))
     if rec.get("top_paths"):
         lines += ["", "| path | requests |", "|---|---|"]
         for p in rec["top_paths"][:10]:

@@ -53,6 +53,7 @@ SCRAPE_DAY = {
         {"dimensions": {"userAgent": "Mozilla/5.0 (compatible; Googlebot/2.1)"}, "count": 9000},
         {"dimensions": {"userAgent": "Mozilla/5.0 (Macintosh) Safari/605"}, "count": 9000},
     ],
+    "blank_ua": [],
 }
 NOW = dt.datetime(2026, 12, 1, 4, 30)
 
@@ -101,6 +102,44 @@ def test_scrape_day_raises_each_finding_with_a_rule():
     assert ".env" in kinds["scanner_paths"]["rule"]["expression"]
     assert kinds["ua_share"]["ua"] == "python-requests/2.31"
     assert kinds["spike"]["rule"] is None
+
+
+def test_known_networks_are_reported_never_ruled():
+    """The 2026-12-01 live case: Cloudflare's own range sent 26% with a blank UA
+    (Worker subrequests) and Google crawlers drew 404s. Neither may become a rule."""
+    day = dict(SCRAPE_DAY)
+    day["ips"] = [
+        {"dimensions": {"clientIP": "2a06:98c0:3600::103", "clientCountryName": "US"}, "count": 11000},
+        {"dimensions": {"clientIP": "192.178.4.20", "clientCountryName": "US"}, "count": 400},
+        {"dimensions": {"clientIP": "203.0.113.7", "clientCountryName": "XX"}, "count": 400},
+    ]
+    day["ip_status"] = [
+        {"dimensions": {"clientIP": "192.178.4.20", "edgeResponseStatus": 404}, "count": 390},
+        {"dimensions": {"clientIP": "203.0.113.7", "edgeResponseStatus": 404}, "count": 390},
+    ]
+    day["agents"] = [{"dimensions": {"userAgent": ""}, "count": 11200}]
+    day["blank_ua"] = [{"dimensions": {"clientIP": "2a06:98c0:3600::103"}, "count": 11000},
+                       {"dimensions": {"clientIP": "203.0.113.7"}, "count": 200}]
+    rec = bw.collect("t", NOW, fetch=fake_fetch(day))
+    assert rec["errors"] == {}
+    known = {e["range"]: e["known"] for e in rec["top_ranges"]}
+    assert known["2a06:98c0:3600::/48"] == "Cloudflare" and known["192.178.4.0/24"] == "Google crawler"
+    assert known["203.0.113.0/24"] is None
+    assert rec["blank_ua"] == {"requests": 11200, "from_known": 11000}
+    found = bw.assess(rec, [])
+    ranges = [f["range"] for f in found if f["kind"].startswith("range")]
+    assert ranges == ["203.0.113.0/24"], "only the unknown prober is a candidate: %r" % ranges
+    assert not [f for f in found if f["kind"] == "ua_share"], "blank UA from Cloudflare is not a scraper"
+    # the same blank-UA volume from an unknown network IS a finding, and its rule spares Cloudflare
+    day["blank_ua"] = [{"dimensions": {"clientIP": "203.0.113.7"}, "count": 11200}]
+    f = [f for f in bw.assess(bw.collect("t", NOW, fetch=fake_fetch(day)), []) if f["kind"] == "ua_share"]
+    assert len(f) == 1 and "2a06:98c0::/29" in f[0]["rule"]["expression"]
+
+
+def test_blank_ua_query_filters_on_empty_agent():
+    q = bw.build_query("Z", "blank_ua", "a", "b")
+    assert 'userAgent: ""' in q and "clientIP" in q
+    assert 'userAgent: ""' not in bw.build_query("Z", "agents", "a", "b")
 
 
 def test_quiet_day_has_no_findings():
