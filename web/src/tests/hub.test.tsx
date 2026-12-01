@@ -216,6 +216,13 @@ describe("topic hub blocks", () => {
     expect(screen.getByRole("link", { name: "Socorro 1964" }).getAttribute("href")).toBe("/case/socorro");
   });
 
+  it("renders the topic FAQ (same items as the FAQPage JSON-LD)", () => {
+    useHubMock.mockReturnValue({ data: { ...aawsap, faq: [{ q: "What do the declassified files on AAWSAP & DIRDs cover?", a: "AAWSAP was a Defense Intelligence Agency program." }] }, isLoading: false });
+    renderAt("/topic/aawsap");
+    expect(screen.getByRole("heading", { name: "FAQ" })).toBeInTheDocument();
+    expect(screen.getByText("What do the declassified files on AAWSAP & DIRDs cover?")).toBeInTheDocument();
+  });
+
   it("splits a multi-paragraph background into paragraphs", () => {
     useHubMock.mockReturnValue({ data: { ...aawsap, topic: { ...aawsap.topic!, background: "First paragraph.\n\nSecond paragraph." } }, isLoading: false });
     renderAt("/topic/aawsap");

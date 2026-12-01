@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { AGENCY_HUBS, LOCATION_HUBS, hubIntro, hubStats, hubTitle, hubsFor, releaseLabel } from "../lib/hubs";
+import { AGENCY_HUBS, LOCATION_HUBS, hubIntro, hubStats, hubTitle, hubsFor, releaseLabel, topicFaq } from "../lib/hubs";
+import { TOPIC_TEXT } from "../lib/topicText";
 
 describe("hub registry", () => {
   it("slugs are url-safe and unique; no raw value sits in two hubs of a kind", () => {
@@ -57,5 +58,37 @@ describe("titles, stats, intros", () => {
     expect(hubIntro({ kind: "location", slug: "las-vegas-nevada", label: "Las Vegas, Nevada", count: 2 }, null, noYear)).toBe(
       "2 declassified UAP files about incidents in Las Vegas, Nevada: 2 videos."
     );
+  });
+});
+
+describe("topic FAQ (FAQPage rich result)", () => {
+  const stats = { files: 44, pdf: 40, video: 4, image: 0, from: "2009", to: "2010" };
+  it("answers from the hub's own background, counts and lore", () => {
+    const faq = topicFaq("AAWSAP & DIRDs", { background: "AAWSAP was a U.S. DIA program. It ran 2008–2010. It funded 38 papers.\n\nSecond para.", lore: "Popular accounts differ." }, stats);
+    expect(faq.map((f) => f.q)).toEqual([
+      "What do the declassified files on AAWSAP & DIRDs cover?",
+      "How many declassified UFO files cover AAWSAP & DIRDs?",
+      "How do popular accounts of AAWSAP & DIRDs compare with the files?",
+    ]);
+    expect(faq[0].a).toBe("AAWSAP was a U.S. DIA program. It ran 2008–2010.");
+    expect(faq[1].a).toBe("44 declassified files (40 PDFs, 4 videos), each linked to its official government source. The incidents span 2009–2010.");
+    expect(faq[2].a).toBe("Popular accounts differ.");
+  });
+  it("no lore, no lore question; single-sentence background stays whole", () => {
+    const faq = topicFaq("Police", { background: "Police reports of UAP.", lore: null }, { ...stats, from: null, to: null });
+    expect(faq).toHaveLength(2);
+    expect(faq[0].a).toBe("Police reports of UAP.");
+    expect(faq[1].a).toBe("44 declassified files (40 PDFs, 4 videos), each linked to its official government source.");
+  });
+  it("a title abbreviation is not a sentence end", () => {
+    const faq = topicFaq("Blue Book", { background: "Blue Book was an Air Force project. In 1952 Capt. Edward Ruppelt briefed it. More.", lore: null }, stats);
+    expect(faq[0].a).toBe("Blue Book was an Air Force project. In 1952 Capt. Edward Ruppelt briefed it.");
+  });
+  it("every real topic text yields non-empty, distinct answers", () => {
+    for (const [slug, t] of Object.entries(TOPIC_TEXT)) {
+      const faq = topicFaq(slug, { background: t.background, lore: t.lore ?? null }, stats);
+      expect(faq.every((f) => f.q && f.a.length > 20), slug).toBe(true);
+      expect(faq[0].a.length, slug).toBeLessThan(t.background.length + 1);
+    }
   });
 });

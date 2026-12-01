@@ -69,6 +69,7 @@ export const validTopic = (t: TopicDef) =>
 // First sentence of a background, for meta descriptions. A sentence ends at
 // ". " + capital — but not after an initialism or abbreviation ("U.S.", "No.").
 export function firstSentence(text: string): string {
-  const m = /^.*?[^A-Z.](?<!\bNo)\.(?=\s+[A-Z])/s.exec(text);
+  // Titles ("Capt. Edward Ruppelt", "Dr. Sean Kirkpatrick") are not sentence ends.
+  const m = /^.*?[^A-Z.](?<!\b(?:No|Capt|Lt|Col|Gen|Maj|Sgt|Adm|Cmdr|Dr|Mr|Mrs|Ms|Sen|Rep|Gov|St|Jr|Sr))\.(?=\s+[A-Z])/s.exec(text);
   return (m ? m[0] : text).trim();
 }

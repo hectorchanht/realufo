@@ -3,7 +3,8 @@
 // D1 access lives in routes/hubs.ts. D1 values are never rewritten; aliases
 // merge duplicates and typos ("DoW" + "Department of War").
 import { decadeOf, yearOf } from "./facets";
-import { TOPIC_RULES } from "./topics";
+import { TOPIC_RULES, firstSentence } from "./topics";
+import type { FaqItem } from "./releases";
 
 export type HubKind = "release" | "topic" | "agency" | "location" | "decade";
 export const HUB_KINDS: HubKind[] = ["release", "topic", "agency", "location", "decade"];
@@ -121,4 +122,26 @@ export function hubsFor(
   const dec = decadeOf(r.incident_date);
   add("decade", dec ? `${dec}s` : undefined);
   return out;
+}
+
+// Topic hub FAQ (FAQPage rich result): only Q&A this hub genuinely answers
+// from its own data — the hand-written background, the hub's live counts and,
+// when written, where the popular story departs from the files. No sitewide
+// boilerplate: Google asks that a repeated FAQ be marked up only once.
+export function topicFaq(label: string, t: { background: string; lore: string | null }, s: HubStats): FaqItem[] {
+  const para = t.background.split(/\n\s*\n/)[0].trim();
+  const one = firstSentence(para);
+  const rest = para.slice(one.length).trim();
+  const what = rest ? `${one} ${firstSentence(rest)}` : one;
+  const parts = [plural(s.pdf, "PDF"), plural(s.video, "video"), plural(s.image, "image")].filter((p) => !p.startsWith("0 "));
+  const years = !s.from || !s.to ? "" : s.from === s.to ? ` The incidents date from ${s.from}.` : ` The incidents span ${s.from}–${s.to}.`;
+  const faq: FaqItem[] = [
+    { q: `What do the declassified files on ${label} cover?`, a: what },
+    {
+      q: `How many declassified UFO files cover ${label}?`,
+      a: `${plural(s.files, "declassified file")}${parts.length ? ` (${parts.join(", ")})` : ""}, each linked to its official government source.${years}`,
+    },
+  ];
+  if (t.lore) faq.push({ q: `How do popular accounts of ${label} compare with the files?`, a: t.lore });
+  return faq;
 }

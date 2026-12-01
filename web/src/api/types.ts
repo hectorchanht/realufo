@@ -305,6 +305,8 @@ export interface Hub {
   release?: import("../../../worker/lib/releases").ReleaseBlock | null;
   /** Topics only: background, sources, related stories (worker/routes/hubs.ts). */
   topic?: import("../../../worker/lib/topics").TopicBlock | null;
+  /** Topics only: data-written FAQ, also emitted as FAQPage JSON-LD by the Worker. */
+  faq?: import("../../../worker/lib/releases").FaqItem[] | null;
   /** Pagination: records is the current page's slice of total files. */
   total: number;
   page: number;

@@ -4,7 +4,7 @@ import { CARD_COLS } from "../lib/db";
 import { cachedJson } from "../lib/cache";
 import { decadeOf, facetCounts, wargovReleases } from "../lib/facets";
 import {
-  AGENCY_HUBS, LOCATION_HUBS, MIN_HUB_FILES, hubIntro, hubStats, hubTitle, releaseLabel,
+  AGENCY_HUBS, LOCATION_HUBS, MIN_HUB_FILES, hubIntro, hubStats, hubTitle, releaseLabel, topicFaq,
   type HubKind, type HubStats, type HubSummary,
 } from "../lib/hubs";
 import { docTitle } from "../lib/ssr";
@@ -246,32 +246,20 @@ export async function loadHub(
               .all<{ id: string }>()).results.map((r) => r.id)
           )
         : undefined;
-  // Topic hubs get a short FAQ from their own hand-written background +
-  // live counts (the 2026-10-05 SEO spike's outstanding item): rendered on
-  // the page by hubBody and emitted as FAQPage JSON-LD by pages.ts.
-  const topicFaq: FaqItem[] | undefined = topic
-    ? [
-        {
-          q: `What is ${TOPIC_RULES.find((t) => t.slug === me.slug)?.label ?? me.label}?`,
-          a: topic.background.split(/(?<=\.)\s+/).slice(0, 2).join(" "),
-        },
-        {
-          q: `How many declassified UFO files cover ${TOPIC_RULES.find((t) => t.slug === me.slug)?.label ?? me.label}?`,
-          a: `${total} declassified files are collected on this page, each mirrored verbatim from its official government source with full text and a link to the original record.`,
-        },
-        {
-          q: "Are these files official government records?",
-          a: "Yes. Every file on RealUFO is mirrored verbatim from an official source — the Pentagon's PURSUE releases at war.gov/UFO, AARO, the CIA, FBI, NASA or the National Archives — and each record page names its source agency.",
-        },
-      ]
-    : undefined;
+  // Topic hubs (not agency hubs, which reuse the topic block): FAQ from the
+  // hub's own text + live counts, rendered by hubBody / the SPA and emitted
+  // as FAQPage JSON-LD by pages.ts.
+  const faq =
+    topic && me.kind === "topic"
+      ? topicFaq(TOPIC_RULES.find((t) => t.slug === me.slug)?.label ?? me.label, topic, stats)
+      : undefined;
   return {
     kind: me.kind, slug: me.slug, title: hubTitle(me), intro: hubIntro(me, sel.release, stats), stats, records, highlights,
     total, page: p, pageSize: size, totalPages,
     siblings: same.filter((h) => h !== me),
     ...(me.kind === "release" ? { prev: same[i - 1]?.slug ?? null, next: same[i + 1]?.slug ?? null, release } : {}),
     ...(topic ? { topic } : {}),
-    ...(topicFaq ? { faq: topicFaq } : {}),
+    ...(faq ? { faq } : {}),
   };
 }
 

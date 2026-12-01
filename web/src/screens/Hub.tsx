@@ -125,7 +125,7 @@ export default function Hub({ kind }: { kind: HubKind }) {
           )}
         </nav>
       )}
-      {data.release && <Faq items={data.release.faq} />}
+      {data.release ? <Faq items={data.release.faq} /> : data.faq && <Faq items={data.faq} />}
       {kind === "topic" && <GoDeeper picks={picksForTopic(slug)} />}
       {data.siblings.length > 0 && (
         <section aria-labelledby="hub-more">

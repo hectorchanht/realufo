@@ -762,6 +762,10 @@ describe("release tracker pages (crawler HTML)", () => {
     const html = await get("/agency/fbi");
     expect(html).not.toContain('"@type":"FAQPage"');
     expect(html).not.toContain("What's new in");
+    // AARO has agency text (the topic block), which must not pull in the topic FAQ.
+    const aaro = await get("/agency/aaro");
+    expect(aaro).toContain('"@type":"CollectionPage"');
+    expect(aaro).not.toContain('"@type":"FAQPage"');
   });
 });
 
@@ -792,6 +796,23 @@ describe("topic pages (crawler HTML)", () => {
   it("doc page lists its topics with links", async () => {
     const html = await get("/doc/TP-1");
     expect(html).toContain('Topics: <a href="/topic/aawsap">AAWSAP &amp; DIRDs</a>');
+  });
+
+  it("topic hub: visible FAQ + FAQPage JSON-LD built from the hub's own data", async () => {
+    const html = await get("/topic/aawsap");
+    expect(html).toContain("<h2>FAQ</h2>");
+    expect(html).toContain("<h3>What do the declassified files on AAWSAP &amp; DIRDs cover?</h3>");
+    const ld = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
+    const faq = ld.find((x) => x["@type"] === "FAQPage");
+    expect(faq, "topic hub must emit FAQPage").toBeTruthy();
+    expect(faq.mainEntity.length).toBeGreaterThanOrEqual(2);
+    for (const q of faq.mainEntity) {
+      expect(q["@type"]).toBe("Question");
+      expect(q.name).toMatch(/\?$/);
+      expect(q.acceptedAnswer["@type"]).toBe("Answer");
+      expect(q.acceptedAnswer.text.length).toBeGreaterThan(20);
+    }
+    expect(faq.mainEntity[1].acceptedAnswer.text).toMatch(/^\d+ declassified files/);
   });
 
   it("browse lists topics first; agency hubs get no about", async () => {
