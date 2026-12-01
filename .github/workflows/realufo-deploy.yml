@@ -1,7 +1,7 @@
 name: realufo-deploy
 # Deploy RealUFO (Worker + D1 + web/dist SPA assets) to Cloudflare with this
-# repo's working API token. Machine-way deploy route, same pattern as
-# dawn-admin-deploy.yml / stealline-deploy.yml. Mirrors the repo's own
+# repo's working API token. Machine-way deploy route, following this
+# repo's own dawn-gate standard deploy pattern. Mirrors the repo's own
 # `pnpm run deploy` script (package.json): build the gitignored web/dist,
 # apply D1 migrations, then wrangler deploy. Manual dispatch only.
 on:
