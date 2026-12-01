@@ -196,7 +196,7 @@ describe("AppShell", () => {
     expect(hidden()).toEqual([false, false]);
   });
 
-  it("mobile: bars move proportionally with scroll travel, not in one jump", async () => {
+  it("mobile: bars hide proportionally with scroll travel, and reveal fully on a real scroll up", async () => {
     renderAppAt("/");
     await screen.findByText("◆ Hot right now", { selector: "[data-screen='feed'] *" });
 
@@ -220,8 +220,11 @@ describe("AppShell", () => {
     scrollTo(102); // another 36px: fully hidden
     expect(appbar().style.transform).toBe("translateY(-100%)");
     expect(appbar().hasAttribute("data-hidden")).toBe(true);
-    scrollTo(66); // scrolling back up reappears by the same proportion
-    expect(appbar().style.transform).toBe("translateY(-50%)");
+    scrollTo(99); // 3px up is jitter (under the 5px tolerance): stays hidden
+    expect(appbar().style.transform).toBe("translateY(-100%)");
+    scrollTo(90); // a real scroll up: FULL reveal at once (Dawn law 2026-11-17)
+    expect(appbar().style.transform).toBe("");
+    expect(tabbar().style.transform).toBe("");
     expect(appbar().hasAttribute("data-hidden")).toBe(false);
   });
 
