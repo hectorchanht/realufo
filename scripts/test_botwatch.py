@@ -33,9 +33,9 @@ def fake_fetch(sections):
 SCRAPE_DAY = {
     "total": [{"dimensions": {"date": "2026-12-01"}, "count": 30000}],
     "ips": [
-        {"dimensions": {"clientIP": "203.0.113.7", "clientAsn": "64500", "clientCountryName": "XX"}, "count": 6000},
-        {"dimensions": {"clientIP": "203.0.113.9", "clientAsn": "64500", "clientCountryName": "XX"}, "count": 3000},
-        {"dimensions": {"clientIP": "198.51.100.1", "clientAsn": "64501", "clientCountryName": "HK"}, "count": 50},
+        {"dimensions": {"clientIP": "203.0.113.7", "clientCountryName": "XX"}, "count": 6000},
+        {"dimensions": {"clientIP": "203.0.113.9", "clientCountryName": "XX"}, "count": 3000},
+        {"dimensions": {"clientIP": "198.51.100.1", "clientCountryName": "HK"}, "count": 50},
     ],
     "ip_status": [
         {"dimensions": {"clientIP": "203.0.113.7", "edgeResponseStatus": 404}, "count": 5000},
@@ -78,7 +78,8 @@ def test_groups_of_raises_on_cloudflare_errors():
 
 
 def test_ips_query_has_no_field_the_free_plan_refuses():
-    assert "clientASNDescription" not in bw.QUERIES["ips"]
+    for refused in ("clientASNDescription", "clientAsn"):
+        assert refused not in bw.QUERIES["ips"], refused
 
 
 def test_query_window_and_section():
@@ -105,7 +106,7 @@ def test_scrape_day_raises_each_finding_with_a_rule():
 def test_quiet_day_has_no_findings():
     quiet = dict(SCRAPE_DAY)
     quiet["ips"] = [{"dimensions": {"clientIP": "10.0.%d.1" % i,
-                                    "clientAsn": "1", "clientCountryName": "US"}, "count": 300}
+                                    "clientCountryName": "US"}, "count": 300}
                     for i in range(100)]
     quiet["ip_status"] = []
     quiet["paths"] = [{"dimensions": {"clientRequestPath": "/"}, "count": 30000}]
