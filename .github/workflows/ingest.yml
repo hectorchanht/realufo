@@ -252,6 +252,25 @@ jobs:
           else
             python -m ingest.links --dry-run | tee -a ingest-summary.txt
           fi
+      # Release auto-showcase (spec 009 step 3): render the Short the Worker requested
+      # (R2 showcase/auto-request.json: newest announced release's top hero) with PDF page stills +
+      # Kokoro narration from its AI summary; the Worker cron posts it. Hand-made showcases win.
+      # The narration accuracy guard fails this step (and uploads nothing) on an unsupported name.
+      - name: showcase
+        if: ${{ !cancelled() }}
+        timeout-minutes: 30
+        working-directory: crawler
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          LIVE: ${{ github.event_name == 'schedule' || github.event.inputs.dry_run == 'false' }}
+        run: |
+          set -o pipefail
+          if [ "$LIVE" = "true" ]; then
+            python -m ingest.showcase_auto | tee -a ingest-summary.txt
+          else
+            python -m ingest.showcase_auto --dry-run | tee -a ingest-summary.txt
+          fi
       # Ping IndexNow (Bing/Yandex) with pages whose data changed this run; 26 h
       # window = daily cron + slack. Google reads the sitemap instead.
       - name: indexnow

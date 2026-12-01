@@ -3,6 +3,7 @@ import type { Env } from "../env";
 import { wargovReleases } from "../routes/records";
 import { THREAD_SEP } from "./x";
 import { NO_JOB, OPEN, getSetting } from "./jobs";
+import { inAnyTopic } from "./topics";
 
 // What the bot posts next (Spec 4 §4.2–4.4) and whether it can afford it.
 
@@ -14,7 +15,8 @@ export type PickRecord = {
 };
 export type Candidate =
   | { stream: "release"; ref: string; label: string; link: string; kinds: Record<string, number>; titles: string[]; media: Media }
-  | { stream: "pick"; ref: string; record: PickRecord; link: string; media: Media; manual?: true }
+  // manual: operator-forced (X_FORCE_PICK) or a release hero pick (hero: the release ref) — both skip the pick-hour slot
+  | { stream: "pick"; ref: string; record: PickRecord; link: string; media: Media; manual?: true; hero?: string }
   // operator-made video + text about one record (POST /__tick?showcase=ID&text=…)
   | { stream: "showcase"; ref: string; record: PickRecord; link: string; media: Media; text: string }
   | { stream: "highlight"; ref: string; thread: { id: string; title: string; body: string; votes: number }; media: Media };
@@ -176,6 +178,105 @@ async function pickCandidate(env: Env): Promise<Candidate | null> {
   return r ? { stream: "pick", ref: r.id, record: r, link: `${SITE}/doc/${encodeURIComponent(r.id)}`, media: await mediaFor(env, r) } : null;
 }
 
+// Release hero picks (spec 009 step 2): after the newest war.gov release's announcement has gone out
+// (on an earlier UTC day), offer its best not-yet-posted records as picks, one a day, at most
+// HERO_PICKS per release in all. Manual-like budget: no pick-hour slot, no daily count, the monthly $ cap
+// still applies (isManual). Never re-announces a release: 1 announcement + HERO_PICKS picks, then stop.
+export const HERO_PICKS = 3;
+export type HeroRow = { id: string; title: string | null; summary: string | null; agency: string | null; pages: number | null; thumb: number };
+
+// Rank: has a thumb or clip, then page count (desc), then topic-hub membership, then id (stable).
+export function rankHeroes<T extends HeroRow>(rows: T[], clips: Set<string>): T[] {
+  const key = (r: T) => [Number(!!r.thumb || clips.has(r.id)), r.pages ?? 0, Number(inAnyTopic(r))];
+  return rows.toSorted((a, b) => {
+    const ka = key(a), kb = key(b);
+    for (let i = 0; i < ka.length; i++) if (ka[i] !== kb[i]) return kb[i] - ka[i];
+    return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+  });
+}
+
+// The newest war.gov release and its live record rows (shared with the auto-showcase picker's rules).
+export async function newestRelease(env: Env) {
+  const rel = (await wargovReleases(env)).at(-1);
+  if (!rel) return null;
+  const ids = (await env.DB.prepare(
+    `SELECT id FROM records WHERE archive='wargov' AND status='live' AND doc_date IN (${rel.raw.map(() => "?").join(",")}) ORDER BY id`
+  ).bind(...rel.raw).all<{ id: string }>()).results.map((r) => r.id);
+  return { ref: `wargov:${rel.date}`, no: rel.no, ids };
+}
+
+async function heroCandidate(env: Env, now: Date): Promise<Candidate | null> {
+  if (!env.X_SINCE) return null;
+  const rel = await newestRelease(env);
+  if (!rel || !rel.ids.length) return null;
+  const ann = await env.DB.prepare("SELECT 1 FROM x_posts WHERE stream='release' AND ref=? AND status='posted' AND date(created_at)<date(?)")
+    .bind(rel.ref, sqlTime(now)).first();
+  if (!ann) return null; // announcement first, hero picks on the following days
+  const ids = JSON.stringify(rel.ids);
+  const done = await env.DB.prepare(
+    `SELECT count(*) n, coalesce(sum(date(created_at)=date(?2)),0) today FROM x_posts
+     WHERE stream='pick' AND status!='failed' AND ref IN (SELECT value FROM json_each(?1))`
+  ).bind(ids, sqlTime(now)).first<{ n: number; today: number }>();
+  if ((done?.n ?? 0) >= HERO_PICKS || (done?.today ?? 0) > 0) return null;
+  const rows = (await env.DB.prepare(
+    `SELECT ${PICK_COLS}, (SELECT total_pages FROM record_text t WHERE t.record_id=r.id) pages,
+       EXISTS (SELECT 1 FROM assets a WHERE a.record_id=r.id AND a.role='thumb') thumb
+     FROM records r WHERE r.id IN (SELECT value FROM json_each(?)) AND ${UNPOSTED}
+       AND NOT EXISTS (SELECT 1 FROM x_posts s WHERE s.stream='showcase' AND s.ref=r.id)`
+  ).bind(ids).all<PickRecord & HeroRow>()).results;
+  if (!rows.length) return null;
+  const r = rankHeroes(rows, new Set(await clipIds(env, "clips/wargov/")))[0];
+  return { stream: "pick", ref: r.id, record: r, link: `${SITE}/doc/${encodeURIComponent(r.id)}`, media: await mediaFor(env, r), manual: true, hero: rel.ref };
+}
+
+// Release auto-showcase (spec 009 step 3). The Worker owns the ranking, so it names the target:
+// the newest announced release's top hero, if it has an AI summary and a thumb and the release has no
+// showcase post yet (a hand-made showcase wins). It writes SHOWCASE_REQUEST; the daily ingest job
+// (crawler/ingest/showcase_auto.py) renders the Short to showcase/<archive>/<ID>.mp4 and writes
+// showcase/<archive>/<ID>.auto.json ({ text }) last; autoShowcaseCandidate then posts it once.
+export const SHOWCASE_REQUEST = "showcase/auto-request.json";
+export type ShowcaseRequest = { id: string; archive: string; release: string; title: string | null };
+
+export async function autoShowcaseTarget(env: Env): Promise<ShowcaseRequest | null> {
+  const rel = await newestRelease(env);
+  if (!rel || !rel.ids.length) return null;
+  const ids = JSON.stringify(rel.ids);
+  const announced = await env.DB.prepare("SELECT 1 FROM x_posts WHERE stream='release' AND ref=? AND status='posted'").bind(rel.ref).first();
+  const shown = await env.DB.prepare("SELECT 1 FROM x_posts WHERE stream='showcase' AND ref IN (SELECT value FROM json_each(?)) LIMIT 1").bind(ids).first();
+  if (!announced || shown) return null;
+  const rows = (await env.DB.prepare(
+    `SELECT r.id, r.archive, r.title, r.summary, r.agency, t.total_pages pages, coalesce(t.ai_summary,'') ai,
+       EXISTS (SELECT 1 FROM assets a WHERE a.record_id=r.id AND a.role='thumb') thumb
+     FROM records r LEFT JOIN record_text t ON t.record_id=r.id
+     WHERE r.id IN (SELECT value FROM json_each(?)) AND coalesce(r.title,'') NOT LIKE '%original title not published%'`
+  ).bind(ids).all<HeroRow & { archive: string; ai: string }>()).results;
+  const top = rankHeroes(rows, new Set(await clipIds(env, "clips/wargov/")))[0];
+  // no AI summary or no thumb: step 2 (hero picks) only
+  return top && top.thumb && top.ai.trim() ? { id: top.id, archive: top.archive, release: rel.ref, title: top.title } : null;
+}
+
+// Cron: keep SHOWCASE_REQUEST in step with the target (written only when it changes).
+export async function requestAutoShowcase(env: Env): Promise<ShowcaseRequest | null> {
+  const want = await autoShowcaseTarget(env);
+  if (!want) return null;
+  const have = await (await env.MEDIA.get(SHOWCASE_REQUEST))?.json<ShowcaseRequest>().catch(() => null);
+  if (have?.id !== want.id || have?.release !== want.release)
+    await env.MEDIA.put(SHOWCASE_REQUEST, JSON.stringify(want), { httpMetadata: { contentType: "application/json" } });
+  return want;
+}
+
+async function autoShowcaseCandidate(env: Env): Promise<Candidate | null> {
+  const want = await autoShowcaseTarget(env); // re-checked: a hand-made post since the render still wins
+  if (!want) return null;
+  const side = await (await env.MEDIA.get(`showcase/${want.archive}/${want.id}.auto.json`))?.json<{ text?: string }>().catch(() => null);
+  const text = (side?.text ?? "").trim();
+  const key = `showcase/${want.archive}/${want.id}.mp4`;
+  const o = text ? await env.MEDIA.head(key) : null;
+  if (!o) return null; // not rendered yet
+  const r = await env.DB.prepare(`SELECT ${PICK_COLS} FROM records r WHERE r.id=? AND r.status='live'`).bind(want.id).first<PickRecord>();
+  return r ? { stream: "showcase", ref: r.id, record: r, link: `${SITE}/doc/${encodeURIComponent(r.id)}`, media: { key, mime: "video/mp4", size: o.size }, text } : null;
+}
+
 // Operator showcase (scripts/publish.sh --showcase): X_FORCE_SHOWCASE=ID + X_SHOWCASE_TEXT post
 // the video at R2 showcase/<archive>/<ID>.mp4 with that text, once per record.
 async function showcaseCandidate(env: Env): Promise<Candidate | null> {
@@ -246,6 +347,9 @@ export async function nextCandidate(env: Env, now: Date): Promise<Candidate | nu
   const busy = env.FEATURE_GATE === "on" ? await busyStreams(env) : new Set<string>(); // = gate.ts gateOn (gate imports xpick)
   return (
     (!busy.has("release") ? await releaseCandidate(env, now) : null) ??
+    (!busy.has("showcase") ? await autoShowcaseCandidate(env) : null) ??
+    // hero picks are manual-like (spec 009): the owner's standing order, so paused_picks/pick slots don't hold them
+    (!busy.has("manual") ? await heroCandidate(env, now) : null) ??
     (!busy.has("pick") && (await pickDue(env, now)) && (await getSetting(env, "paused_picks")) !== "1" ? await pickCandidate(env) : null) ??
     (!busy.has("highlight") && h >= 20 && !(await postedToday(env, "highlight", now)) ? await highlightCandidate(env, now) : null)
   );

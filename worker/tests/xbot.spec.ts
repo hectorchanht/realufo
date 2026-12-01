@@ -152,7 +152,7 @@ describe("tick", () => {
   it("D1 failure after a successful post is never retried (no double post)", async () => {
     const DB = new Proxy(env.DB, {
       get: (t, k) => k === "prepare"
-        ? (sql: string) => { if (sql.includes("status='posted'")) throw new Error("D1 overloaded"); return t.prepare(sql); }
+        ? (sql: string) => { if (sql.startsWith("UPDATE x_posts SET status='posted'")) throw new Error("D1 overloaded"); return t.prepare(sql); }
         : (t as any)[k],
     });
     await tick(E({ DB }), NOW, noSleep).catch(() => {});

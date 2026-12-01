@@ -1,7 +1,8 @@
 import { env } from "cloudflare:test";
 import { describe, it, expect, beforeAll, beforeEach } from "vitest";
 import { seedTestDB } from "./helpers";
-import { nextCandidate, withinBudget, costOf, mediaFor, sqlTime } from "../lib/xpick";
+import { nextCandidate, withinBudget, costOf, mediaFor, sqlTime, isManual, rankHeroes, HERO_PICKS, requestAutoShowcase, SHOWCASE_REQUEST } from "../lib/xpick";
+import { inAnyTopic } from "../lib/topics";
 
 beforeAll(async () => {
   await seedTestDB(env.DB);
@@ -36,6 +37,7 @@ beforeEach(async () => {
   await env.DB.prepare("DELETE FROM x_posts").run();
   await env.DB.prepare("DELETE FROM threads WHERE id LIKE 'XT-%'").run(); // before records: FK
   await env.DB.prepare("DELETE FROM assets WHERE record_id LIKE 'XT-%'").run();
+  await env.DB.prepare("DELETE FROM record_text WHERE record_id LIKE 'XT-%'").run();
   await env.DB.prepare("DELETE FROM records WHERE id LIKE 'XT-%'").run();
   // seed rows get created_at = real now, which would look like fresh releases
   await env.DB.prepare("UPDATE records SET created_at='2020-01-01 00:00:00'").run();
@@ -223,5 +225,127 @@ describe("budget", () => {
       .bind(sqlTime(NOW)).run();
     expect(await withinBudget(E({ X_MONTHLY_USD_CAP: "0.06" }), 0.015, NOW, true)).toBe(false); // 0.05 + 0.015 > 0.06
     await env.DB.prepare("DELETE FROM poll_social WHERE slug='budget-poll'").run();
+  });
+});
+
+// Spec 009 step 2: the newest war.gov release's hero records, one a day after the announcement.
+describe("release hero picks", () => {
+  const REL = "12/28/26"; // newer than any seed release
+  const pages = (id: string, n: number) =>
+    env.DB.prepare("INSERT INTO record_text(record_id,pages,total_pages) VALUES (?,'[]',?)").bind(id, n).run();
+  const announce = (at: Date) => posted("release", "wargov:2026-12-28", at);
+  const DAY2 = T("2026-12-30T03:00:00"); // before any pick slot: hero picks skip it
+  async function release() {
+    await rec("XT-H1", "pdf", { doc_date: REL, thumb: true }); await pages("XT-H1", 40);
+    await rec("XT-H2", "pdf", { doc_date: REL, thumb: true }); await pages("XT-H2", 300);
+    await rec("XT-H3", "pdf", { doc_date: REL }); await pages("XT-H3", 900); // no thumb/clip: ranks last
+    await rec("XT-H4", "pdf", { doc_date: REL, thumb: true }); await pages("XT-H4", 40);
+    await env.DB.prepare("UPDATE records SET title='AAWSAP DIRD study' WHERE id='XT-H4'").run(); // topic hub breaks the 40-page tie
+  }
+
+  it("waits for the announcement, then picks the top-ranked record on a later day, outside the pick slots", async () => {
+    await release();
+    expect(await nextCandidate(E(), DAY2)).toBeNull(); // no announcement yet
+    await announce(T("2026-12-30T00:00:00"));
+    expect(await nextCandidate(E(), DAY2)).toBeNull(); // announced today: picks start tomorrow
+    await env.DB.prepare("UPDATE x_posts SET created_at='2026-12-29 09:00:00' WHERE stream='release'").run();
+    const c = await nextCandidate(E(), DAY2);
+    expect(c).toMatchObject({ stream: "pick", ref: "XT-H2", manual: true, hero: "wargov:2026-12-28", link: "https://realufo.org/doc/XT-H2" });
+    expect(isManual(c!)).toBe(true); // skips the daily count; the monthly $ cap still applies
+  });
+
+  it("one a day, newest release only, and never more than 1 + HERO_PICKS posts per release", async () => {
+    await release();
+    await announce(T("2026-12-29T09:00:00"));
+    await posted("pick", "XT-H2", T("2026-12-30T01:00:00"));
+    expect(await nextCandidate(E(), DAY2)).toBeNull(); // today's hero already out
+    const d3 = T("2026-12-31T03:00:00");
+    expect((await nextCandidate(E(), d3))?.ref).toBe("XT-H4"); // tie on pages, topic hub wins
+    await posted("pick", "XT-H4", d3);
+    await posted("pick", "XT-H1", T("2027-01-01T03:00:00"), 0.2, "failed"); // failed: not counted (and, as for any pick, not re-offered)
+    const d4 = T("2027-01-01T06:00:00");
+    expect((await nextCandidate(E(), d4))?.ref).toBe("XT-H3");
+    await posted("pick", "XT-H3", d4);
+    expect(HERO_PICKS).toBe(3);
+    await rec("XT-H5", "pdf", { doc_date: REL, thumb: true }); // still unposted, but the release is done
+    expect(await nextCandidate(E(), T("2027-01-02T03:00:00"))).toBeNull(); // 3 picks posted: stop
+    // once a newer release lands, the older one gets no more hero picks: the new one is announced first
+    await env.DB.prepare("DELETE FROM x_posts WHERE stream='pick'").run();
+    await rec("XT-H9", "pdf", { doc_date: "12/31/26", created: "2026-12-31 06:00:00" });
+    expect(await nextCandidate(E(), T("2027-01-02T03:00:00"))).toMatchObject({ stream: "release", ref: "wargov:2026-12-31" });
+    await posted("release", "wargov:2026-12-31", T("2027-01-02T03:00:00"));
+    expect(await nextCandidate(E(), T("2027-01-02T06:00:00"))).toBeNull(); // old release's XT-H1/H5 never offered, new one waits a day
+    expect((await nextCandidate(E(), T("2027-01-03T03:00:00")))?.ref).toBe("XT-H9");
+  });
+
+  it("skips a record that already has a showcase post", async () => {
+    await release();
+    await announce(T("2026-12-29T09:00:00"));
+    await posted("showcase", "XT-H2", T("2026-12-29T10:00:00"));
+    expect((await nextCandidate(E(), DAY2))?.ref).toBe("XT-H4");
+  });
+
+  it("ranking: media first, then pages, then topic hub, then id", () => {
+    const r = (id: string, pages: number | null, thumb = 1, title = "x") => ({ id, title, summary: null, agency: null, pages, thumb });
+    const order = rankHeroes([r("A", 900, 0), r("B", 10), r("C", 50), r("D", 10, 1, "AAWSAP report"), r("E", null, 0)], new Set(["A"]));
+    expect(order.map((x) => x.id)).toEqual(["A", "C", "D", "B", "E"]); // A has a clip
+    expect(inAnyTopic({ id: "z", title: "Project Blue Book card" })).toBe(true);
+    expect(inAnyTopic({ id: "CIA-UAP-D022", summary: "an office for nuclear matters" })).toBe(false); // excluded id
+    expect(inAnyTopic({ id: "DOW-UAP-D017", title: "memo" })).toBe(true); // included id
+    expect(inAnyTopic({ id: "z", title: "Weather balloon memo" })).toBe(false);
+  });
+});
+
+// Spec 009 step 3: the Worker names the auto-showcase target, ingest renders it, the cron posts it once.
+describe("release auto-showcase", () => {
+  const REL = "12/28/26";
+  const DAY2 = T("2026-12-30T03:00:00");
+  const text = (id: string, n: number, ai: string | null) =>
+    env.DB.prepare("INSERT INTO record_text(record_id,pages,total_pages,ai_summary) VALUES (?,'[]',?,?)").bind(id, n, ai).run();
+  async function release(ai: string | null = "A 2009 contractor report on the Utah ranch.", thumb = true) {
+    await rec("XT-S7", "pdf", { doc_date: REL, thumb }); await text("XT-S7", 500, ai);
+    await rec("XT-S8", "pdf", { doc_date: REL, thumb: true }); await text("XT-S8", 20, "Short memo.");
+    await posted("release", "wargov:2026-12-28", T("2026-12-29T09:00:00"));
+  }
+  const render = async (id = "XT-S7", t = "A 2009 report on the Utah ranch 👀") => {
+    await env.MEDIA.put(`showcase/wargov/${id}.mp4`, new Uint8Array(70));
+    await env.MEDIA.put(`showcase/wargov/${id}.auto.json`, JSON.stringify({ text: t }));
+  };
+  beforeEach(async () => {
+    for (const k of [SHOWCASE_REQUEST, "showcase/wargov/XT-S7.mp4", "showcase/wargov/XT-S7.auto.json", "showcase/wargov/XT-S8.mp4", "showcase/wargov/XT-S8.auto.json"])
+      await env.MEDIA.delete(k);
+  });
+
+  it("requests the top hero, then posts the rendered Short once, ahead of hero picks", async () => {
+    await release();
+    expect(await requestAutoShowcase(E())).toMatchObject({ id: "XT-S7", archive: "wargov", release: "wargov:2026-12-28" });
+    expect(await (await env.MEDIA.get(SHOWCASE_REQUEST))!.json()).toMatchObject({ id: "XT-S7" });
+    expect((await nextCandidate(E(), DAY2))?.stream).toBe("pick"); // not rendered yet: the hero pick goes instead
+    await render();
+    const c = await nextCandidate(E(), DAY2);
+    expect(c).toMatchObject({ stream: "showcase", ref: "XT-S7", text: "A 2009 report on the Utah ranch 👀", media: { key: "showcase/wargov/XT-S7.mp4" } });
+    expect(isManual(c!)).toBe(true);
+    await posted("showcase", "XT-S7", DAY2);
+    expect((await nextCandidate(E(), DAY2))?.stream).not.toBe("showcase"); // once
+    expect(await requestAutoShowcase(E())).toBeNull(); // the release has its showcase: no new request
+  });
+
+  it("a hand-made showcase in the release wins; no request before the announcement", async () => {
+    await rec("XT-S7", "pdf", { doc_date: REL, thumb: true }); await text("XT-S7", 500, "Report.");
+    expect(await requestAutoShowcase(E())).toBeNull(); // not announced
+    await posted("release", "wargov:2026-12-28", T("2026-12-29T09:00:00"));
+    await render();
+    await posted("showcase", "XT-S8-hand", T("2026-12-29T10:00:00")).catch(() => 0);
+    await rec("XT-S8", "pdf", { doc_date: REL, thumb: true });
+    await env.DB.prepare("UPDATE x_posts SET ref='XT-S8' WHERE stream='showcase'").run(); // hand-made post for another file of the release
+    expect(await requestAutoShowcase(E())).toBeNull();
+    expect((await nextCandidate(E(), DAY2))?.stream).not.toBe("showcase");
+  });
+
+  it("no AI summary or no thumb on the top hero: no showcase (hero picks only)", async () => {
+    await release(null);
+    expect(await requestAutoShowcase(E())).toBeNull();
+    await render();
+    expect((await nextCandidate(E(), DAY2))?.stream).toBe("pick");
   });
 });

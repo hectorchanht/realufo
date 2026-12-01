@@ -1,6 +1,6 @@
 import type { Env } from "../env";
 import { createPost, uploadMedia, mediaStatus, XError, THREAD_SEP, type XSecrets, type Source } from "./x";
-import { nextCandidate, withinBudget, costOf, isManual, sqlTime, type Candidate, type Media } from "./xpick";
+import { nextCandidate, requestAutoShowcase, withinBudget, costOf, isManual, sqlTime, type Candidate, type Media } from "./xpick";
 import { draft, isClean } from "./xcopy";
 import { gateOn, queue } from "./gate";
 
@@ -143,6 +143,8 @@ export async function tick(env: Env, now = new Date(), sleep?: (ms: number) => P
   if (mode === "on" && !s) return log({ skipped: "missing X secrets" });
   if (s && mode === "on") await resume(env, s, now);
 
+  // spec 009 step 3: name the release's auto-showcase target for the ingest job (best effort)
+  await requestAutoShowcase(env).catch((e) => log({ showcaseRequest: String(e).slice(0, 200) }));
   const c = await nextCandidate(env, now);
   if (!c) return log({ idle: true });
   const d = await stage(env, c, now);

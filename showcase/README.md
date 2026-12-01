@@ -13,6 +13,13 @@ Post one (X first, then the social fan-out, once per record):
 scripts/publish.sh --showcase AARO-956955 showcase/AARO-956955.mp4 "only 3 of 289 frames show it 👀 step through it frame by frame"
 ```
 
+## Auto (spec 009 step 3)
+
+A new war.gov release's top hero record gets a first-cut Short with no hand work: the Worker names it
+(R2 `showcase/auto-request.json`), the daily ingest job renders it with `crawler/ingest/showcase_auto.py`
+(this folder's `lib.py`, page stills + Kokoro narration from the AI summary, names checked against the
+file's own text) and the cron posts it. Writing `<ID>.py` here, or uploading the mp4 first, keeps it hand-made.
+
 ## Made
 
 - `DOW-UAP-D172`: BAASS Ten-Month Report (Release 08) — PDF-page stills + Kokoro narration: the p.9 underground-vault plan ("recovered hardware and biological samples") → AAWSAP scope → "the Utah ranch" (Skinwalker) → nuclear bases → Colares figures → "a plan is not proof" end card. Posted 2026-11-24 (first post after the Telegram gate was switched off): X 2125172490435715168, YouTube EKWieanWaR4, mirrored to FB/IG/Threads/Bluesky/TikTok/Telegram.

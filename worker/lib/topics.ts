@@ -73,3 +73,15 @@ export function firstSentence(text: string): string {
   const m = /^.*?[^A-Z.](?<!\b(?:No|Capt|Lt|Col|Gen|Maj|Sgt|Adm|Cmdr|Dr|Mr|Mrs|Ms|Sen|Rep|Gov|St|Jr|Sr))\.(?=\s+[A-Z])/s.exec(text);
   return (m ? m[0] : text).trim();
 }
+
+// In-memory twin of topicWhere + include/exclude (SQLite LIKE = ASCII case-insensitive substring),
+// for code that ranks rows it already holds (xpick hero picks: topic-hub membership).
+export function inTopic(t: TopicDef, r: { id: string; title?: string | null; summary?: string | null; agency?: string | null }): boolean {
+  if (t.exclude?.includes(r.id)) return false;
+  if (t.include?.includes(r.id)) return true;
+  const has = (s: string | null | undefined, w: string) => (s ?? "").toLowerCase().includes(w.toLowerCase());
+  const hit = (t.rule.title ?? []).some((w) => has(r.title, w)) || (t.rule.summary ?? []).some((w) => has(r.summary, w)) ||
+    (!!r.agency && (t.rule.agencies ?? []).includes(r.agency));
+  return hit && !(t.rule.notTitle ?? []).some((w) => has(r.title, w));
+}
+export const inAnyTopic = (r: Parameters<typeof inTopic>[1]) => TOPIC_RULES.some((t) => inTopic(t, r));
