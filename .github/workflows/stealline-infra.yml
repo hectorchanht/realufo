@@ -17,7 +17,7 @@ jobs:
         with: { path: realufo }
       - uses: actions/checkout@v4
         with:
-          repository: hectorchanht/stealline
+          repository: hectorchanht/huntsteals
           ref: main
           path: stealline
       - run: npm i -g wrangler
