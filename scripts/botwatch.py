@@ -61,8 +61,9 @@ DEFAULTS = {
 
 QUERIES = {
     # One query per section so a single refused dimension cannot blank the rest.
+    # Free plan: clientASNDescription is refused for this zone (2026-12-01 run), so ASN number only.
     "total": "dimensions { date } count",
-    "ips": "dimensions { clientIP clientAsn clientASNDescription clientCountryName } count",
+    "ips": "dimensions { clientIP clientAsn clientCountryName } count",
     "ip_status": "dimensions { clientIP edgeResponseStatus } count",
     "paths": "dimensions { clientRequestPath } count",
     "agents": "dimensions { userAgent } count",
@@ -116,8 +117,7 @@ def summarise(sections):
         d = r["dimensions"]
         key = ip_range(d.get("clientIP"))
         e = ranges.setdefault(key, {"range": key, "requests": 0, "ips": 0, "status_404": 0,
-                                    "asn": d.get("clientAsn"), "asn_name": d.get("clientASNDescription"),
-                                    "country": d.get("clientCountryName")})
+                                    "asn": d.get("clientAsn"), "country": d.get("clientCountryName")})
         e["requests"] += r["count"]
         e["ips"] += 1
     for r in sections.get("ip_status") or []:
@@ -166,15 +166,15 @@ def assess(snap, history_totals, th=None):
         if e["requests"] >= th["range_min"] and share >= th["range_share"]:
             out.append({
                 "kind": "range_share", "range": e["range"], "asn": e["asn"],
-                "evidence": "%s (%s, %s) sent %d of %d requests (%.0f%%) from %d IPs"
-                            % (e["range"], e["asn_name"], e["country"], e["requests"], total, share * 100, e["ips"]),
+                "evidence": "%s (AS%s, %s) sent %d of %d requests (%.0f%%) from %d IPs"
+                            % (e["range"], e["asn"], e["country"], e["requests"], total, share * 100, e["ips"]),
                 "rule": {"action": "managed_challenge", "expression": "(ip.src in {%s})" % e["range"]},
             })
         if e["status_404"] >= th["range_404_min"] and e["requests"] and e["status_404"] / e["requests"] >= th["range_404_share"]:
             out.append({
                 "kind": "range_404", "range": e["range"], "asn": e["asn"],
-                "evidence": "%s (%s) got %d 404s out of %d requests: probing for pages that do not exist"
-                            % (e["range"], e["asn_name"], e["status_404"], e["requests"]),
+                "evidence": "%s (AS%s) got %d 404s out of %d requests: probing for pages that do not exist"
+                            % (e["range"], e["asn"], e["status_404"], e["requests"]),
                 "rule": {"action": "managed_challenge", "expression": "(ip.src in {%s})" % e["range"]},
             })
     if snap["scanner_requests"] >= th["scanner_min"]:
@@ -238,8 +238,8 @@ def summary_md(rec):
     if rec.get("top_ranges"):
         lines += ["", "| range | requests | 404s | ASN | country |", "|---|---|---|---|---|"]
         for e in rec["top_ranges"][:10]:
-            lines.append("| %s | %d | %d | %s %s | %s |" % (
-                e["range"], e["requests"], e["status_404"], e["asn"] or "", e["asn_name"] or "", e["country"] or ""))
+            lines.append("| %s | %d | %d | %s | %s |" % (
+                e["range"], e["requests"], e["status_404"], e["asn"] or "", e["country"] or ""))
     if rec.get("top_paths"):
         lines += ["", "| path | requests |", "|---|---|"]
         for p in rec["top_paths"][:10]:
