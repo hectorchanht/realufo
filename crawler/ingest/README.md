@@ -13,6 +13,13 @@ upserts D1. Idempotent: re-runs only add what's new.
     cd crawler && pip install -r ingest/requirements.txt
     CLOUDFLARE_API_TOKEN=... CLOUDFLARE_ACCOUNT_ID=... python -m ingest --dry-run
 
+## FBI Records Vault (`--sources fbi`)
+`sources/fbi_vault.py` mirrors the 16 parts of https://vault.fbi.gov/UFO (archive `fbi`,
+records `FBI-VAULT-UFO-01`…`16`). The collection is closed, so it is not in the daily
+schedule; run it by hand: Actions → ingest → sources=fbi (dry run first, then dry_run=false).
+Verify: `curl 'https://realufo.org/api/records?archive=fbi'` → 16 records once the
+3-hourly cron flips them from pending to live.
+
 ## First live run
 1. Actions → ingest → Run workflow → dry_run=false, sources=nara (small).
 2. Verify: curl https://realufo.org/api/records?archive=nara

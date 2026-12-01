@@ -1,6 +1,6 @@
 import argparse, os, sys, tempfile
 from . import d1, r2
-from .sources import wargov, snapshot, nsa, nara_api
+from .sources import wargov, snapshot, nsa, nara_api, fbi_vault
 
 HERE = os.path.dirname(__file__)
 DATA = os.path.join(HERE, "data")
@@ -22,6 +22,8 @@ def _load_source(slug, taken, work):
         return wargov.candidates(paths, _dvids_map(), taken), wargov.ARCHIVE_ROW
     if slug == "nsa":
         return nsa.candidates(taken), nsa.ARCHIVE_ROW
+    if slug == "fbi":
+        return fbi_vault.candidates(taken), fbi_vault.ARCHIVE_ROW
     if slug == "nara":
         # Live NARA Catalog API first; snapshot JSON fallback when the API is blocked
         cands = nara_api.candidates(taken)
@@ -65,7 +67,7 @@ def run(sources, dry_run=False, limit=None):
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument("--sources", default="wargov,aaro,nasa,nara,congress,dod,canada,nz,spain,nsa")
+    ap.add_argument("--sources", default="wargov,aaro,nasa,nara,congress,dod,canada,nz,spain,nsa,fbi")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--limit", type=int, default=None)
     args = ap.parse_args(argv)
