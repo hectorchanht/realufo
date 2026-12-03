@@ -1,7 +1,7 @@
 name: shelf-queue
 # The Reading Shelf adds 2 queued titles a day (worker/lib/affiliate.ts QUEUED,
-# each with a releaseOn day). This watches the live queue: when fewer than 7
-# release days are left — or the endpoint is down / not deployed — it opens (or
+# each with a releaseOn day). This watches the queue: when fewer than 7
+# release days are left — or the depth cannot be computed — it opens (or
 # comments on) one "Reading Shelf queue low" issue and fails, so the schedule
 # never runs dry silently. Refill = next researched batch in affiliate.ts + a
 # matching db/migrations file, then deploy.
@@ -17,15 +17,24 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Read live queue depth
+      - uses: actions/checkout@v4
+        with: { ref: "main" }
+      - uses: actions/setup-node@v4
+        with: { node-version-file: .nvmrc }
+      # Depth comes from the committed queue (Node runs the .ts directly). The live
+      # endpoint is only a cross-check: Cloudflare answers GitHub runners with 403,
+      # so a failed fetch is a warning, never the alarm itself.
+      - name: Queue depth
         id: q
         run: |
           set -euo pipefail
-          body=$(curl -fsS --retry 3 "https://realufo.org/api/shelf/queue?ts=$(date +%s)" || echo '{}')
+          body=$(node --input-type=module -e 'const m = await import("./worker/lib/affiliate.ts"); console.log(JSON.stringify(m.shelfQueue()))' || echo '{}')
           echo "$body"
           days=$(echo "$body" | jq -r '.daysLeft // "missing"')
           echo "days=$days" >> "$GITHUB_OUTPUT"
           echo "body=$(echo "$body" | jq -c .)" >> "$GITHUB_OUTPUT"
+          live=$(curl -fsS -A "realufo-shelf-queue" "https://realufo.org/api/shelf/queue?ts=$(date +%s)" 2>/dev/null || true)
+          if [ -z "$live" ]; then echo "::warning::live /api/shelf/queue unreachable from the runner (Cloudflare 403); repo depth used"; else echo "live: $live"; fi
       - name: Open or update the refill issue when low
         if: steps.q.outputs.days == 'missing' || fromJSON(steps.q.outputs.days) < 7
         env:
@@ -34,7 +43,7 @@ jobs:
           BODY: ${{ steps.q.outputs.body }}
         run: |
           title="Reading Shelf queue low"
-          msg="Live /api/shelf/queue: \`$BODY\` (daysLeft=$DAYS, threshold 7). Refill: research the next batch (2/day, no repeats, ASIN only if verified on Amazon), append to QUEUED in worker/lib/affiliate.ts with releaseOn days, add the matching rows in a new db/migrations file, run worker/tests/shelf-queue.spec.ts, deploy."
+          msg="Queue depth: \`$BODY\` (daysLeft=$DAYS, threshold 7). Refill: research the next batch (2/day, no repeats, ASIN only if verified on Amazon), append to QUEUED in worker/lib/affiliate.ts with releaseOn days, add the matching rows in a new db/migrations file, run worker/tests/shelf-queue.spec.ts, deploy."
           n=$(gh issue list -R "$GITHUB_REPOSITORY" --state open --search "in:title \"$title\"" --json number --jq '.[0].number // empty')
           if [ -n "$n" ]; then gh issue comment "$n" -R "$GITHUB_REPOSITORY" --body "$msg"; else gh issue create -R "$GITHUB_REPOSITORY" --title "$title" --body "$msg"; fi
           exit 1
