@@ -14,7 +14,7 @@ import { loadSharedAsk } from "../routes/ask";
 import { feedData } from "../routes/feed";
 import { askHref, askIdOf } from "./ask";
 import { PRIVACY_HTML } from "./privacy";
-import { TERMS_HTML } from "./terms";
+import { TERMS_HTML, imageRights } from "./terms";
 import { ABOUT_HTML } from "./about";
 import { FOIA_HTML } from "./foia";
 import { SITES_HTML } from "./sites";
@@ -505,7 +505,7 @@ const docPage: Loader = async (env, g, url) => {
           hasPart: clips.length ? clips : undefined,
         }
       : x.kind === "image" && full
-        ? { "@type": "ImageObject", contentUrl: full.cdn_url, thumbnailUrl: thumb?.cdn_url, creditText: agency || undefined }
+        ? { "@type": "ImageObject", contentUrl: full.cdn_url, thumbnailUrl: thumb?.cdn_url, ...imageRights(x.license, agency, url.origin) }
         : { "@type": "DigitalDocument" };
   return {
     meta: {

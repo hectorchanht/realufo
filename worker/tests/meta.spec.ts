@@ -442,6 +442,32 @@ describe("pre-rendered body", () => {
     expect(html).toMatch(/<video controls preload="none" src="https:/);
   });
 
+  // GSC "Image metadata" (2026-12-08): ImageObject must carry creator, creditText,
+  // license, acquireLicensePage and copyrightNotice, from the record's own licence.
+  it("image doc: ImageObject JSON-LD carries Google image-licence fields", async () => {
+    await env.DB.batch([
+      env.DB.prepare("INSERT INTO records(id,archive,agency,kind,title,status) VALUES ('XD-I1','wargov','FBI','image','XD-I1','live')"),
+      env.DB.prepare("INSERT INTO assets(record_id,role,cdn_url,mime) VALUES ('XD-I1','full','https://cdn/i1.jpg','image/jpeg')"),
+      env.DB.prepare("INSERT INTO records(id,archive,agency,kind,title,license,status) VALUES ('XD-I2','nz','Royal New Zealand Air Force','image','XD-I2','crown-nz','live')"),
+      env.DB.prepare("INSERT INTO assets(record_id,role,cdn_url,mime) VALUES ('XD-I2','full','https://cdn/i2.jpg','image/jpeg')"),
+    ]);
+    const j = lds(await get("/doc/XD-I1"))[0];
+    expect(j["@type"]).toBe("ImageObject");
+    expect(j.contentUrl).toBe("https://cdn/i1.jpg");
+    expect(j.creator).toEqual({ "@type": "GovernmentOrganization", name: "FBI" });
+    expect(j.creditText).toBe("FBI");
+    expect(j.license).toBe("https://creativecommons.org/publicdomain/mark/1.0/");
+    expect(j.acquireLicensePage).toBe("https://x/terms#reuse");
+    expect(j.copyrightNotice).toBe("Public domain: U.S. government work (17 U.S.C. § 105), FBI");
+    // A non-US source is never marked public domain.
+    const k = lds(await get("/doc/XD-I2"))[0];
+    expect(k.license).toBe("https://x/terms#reuse");
+    expect(k.copyrightNotice).not.toMatch(/public domain/i);
+    expect(k.creator.name).toBe("Royal New Zealand Air Force");
+    // The licence page the markup points to actually has the #reuse section.
+    expect(await get("/terms")).toContain('id="reuse"');
+  });
+
   it("video doc: official key moments become Clips; AI-only moments don't", async () => {
     const ai = JSON.stringify({ moments: [{ start: 0, end: 5, text: "A light moves right." }] });
     await env.DB.batch([
