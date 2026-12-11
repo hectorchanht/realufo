@@ -1,0 +1,40 @@
+{
+  "$schema-note": "Props for the shared Dawn chrome on realufo.org. Component: https://dawnstudio.app/lib/dawn-chrome/v1/dawn-chrome.mjs. web/index.html carries the style region (kept verbatim by a Vite post hook); web/src/chrome/dawn-chrome.html carries the footer region, rendered verbatim by web/src/components/DawnFooter.tsx under the site index (SiteFooter). header:false — the app keeps its AppBar/TopNav/BottomTab. Edit props here, then: node scripts/dawn-chrome.mjs sync",
+  "brand": {
+    "name": "RealUFO",
+    "href": "/"
+  },
+  "accent": "var(--signal, #39ff88)",
+  "line": "var(--line, rgba(255,255,255,.12))",
+  "maxWidth": "none",
+  "inset": "0",
+  "header": false,
+  "footer": {
+    "tagline": "<strong>RealUFO</strong> · the open archive of government UFO/UAP releases · a Dawn Studio product",
+    "links": [
+      {
+        "href": "https://github.com/hectorchanht/realufo",
+        "label": "Source",
+        "external": true
+      },
+      {
+        "href": "mailto:hello@realufo.org",
+        "label": "hello@realufo.org"
+      }
+    ]
+  },
+  "pages": [
+    {
+      "path": "web/index.html",
+      "parts": [
+        "style"
+      ]
+    },
+    {
+      "path": "web/src/chrome/dawn-chrome.html",
+      "parts": [
+        "footer"
+      ]
+    }
+  ]
+}

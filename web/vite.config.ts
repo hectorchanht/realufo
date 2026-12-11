@@ -17,9 +17,26 @@ const swBuildId = (): Plugin => ({
   },
 })
 
+// The shared Dawn chrome style region must ship byte-for-byte as the
+// component renders it (the fleet live check compares it). Vite minifies
+// inline <style> in index.html, so put the source region back after the
+// HTML transform. Fails the build if the region is missing (pattern: clipbin).
+const dawnChromeStyle = (): Plugin => ({
+  name: 'dawn-chrome-style-verbatim',
+  transformIndexHtml: {
+    order: 'post',
+    handler(html) {
+      const re = /<!--dawn-chrome:style-->[\s\S]*?<!--\/dawn-chrome:style-->/
+      const src = re.exec(readFileSync(new URL('./index.html', import.meta.url), 'utf8'))
+      if (!src || !re.test(html)) throw new Error('dawn-chrome: style region missing from index.html')
+      return html.replace(re, () => src[0])
+    },
+  },
+})
+
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), swBuildId()],
+  plugins: [react(), swBuildId(), dawnChromeStyle()],
   // String form = file name inside dist/ (default lives in the .vite/ dot-directory).
   build: { manifest: 'asset-manifest.json' },
   server: {
