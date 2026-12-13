@@ -28,6 +28,9 @@ export const TERMS_HTML = `
 // creator, creditText, license, acquireLicensePage, copyrightNotice). The
 // record's own `license` column owns the fact; the #reuse item above is the
 // human-readable page every image points to.
+// creator is a plain Organization: Google's image-metadata check accepts only
+// Person/Organization there and flagged GovernmentOrganization as "Invalid
+// object type for field 'creator'" (GSC 2026-12-10). publisher keeps the subtype.
 export const TERMS_REUSE_PATH = "/terms#reuse";
 export const PUBLIC_DOMAIN_MARK = "https://creativecommons.org/publicdomain/mark/1.0/";
 
@@ -36,7 +39,7 @@ export function imageRights(license: string | null | undefined, agency: string |
   const who = agency?.trim() || (usgov ? "U.S. Government" : "");
   const reuse = origin + TERMS_REUSE_PATH;
   return {
-    creator: who ? { "@type": "GovernmentOrganization", name: who } : undefined,
+    creator: who ? { "@type": "Organization", name: who } : undefined,
     creditText: who || undefined,
     license: usgov ? PUBLIC_DOMAIN_MARK : reuse,
     acquireLicensePage: reuse,

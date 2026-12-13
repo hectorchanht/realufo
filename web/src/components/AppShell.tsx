@@ -29,6 +29,7 @@ import { useEffect, useRef, type CSSProperties } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import { WifiOff } from "lucide-react";
 import SiteFooter from "./SiteFooter";
+import DawnFooter from "./DawnFooter";
 import { FooterLinksProvider } from "../lib/footerLinks";
 import { useMediaQuery } from "../lib/useMediaQuery";
 import { useHideOnScroll } from "../lib/useHideOnScroll";
@@ -177,6 +178,7 @@ export function AppShell() {
                   <Outlet />
                 </main>
                 <SiteFooter />
+                <DawnFooter />
               </div>
             </div>
 

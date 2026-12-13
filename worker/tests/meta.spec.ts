@@ -454,7 +454,8 @@ describe("pre-rendered body", () => {
     const j = lds(await get("/doc/XD-I1"))[0];
     expect(j["@type"]).toBe("ImageObject");
     expect(j.contentUrl).toBe("https://cdn/i1.jpg");
-    expect(j.creator).toEqual({ "@type": "GovernmentOrganization", name: "FBI" });
+    // GSC 2026-12-10 "Invalid object type for field 'creator'": exactly Person/Organization, no subtype.
+    expect(j.creator).toEqual({ "@type": "Organization", name: "FBI" });
     expect(j.creditText).toBe("FBI");
     expect(j.license).toBe("https://creativecommons.org/publicdomain/mark/1.0/");
     expect(j.acquireLicensePage).toBe("https://x/terms#reuse");
@@ -463,7 +464,7 @@ describe("pre-rendered body", () => {
     const k = lds(await get("/doc/XD-I2"))[0];
     expect(k.license).toBe("https://x/terms#reuse");
     expect(k.copyrightNotice).not.toMatch(/public domain/i);
-    expect(k.creator.name).toBe("Royal New Zealand Air Force");
+    expect(k.creator).toEqual({ "@type": "Organization", name: "Royal New Zealand Air Force" });
     // The licence page the markup points to actually has the #reuse section.
     expect(await get("/terms")).toContain('id="reuse"');
   });

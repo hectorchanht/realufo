@@ -1,4 +1,5 @@
-// Site-wide footer under every screen, three tiers: brand + social icons;
+// Site-wide index under every screen (RealUFO content, not chrome — the shared
+// Dawn footer, DawnFooter, follows it), three tiers: brand + social icons;
 // the archive's ways in (tabs, hub pages, resources/machine-readable files),
 // always one scroll away instead of buried in page content (same hub list as
 // /browse); then contact, legal and appearance as the small print.
@@ -56,7 +57,7 @@ export default function SiteFooter() {
     </div>
   );
   return (
-    <footer data-site-footer className="mt-12 border-t border-line pt-6 font-mono text-[11px]">
+    <section data-site-footer aria-label="Site index" className="mt-12 border-t border-line pt-6 font-mono text-[11px]">
       {/* Brand + social: who this is and where else to find it. */}
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <div>
@@ -144,7 +145,7 @@ export default function SiteFooter() {
           <a className="text-signal hover:underline" href="https://docs.google.com/forms/d/e/1FAIpQLSesgIQPmSYoGsR4n2nkKMp18enYripao1yezoO62kHtKPIqJw/viewform" target="_blank" rel="noopener">{t("footer.request")}</a>
         </div>
       </div>
-    </footer>
+    </section>
   );
 }
 
