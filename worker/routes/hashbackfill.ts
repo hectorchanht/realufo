@@ -27,8 +27,10 @@ export async function hashBatch(env: Env, budgetMs: number, limit: number, role?
   for (;;) {
     if (Date.now() >= deadline) break;
     const batch = await env.DB.prepare(
-      `SELECT id, record_id, role, r2_key, bytes FROM assets WHERE sha256 IS NULL ${roleFilter} ORDER BY bytes ASC NULLS LAST, id LIMIT ?`
-    ).bind(...roleBind, limit).all<AssetRow>();
+      // Skipped rows keep sha256 NULL and would come back first every time; step past
+      // them, or a run of missing R2 objects spins here until the budget is gone.
+      `SELECT id, record_id, role, r2_key, bytes FROM assets WHERE sha256 IS NULL ${roleFilter} ORDER BY bytes ASC NULLS LAST, id LIMIT ? OFFSET ?`
+    ).bind(...roleBind, limit, skipped.length).all<AssetRow>();
     const rows = batch.results ?? [];
     if (!rows.length) break;
     for (const a of rows) {

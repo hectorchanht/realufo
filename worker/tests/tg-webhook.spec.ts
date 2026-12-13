@@ -131,12 +131,12 @@ describe("POST /__tg", () => {
     const j = await mkJob();
     await hook(E(), reply("/queue", 102));
     expect(await env.DB.prepare("SELECT version, caption FROM bot_jobs WHERE id=?").bind(j.id).first()).toEqual({ version: 1, caption: draft.text });
-    expect(lastText()).toBe(`#${j.id} v1 · post · pick · WH-1 · post_wait`);
+    expect(lastText()).toContain(`#${j.id} · pick · WH-1 · `); // the /queue card lists the job
   });
   it("a reply whose head is over 280 for X is refused and changes nothing", async () => {
     const j = await mkJob();
     await hook(E(), reply("x".repeat(300), 102));
-    expect(lastText()).toMatch(/\/280/);
+    expect(lastText()).toMatch(/too long for X.*Nothing changed/);
     expect(await env.DB.prepare("SELECT version, caption FROM bot_jobs WHERE id=?").bind(j.id).first()).toEqual({ version: 1, caption: draft.text });
   });
   it("approval while X can't post fails the job with the reason and tells the owner", async () => {
@@ -176,7 +176,7 @@ describe("POST /__tg", () => {
     const j = (await createJob(E(), { kind: "article", stream: "article", ref: "art-1", status: "post_wait", caption: "Story\nhttps://realufo.org/a/x", media: null, payload: { sql: [], urls: [] } }))!;
     await setMessages(E(), j.id, [401]);
     await hook(E(), reply("new text", 401));
-    expect(lastText()).toMatch(/article/);
+    expect(lastText()).toMatch(/Didn't catch that/); // no caption to replace: the clarification, never a silent edit
     expect(await env.DB.prepare("SELECT version, caption, status FROM bot_jobs WHERE id=?").bind(j.id).first()).toEqual({ version: 1, caption: "Story\nhttps://realufo.org/a/x", status: "post_wait" });
   });
   it("❌ cannot cancel a job that is already being approved", async () => {

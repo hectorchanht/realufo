@@ -153,7 +153,7 @@ describe("serveWithMeta (via worker.fetch)", () => {
     const res = await worker.fetch(new Request("https://x/shorts/CIA-UAP-017", { headers: { accept: "text/html" } }), { ...env, ASSETS: fakeAssets } as any, ctx);
     await waitOnExecutionContext(ctx);
     const html = await res.text();
-    expect(html).toContain('<link rel="canonical" href="https://x/doc/CIA-UAP-017">');
+    expect(html).toContain('<link rel="canonical" href="https://realufo.org/doc/CIA-UAP-017">');
     expect(html).toContain("CIA-UAP-017");
   });
 
@@ -279,8 +279,8 @@ describe("serveWithMeta (via worker.fetch)", () => {
     await waitOnExecutionContext(ctx);
     const html = await res.text();
     expect(html).toContain("<title>The Archive · RealUFO</title>");
-    expect(html).toContain('property="og:url" content="https://x/archive"');
-    expect(html).toContain('property="og:image" content="https://x/og.png"');
+    expect(html).toContain('property="og:url" content="https://realufo.org/archive"');
+    expect(html).toContain('property="og:image" content="https://realufo.org/og.png"');
   });
 
   it("/ask?q= (live AI answer) is noindex; bare /ask and other tabs are indexable", async () => {
@@ -291,7 +291,7 @@ describe("serveWithMeta (via worker.fetch)", () => {
     expect(bare).not.toContain('name="robots"');
     const html = await get("/ask?q=roswell");
     expect(html).toContain('<meta name="robots" content="noindex">');
-    expect(html).toContain('rel="canonical" href="https://x/ask"');
+    expect(html).toContain('rel="canonical" href="https://realufo.org/ask"');
     expect(await get("/ask")).not.toContain('name="robots"');
     expect(await get("/archive")).not.toContain('name="robots"');
   });
@@ -360,7 +360,7 @@ describe("per-entity meta + JSON-LD", () => {
     const j = ld(html);
     expect(j["@type"]).toBe("DigitalDocument");
     expect(j.identifier).toBe("CIA-UAP-017");
-    expect(j.url).toBe("https://x/doc/CIA-UAP-017");
+    expect(j.url).toBe("https://realufo.org/doc/CIA-UAP-017");
   });
 
   it("thread uses the OP image and lists replies as JSON-LD comments", async () => {
@@ -421,7 +421,7 @@ describe("pre-rendered body", () => {
     const html = await get("/doc/AARO-956955");
     expect(html).toContain(`<section><h2>AI summary</h2><p>${ai}</p></section><section><h2>Full text</h2>`);
     expect(html).toContain(`<meta name="description" content="${ai} Declassified UAP video from All-domain Anomaly Resolution Office.`); // short → facts sentence appended
-    expect(await get("/doc/ICA-UAP-D001")).toContain('<meta name="description" content="This document contains analysis');
+    expect(await get("/doc/ICA-UAP-D001")).toContain('<meta name="description" content="ICA-UAP-D001: This document contains analysis'); // long summary → record id first
   });
 
   it("short or missing summaries get a facts sentence so the description says what the file is", async () => {
@@ -524,7 +524,7 @@ describe("pre-rendered body", () => {
     expect(html).toContain('<a href="/doc/FBI-UAP-D003">');
     const crumbs = lds(html).find((j) => j["@type"] === "BreadcrumbList");
     expect(crumbs.itemListElement.map((i: any) => i.item)).toEqual([
-      "https://x/", "https://x/archive", "https://x/doc/FBI-UAP-D002",
+      "https://realufo.org/", "https://realufo.org/archive", "https://realufo.org/doc/FBI-UAP-D002",
     ]);
   });
 
@@ -540,14 +540,14 @@ describe("pre-rendered body", () => {
 
   it("home: canonical, WebSite JSON-LD with search, latest doc links", async () => {
     const html = await get("/");
-    expect(html).toContain('<link rel="canonical" href="https://x/">');
+    expect(html).toContain('<link rel="canonical" href="https://realufo.org/">');
     const site = lds(html).find((j) => j["@type"] === "WebSite");
     expect(site.potentialAction.target).toBe("https://x/archive?q={search_term_string}");
     expect(html).toMatch(/<a href="\/doc\/[^"]+">/);
   });
 
   it("archive lists agencies with counts; boards lists board links", async () => {
-    expect(await get("/archive")).toMatch(/<li>FBI \(\d+\)<\/li>/);
+    expect(await get("/archive")).toMatch(/<li><a href="\/agency\/fbi">FBI \(\d+\)<\/a><\/li>/); // agencies link to their hubs
     expect(await get("/boards")).toContain('<a href="/board/uap">');
   });
 
@@ -621,11 +621,11 @@ describe("final-review fixes", () => {
 
   it("canonical, og:url and JSON-LD url drop the query string", async () => {
     const tab = await (await get("/archive?fbclid=abc")).text();
-    expect(tab).toContain('<link rel="canonical" href="https://x/archive">');
-    expect(tab).toContain('property="og:url" content="https://x/archive"');
+    expect(tab).toContain('<link rel="canonical" href="https://realufo.org/archive">');
+    expect(tab).toContain('property="og:url" content="https://realufo.org/archive"');
     const doc = await (await get("/doc/FBI-UAP-D002?archive=wargov")).text();
-    expect(doc).toContain('<link rel="canonical" href="https://x/doc/FBI-UAP-D002">');
-    expect(doc).toContain('"url":"https://x/doc/FBI-UAP-D002"');
+    expect(doc).toContain('<link rel="canonical" href="https://realufo.org/doc/FBI-UAP-D002">');
+    expect(doc).toContain('"url":"https://realufo.org/doc/FBI-UAP-D002"');
     expect(doc).not.toContain("archive=wargov");
   });
 });
@@ -669,7 +669,7 @@ describe("shared Ask answer pages", () => {
     expect(html).toContain('content="AI answer from 1 declassified UAP file: Radar tracked it and pilots saw lights."');
     expect(html).toContain('property="og:image" content="https://cdn/t.jpg"');
     expect(html).not.toContain('name="robots"');
-    expect(html).toContain('rel="canonical" href="https://x/ask/9101-what-did-radar-see-at-harare"');
+    expect(html).toContain('rel="canonical" href="https://realufo.org/ask/9101-what-did-radar-see-at-harare"');
     expect(html).toContain("<h1>What did radar see at Harare?</h1>");
     expect(html).toContain('<a href="/doc/CIA-UAP-017">[1]</a>');
     expect(html).toContain("it can be wrong");
@@ -688,16 +688,16 @@ describe("shared Ask answer pages", () => {
   });
 
   it("a wrong slug and a later duplicate share both canonicalise to the earliest row", async () => {
-    expect((await get("/ask/9101-wrong-slug")).html).toContain('rel="canonical" href="https://x/ask/9101-what-did-radar-see-at-harare"');
+    expect((await get("/ask/9101-wrong-slug")).html).toContain('rel="canonical" href="https://realufo.org/ask/9101-what-did-radar-see-at-harare"');
     const dup = await get("/ask/9102-what-did-radar-see-at-harare");
     expect(dup.html).toContain("<h1>what did radar see at harare?</h1>"); // the duplicate shows its own frozen answer
-    expect(dup.html).toContain('rel="canonical" href="https://x/ask/9101-what-did-radar-see-at-harare"');
+    expect(dup.html).toContain('rel="canonical" href="https://realufo.org/ask/9101-what-did-radar-see-at-harare"');
   });
 
   it("question with no latin letters lives at /ask/<id>", async () => {
     const { status, html } = await get("/ask/9104");
     expect(status).toBe(200);
-    expect(html).toContain('rel="canonical" href="https://x/ask/9104"');
+    expect(html).toContain('rel="canonical" href="https://realufo.org/ask/9104"');
   });
 
   it("hostile question and answer text is escaped everywhere", async () => {

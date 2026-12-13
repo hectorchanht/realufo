@@ -69,6 +69,8 @@ describe("wtf leaderboard sorts", () => {
   const orderOf = async (sort: string) =>
     (((await (await call(`/api/records?sort=${sort}&limit=100`)).json()) as any).records as any[]).map((r) => r.id);
   beforeAll(async () => {
+    // the verdict specs above leave recent unexplained votes on their own record; rank only these fixtures
+    await env.DB.prepare("DELETE FROM record_verdicts WHERE record_id NOT LIKE 'WTF-%'").run();
     for (const id of ["WTF-A", "WTF-B", "WTF-C"])
       await env.DB.prepare("INSERT INTO records(id) VALUES(?)").bind(id).run();
     for (const a of ["wa1", "wa2", "wa3"]) await cast("unexplained", a, "WTF-A");

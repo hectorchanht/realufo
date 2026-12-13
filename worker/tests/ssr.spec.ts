@@ -245,10 +245,11 @@ describe("hub pre-render", () => {
       { href: "/release/3", text: "More from Release 03" },
       { href: "/agency/fbi", text: "More from Federal Bureau of Investigation" },
       { href: "/decade/2020s", text: "More from the 2020s" },
+      { href: "/timeline/2022", text: "More from 2022" }, // the year's timeline page
     ]);
-    expect(docFooter(doc({}, {}))).toEqual([]);
+    expect(docFooter(doc({}, {})).filter((l) => !l.href.startsWith("/timeline/"))).toEqual([]); // no hubs → no hub links (the year link comes from the date)
     const html = injectBody('<div id="root"></div>', body, docFooter(d));
-    expect(html).toMatch(/<footer><p><a href="\/release\/3">More from Release 03<\/a>.*<\/p><a href="\/browse">/);
+    expect(html).toMatch(/<footer><p><a href="\/release\/3">More from Release 03<\/a>.*<\/p><a href=.*<a href="\/browse">/); // this file's links first, then the site links
   });
 });
 

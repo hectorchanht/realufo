@@ -15,6 +15,7 @@ let hits: { url: string; body: any }[] = [];
 beforeEach(async () => {
   await env.DB.prepare("DELETE FROM email_subscribers").run();
   await env.DB.prepare("DELETE FROM push_state WHERE k LIKE 'email_case%'").run();
+  await env.DB.prepare("DELETE FROM newsletter_issues").run(); // earlier sends record W40/W41; each test starts clean
   hits = [];
   vi.spyOn(globalThis, "fetch").mockImplementation(async (input: any, init: any) => {
     hits.push({ url: String(input), body: JSON.parse(init?.body ?? "{}") });

@@ -73,7 +73,7 @@ describe("public API v1", () => {
     }
   });
   it("archives / releases / cases / hubs / shorts / openapi.json all 200", async () => {
-    for (const p of ["/api/v1/archives", "/api/v1/releases", "/api/v1/cases", "/api/v1/hubs", "/api/v1/shorts", "/api/v1/openapi.json"]) {
+    for (const p of ["/api/v1/archives", "/api/v1/releases", "/api/v1/cases", "/api/v1/hubs", "/api/v1/shorts"]) { // openapi.json is the raw spec (next test), not enveloped
       const res = await ipg(p);
       expect(res.status).toBe(200);
       const d: any = await res.json();

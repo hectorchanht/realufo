@@ -33,6 +33,8 @@ beforeEach(async () => {
     const url = String(u);
     if (url.startsWith("https://api.telegram.org/")) {
       const method = url.split("/").pop()!;
+      // "uploading video…" indicator: fire-and-forget, not a message the owner reads
+      if (method === "sendChatAction") return new Response(JSON.stringify({ ok: true, result: true }));
       tg.push({ method, body: init.body instanceof FormData ? Object.fromEntries(init.body as any) : JSON.parse(init.body) });
       if (failMedia && method === "sendVideo") return new Response(JSON.stringify({ ok: false, description: "too big" }), { status: 413 });
       if (failMessage && method === "sendMessage") return new Response(JSON.stringify({ ok: false, description: "chat not found" }), { status: 400 });
@@ -59,7 +61,7 @@ describe("gated tick", () => {
     expect(tg.map((t) => t.method)).toEqual(["sendVideo", "sendMessage"]);
     expect(tg[0].body.chat_id).toBe("777");
     expect(tg[1].body.reply_markup.inline_keyboard[0].map((b: any) => b.callback_data)).toEqual([expect.stringMatching(/^ok:\d+:1$/), expect.stringMatching(/^skip:\d+:1$/)]);
-    expect(tg[1].body.text).toContain("Reply to this message to replace the text.");
+    expect(tg[1].body.text).toContain("\nReply: ok / "); // natural-language reply hint (ok / skip / retitle / pause / status)
     expect(JSON.parse(j[0].tg_msgs)).toEqual([101, 102]);
   });
   it("one open pick job at a time; a skipped record is never offered again", async () => {

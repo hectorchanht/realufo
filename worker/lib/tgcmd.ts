@@ -152,7 +152,8 @@ export async function command(env: Env, m: any) {
     case "/help": setCommands(env); return say(HELP);
     case "/skip": {
       const j = await findJob(env, arg);
-      if (!j) return say(arg ? `${arg}: not found or already closed.` : "Usage: /skip <job number | record ID>");
+      // a bare "#" (copied from /queue without the number) is no argument at all
+      if (!j) return say(arg.replace(/^#/, "").trim() ? `${arg}: not found or already closed.` : "Usage: /skip <job number | record ID>");
       return say((await skip(env, j)) ? `#${j.id} skipped.` : `#${j.id}: already closed.`);
     }
     case "/show": {

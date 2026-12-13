@@ -121,7 +121,7 @@ describe("hub pages", () => {
     const html = await (await call("/agency/fbi")).text();
     expect(html).toContain("<h1>FBI UAP files</h1>");
     expect(html).toContain('<a href="/doc/FBI-UAP-D002">');
-    expect(html).toContain('<link rel="canonical" href="https://x/agency/fbi">');
+    expect(html).toContain('<link rel="canonical" href="https://realufo.org/agency/fbi">');
     expect(html).toContain('"@type":"ItemList"');
     expect(html).toContain('"url":"https://x/doc/FBI-UAP-D002"');
   });

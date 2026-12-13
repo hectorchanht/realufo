@@ -21,6 +21,7 @@ let downloads: string[] = [];
 let failGetFile = false;
 beforeEach(async () => {
   for (const t of ["bot_job_versions", "bot_jobs", "social_posts", "x_posts"]) await env.DB.prepare(`DELETE FROM ${t}`).run();
+  await env.DB.prepare("DELETE FROM assets WHERE record_id LIKE 'CM-%'").run(); // child rows first: records(id) is a foreign key target
   await env.DB.prepare("DELETE FROM records WHERE id LIKE 'CM-%'").run();
   await env.DB.prepare("INSERT INTO records(id,archive,kind,title,status) VALUES ('CM-1','wargov','video','Cmd object','live')").run();
   await env.MEDIA.put("clips/wargov/CM-1.mp4", new Uint8Array(100), { httpMetadata: { contentType: "video/mp4" } });
@@ -101,7 +102,7 @@ describe("admin commands", () => {
     expect(lastText()).toContain("0:00–0:04 · Infrared view:");
     // metadata line (archive · date · place) and a doc URL button
     expect(lastText()).toContain("Dept. of War");
-    const kb = JSON.parse(tg.filter((t) => t.method === "sendMessage").at(-1)!.body.reply_markup).inline_keyboard as { text: string; url?: string }[][];
+    const kb = tg.filter((t) => t.method === "sendMessage").at(-1)!.body.reply_markup.inline_keyboard as { text: string; url?: string }[][];
     expect(kb[1][0]).toEqual({ text: "📄 Open doc", url: "https://realufo.org/doc/CM-1" });
   });
   it("/post says the exact reason when no preview is made", async () => {
@@ -136,7 +137,7 @@ describe("admin commands", () => {
     await say({ text: "/queue" });
     expect(lastText()).toContain(`#${id}`);
     expect(lastText()).toContain("CM-1");
-    const kb = JSON.parse(tg.filter((t) => t.method === "sendMessage").at(-1)!.body.reply_markup).inline_keyboard as { text: string; callback_data: string }[][];
+    const kb = tg.filter((t) => t.method === "sendMessage").at(-1)!.body.reply_markup.inline_keyboard as { text: string; callback_data: string }[][];
     expect(kb[0][0]).toEqual({ text: `✅ #${id}`, callback_data: `qok:${id}:1` });
     expect(kb[0][1]).toEqual({ text: `❌ #${id}`, callback_data: `qskip:${id}:1` });
     await say({ text: `/skip ${id}` });

@@ -31,6 +31,10 @@ export default defineConfig({
 
       return {
         wrangler: { configPath: "./wrangler.jsonc" },
+        // Hermetic: never open a remote proxy for AI/Vectorize. With the pool's
+        // default (true) a clone without CLOUDFLARE_API_TOKEN fails every file
+        // before a single test runs, and a run with a token would hit prod.
+        remoteBindings: false,
         miniflare: {
           compatibilityFlags: ["nodejs_compat"],
           // FEATURE_GATE/FEATURE_SOCIAL_TG are off here so pre-gate specs keep the direct path; gate specs set them "on".

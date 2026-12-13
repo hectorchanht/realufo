@@ -1,5 +1,5 @@
 import type { Env } from "../../env";
-import { mediaFor, sqlTime } from "../xpick";
+import { thumbFor, sqlTime } from "../xpick";
 import { SocialError, isAuth, log, CDN, wait, type Adapter, type Ctx, type Platform, type SocialMedia, type SocialPost, type Sleep } from "./common";
 import { compose, archiveOf, type PostRecord } from "./text";
 import { fb, ig, threads } from "./meta";
@@ -51,8 +51,10 @@ async function mediaOf(env: Env, media: string | null, vertical: boolean): Promi
   const k = vertical ? key.replace(/^clips\//, "clips-v/") : key;
   const o = await env.MEDIA.head(k);
   if (o) return { kind: "video", key: k, url: cdnUrl(k, o), size: o.size };
-  const [, archive, file] = key.split("/");
-  const t = await mediaFor(env, { id: file.replace(/\.mp4$/, ""), archive, kind: "image" });
+  // thumbFor, not mediaFor: mediaFor prefers the (horizontal) clip for every kind, so it
+  // handed image platforms an .mp4 labelled as an image.
+  const file = key.split("/").pop()!;
+  const t = await thumbFor(env, { id: file.replace(/\.mp4$/, "") });
   return t ? image(env, t.key) : null;
 }
 
