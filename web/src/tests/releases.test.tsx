@@ -4,7 +4,7 @@ import { MemoryRouter } from "react-router-dom";
 import Releases from "../screens/Releases";
 
 const useReleasesMock = vi.fn();
-vi.mock("../api/queries", () => ({ useReleases: () => useReleasesMock() }));
+vi.mock("../api/queries", () => ({ useReleases: () => useReleasesMock(), useSpaceNews: () => ({ data: undefined, isLoading: false }) }));
 
 const data = {
   series: [
