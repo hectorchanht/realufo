@@ -1,4 +1,4 @@
-"""Auto-showcase Short for a new release's top hero record (spec 009 step 3, docs/release-auto-publish.md).
+"""Auto-showcase Short for a new release's top hero record (spec 009 step 3; spec kept in the private Dawn canon).
 
     python3 -m ingest.showcase_auto --dry-run     # read the request, plan + accuracy check, no render/upload
     python3 -m ingest.showcase_auto               # render + upload (daily ingest, LIVE only)

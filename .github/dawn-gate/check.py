@@ -16,6 +16,11 @@ import sys
 EXTRA_ALLOWED_MD = []
 KEEP_PREFIXES = []
 EXTRA_ALLOWED_DOTDIRS = []
+# Exact files allowed inside an otherwise-banned dot-directory. Everything else
+# in that directory still fails. realufo: the tracked Claude Code hook that
+# blocks a bare `wrangler deploy` (it skips D1 migrations; 500s on 2026-10-02),
+# tracked so every clone and agent gets it (5679936, f079451).
+EXTRA_ALLOWED_DOTPATHS = ['.claude/settings.json', '.claude/hooks/block-bare-deploy.sh']
 # Exact paths exempt from the secret-NAME rule only (verified source files whose
 # names contain "secret" but which hold no credentials, e.g. crypto code).
 SECRET_EXEMPT_PATHS = ['.github/workflows/cf-pennyvest-secrets.yml', 'worker/lib/secret.ts']
@@ -54,6 +59,16 @@ def is_secret_name(base):
     return False
 
 
+def partly_allowed(rel_dir):
+    """True if an allowlisted exact path lives under this banned dot-dir."""
+    return any(p.startswith(rel_dir + "/") for p in EXTRA_ALLOWED_DOTPATHS)
+
+
+def in_banned_dotdir(rel_dir):
+    return any(part.startswith(".") and part not in ALLOWED_DOTDIRS
+               for part in rel_dir.split("/") if part)
+
+
 def main():
     root = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else ".")
     violations = []
@@ -66,13 +81,19 @@ def main():
             rel = (rel_dir + "/" + d).lstrip("/")
             if d in BANNED_DIRS:
                 violations.append("banned directory: " + rel + "/")
-            elif d.startswith(".") and d not in ALLOWED_DOTDIRS:
-                violations.append("dotfile directory: " + rel + "/")
+            elif (d.startswith(".") and d not in ALLOWED_DOTDIRS) or in_banned_dotdir(rel_dir):
+                if partly_allowed(rel):
+                    keep_dirs.append(d)
+                else:
+                    violations.append("dotfile directory: " + rel + "/")
             else:
                 keep_dirs.append(d)
         dirnames[:] = keep_dirs
         for f in filenames:
             rel = (rel_dir + "/" + f).lstrip("/")
+            if in_banned_dotdir(rel_dir) and rel not in EXTRA_ALLOWED_DOTPATHS:
+                violations.append("dotfile directory file: " + rel)
+                continue
             if f.lower().endswith(".md") and not md_allowed(rel):
                 violations.append("internal markdown: " + rel)
             if is_secret_name(f) and rel not in SECRET_EXEMPT_PATHS:
