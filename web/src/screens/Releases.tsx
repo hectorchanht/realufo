@@ -7,6 +7,7 @@ import { useSetPageTitle } from "../lib/pageTitle";
 import { Faq } from "../components/Faq";
 import { RELEASES_TITLE } from "../../../worker/lib/shared";
 import { Skeleton } from "../components/Skeleton";
+import { SpaceNews } from "../components/SpaceNews";
 
 const pad2 = (n: number) => String(n).padStart(2, "0");
 
@@ -50,6 +51,7 @@ export default function Releases() {
           </tbody>
         </table>
       </div>
+      <SpaceNews />
       <Faq items={data.faq} />
     </div>
   );

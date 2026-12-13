@@ -8,6 +8,8 @@ import { useMemo } from "react";
 import type { QueryKey } from "@tanstack/react-query";
 import { api, QueuedError } from "./client";
 import type {
+  TopPicks,
+  SpaceNewsItem,
   AddCommentResponse,
   TrackerData,
   AskResponse,
@@ -74,6 +76,7 @@ export const qk = {
   hubs: ["hubs"] as const,
   hub: (kind: string, slug: string) => ["hub", kind, slug] as const,
   releases: ["releases"] as const,
+  spaceNews: ["top-picks", "space-news"] as const,
   comments: (recordId: string) => ["comments", recordId] as const,
   starter: (recordId: string, lang: string) => ["starter", recordId, lang] as const,
   boardThreads: (boardId: string) => ["boardThreads", boardId] as const,
@@ -642,6 +645,17 @@ export function useHubs() {
 
 export function useReleases() {
   return useQuery({ queryKey: qk.releases, queryFn: () => api.get<TrackerData>("/api/releases") });
+}
+
+// Top-picks: Spaceflight News headlines (worker/routes/topPicks.ts). Supplementary,
+// so no retries and a long staleTime: a failure just hides the block.
+export function useSpaceNews() {
+  return useQuery({
+    queryKey: qk.spaceNews,
+    queryFn: () => api.get<TopPicks<SpaceNewsItem>>("/api/top-picks/space-news"),
+    staleTime: 5 * 60_000,
+    retry: false,
+  });
 }
 
 export function useHub(kind: string, slug: string, page = 1) {

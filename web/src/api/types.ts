@@ -605,3 +605,25 @@ export interface SharedAsk {
 export interface AskRecentResponse {
   recent: AskRecent[];
 }
+
+// Top-picks API (worker/lib/toppicks/core.ts PickResult). status: fresh = live
+// upstream data; stale = last-good copy while upstream fails; fallback = no
+// data (items []), the UI hides the block.
+export type TopPicks<T> = {
+  source: string;
+  status: "fresh" | "stale" | "fallback";
+  items: T[];
+  reason?: string;
+  fetchedAt: string | null;
+};
+
+// worker/lib/toppicks/spaceflightNews.ts NewsItem
+export type SpaceNewsItem = {
+  id: string;
+  title: string;
+  url: string;
+  site: string;
+  summary: string;
+  image: string | null;
+  publishedAt: string;
+};

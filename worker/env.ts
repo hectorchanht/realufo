@@ -3,6 +3,7 @@ export interface Env {
   MEDIA: R2Bucket;
   ASSETS: Fetcher;
   ANON_SALT: string;
+  PIXABAY_KEY?: string; // secret (free key, pixabay.com/api/docs); unset = /api/top-picks/images answers fallback "no-key"
   ADMIN_TOKEN?: string; // secret; enables POST /__tick (scripts/publish.sh)
   RATE_MAX?: string;
   RATE_WINDOW_SEC?: string;
