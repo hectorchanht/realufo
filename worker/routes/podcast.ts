@@ -1,6 +1,7 @@
 // "RealUFO Case Files" podcast — episode list parsed from the public RSS feed.
 // The feed is the source of truth (podcast directories consume it); the parse
 // is cached for an hour per colo so /podcast and /api/podcast/episodes stay cheap.
+import type { Env } from "../env";
 import { cachedJson } from "../lib/cache";
 import { json, error } from "../lib/json";
 

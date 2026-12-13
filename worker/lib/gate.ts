@@ -73,6 +73,15 @@ async function previewExtras(env: Env, c: Candidate, primary: Media): Promise<{
   return { media, evidence: evidenceText(rec.ai_moments), meta };
 }
 
+// A job's Media is { key, mime, size } (the /queue card, xbot upload and bsky size cap read all three).
+// Producers may pass only the key (+ mime): size comes from the R2 object, mime from the extension.
+async function fullMedia(env: Env, m: { key: string; mime?: string; size?: number } | null | undefined): Promise<Media> {
+  if (!m) return null;
+  const size = m.size ?? (await env.MEDIA.head(m.key))?.size ?? 0;
+  const mime = m.mime ?? (/\.(mp4|mov|webm)$/i.test(m.key) ? "video/mp4" : "image/jpeg");
+  return { key: m.key, mime, size };
+}
+
 // Portal v2: the universal content gate. EVERY content addition (record, short, article,
 // social, poll) goes through here; nothing goes live without the owner's tap.
 // Returns null when the stream is human-paused (caller stays quiet — the owner paused it).
@@ -83,7 +92,7 @@ export async function queueContent(env: Env, j: {
   if (await streamPaused(env, j.stream)) return null;
   const job = await createJob(env, {
     kind: j.kind, stream: j.stream, ref: j.ref, status: "post_wait",
-    caption: j.caption, media: j.media ?? null, payload: j.payload ?? {},
+    caption: j.caption, media: await fullMedia(env, j.media), payload: j.payload ?? {},
   });
   if (job) await preview(env, job);
   return job;

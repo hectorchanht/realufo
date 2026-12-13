@@ -121,7 +121,7 @@ async function onMessage(env: Env, m: any) {
 }
 
 // Executes a classified intent. Returns true when handled (false → caller tries legacy fallbacks).
-async function runIntent(env: Env, m: any, chat: number, job: any, intent: NluIntent, cjk: boolean): Promise<boolean> {
+async function runIntent(env: Env, m: any, chat: string | number, job: any, intent: NluIntent, cjk: boolean): Promise<boolean> {
   const say = (t: string) => sendMessage(env, chat, t, undefined, m.message_id);
   switch (intent.intent) {
     case "approve": {
@@ -214,7 +214,7 @@ async function applyEdit(env: Env, job: any, field: string, value: string) {
 
 // "換張圖" completion: Hector replies to a job preview with a photo. Downloads the
 // largest size, stores it in R2 under a job-scoped key, swaps the job media, and re-previews.
-async function onPhotoReply(env: Env, m: any, chat: number): Promise<boolean> {
+async function onPhotoReply(env: Env, m: any, chat: string | number): Promise<boolean> {
   const job = await jobByMessage(env, m.reply_to_message.message_id);
   const cjk = true; // photo replies follow a Cantonese prompt; keep the follow-ups in Chinese
   if (!job) { await sendMessage(env, chat, T.stale(cjk), undefined, m.message_id); return true; }
@@ -242,7 +242,7 @@ async function onPhotoReply(env: Env, m: any, chat: number): Promise<boolean> {
 }
 
 // The pre-portal behaviour, kept for post/showcase: a bare reply replaces the caption text.
-async function legacyCaptionReplace(env: Env, m: any, chat: number, job: any) {
+async function legacyCaptionReplace(env: Env, m: any, chat: string | number, job: any) {
   if (job.status !== "post_wait") return sendMessage(env, chat, `#${job.id} is ${job.status}; only waiting previews can be edited.`);
   const next = await applyEdit(env, job, "caption", m.text.trim());
   if (!next) {

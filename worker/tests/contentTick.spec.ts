@@ -7,6 +7,7 @@ import { seedTestDB } from "./helpers";
 import { contentTick, queueStagedRecords, queueStagedShort } from "../lib/contentTick";
 import { approve, gateOn } from "../lib/gate";
 import { getJob, move } from "../lib/jobs";
+import { queueCard } from "../lib/tgcmd";
 
 beforeAll(() => seedTestDB(env.DB));
 
@@ -83,6 +84,14 @@ describe("staged shorts (R2 staging)", () => {
     expect(JSON.parse(j[0].payload)).toEqual({ r2move: { from: "clips-staging/wargov/CT-V1.mp4", to: "clips-v/wargov/CT-V1.mp4" } });
     expect(tg.map((t) => t.method)).toEqual(["sendChatAction", "sendVideo", "sendMessage"]); // the owner curates by watching
     expect(await queueStagedShort(E())).toBe(0); // one at a time in the gate
+  });
+  it("stores full media (size from R2) so the /queue card shows a real size, not NaNKB", async () => {
+    expect(await queueStagedShort(E())).toBe(1);
+    const [{ id }] = await jobs();
+    expect((await getJob(E(), id))!.media).toEqual({ key: "clips-staging/wargov/CT-V1.mp4", mime: "video/mp4", size: 100 });
+    const card = await queueCard(E());
+    expect(card.text).toContain("🎬 1KB");
+    expect(card.text).not.toContain("NaN");
   });
   it("promotes the clip on approval and enforces one posted short per 24h", async () => {
     expect(await queueStagedShort(E())).toBe(1);
