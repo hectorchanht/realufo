@@ -11,3 +11,12 @@ configure({ asyncUtilTimeout: 5000 });
 // (tests that care spy on these).
 URL.createObjectURL ??= () => "blob:jsdom";
 URL.revokeObjectURL ??= () => {};
+
+// Node 25+ ships its own Web Storage globals: `localStorage`/`sessionStorage` exist but are
+// undefined unless node runs with --localstorage-file, and they shadow jsdom's. On a default
+// Node 25/26 that broke ~135 tests (".setItem of undefined"). Put jsdom's Storage back so the
+// suite gives the same result on any Node, not only the pinned 22.
+const dom = (globalThis as unknown as { jsdom?: { window: Window } }).jsdom?.window;
+for (const k of ["localStorage", "sessionStorage"] as const) {
+  if (dom && !globalThis[k]) Object.defineProperty(globalThis, k, { value: dom[k], configurable: true, writable: true });
+}

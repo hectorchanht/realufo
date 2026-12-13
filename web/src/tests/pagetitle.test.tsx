@@ -123,7 +123,7 @@ describe("AppBar contextual title", () => {
     renderAppAt("/doc/rec1");
     await screen.findByText(/Placement on High Alert near Roswell/, { selector: "[data-screen='doc'] h1" });
 
-    const url = `${location.origin}/doc/rec1`;
+    const url = "https://realufo.org/doc/rec1"; // canonical is pinned to the production host on every origin (worker CANONICAL_ORIGIN)
     expect(document.querySelector('link[rel="canonical"]')?.getAttribute("href")).toBe(url);
     expect(document.querySelector('meta[property="og:url"]')?.getAttribute("content")).toBe(url);
     expect(document.querySelector('meta[property="og:title"]')?.getAttribute("content")).toMatch(/rec1/);

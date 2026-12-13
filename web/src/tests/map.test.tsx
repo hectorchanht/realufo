@@ -28,7 +28,8 @@ import MapScreen from "../screens/Map";
 const mockNavigate = vi.fn();
 vi.mock("react-router-dom", async (importOriginal) => {
   const actual = await importOriginal<typeof import("react-router-dom")>();
-  return { ...actual, useNavigate: () => mockNavigate };
+  // Spy and pass through: the selected place lives in the URL (/map/:place), so navigation must really happen.
+  return { ...actual, useNavigate: () => { const go = actual.useNavigate(); return (...a: Parameters<typeof go>) => { mockNavigate(...a); return go(...a); }; } };
 });
 
 const useBootstrapMock = vi.fn();
@@ -93,6 +94,7 @@ function renderMap() {
     <MemoryRouter initialEntries={["/map"]}>
       <Routes>
         <Route path="/map" element={<MapScreen />} />
+        <Route path="/map/:place" element={<MapScreen />} />
         <Route path="/case/:slug" element={<div data-testid="case-page" />} />
       </Routes>
     </MemoryRouter>,
@@ -100,6 +102,7 @@ function renderMap() {
 }
 
 beforeEach(() => {
+  Element.prototype.scrollIntoView = vi.fn(); // jsdom has none; a deep-linked place scrolls its panel into view
   useRecordsMock.mockReset();
   useRecordsMock.mockReturnValue({ data: undefined, isLoading: true });
   mockNavigate.mockReset();
@@ -137,8 +140,8 @@ describe("placesNear", () => {
 describe("Map", () => {
   it("renders one dot per real place, titled with its real file count", () => {
     renderMap();
-    expect(screen.getByTitle("Western United States · 56 files")).toBeInTheDocument();
-    expect(screen.getByTitle("Harare, Zimbabwe · 1 file")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Western United States: 56 files" })).toHaveAttribute("href", "/map/western-united-states");
+    expect(screen.getByRole("link", { name: "Harare, Zimbabwe: 1 file" })).toBeInTheDocument();
     expect(screen.getByText(/3 PLACES/)).toBeInTheDocument();
     expect(screen.getByText(/8 files without a map spot/)).toBeInTheDocument();
   });
@@ -151,7 +154,7 @@ describe("Map", () => {
 
   it("puts off-world places in a chip instead of on the grid", () => {
     renderMap();
-    expect(screen.getByRole("button", { name: /The Moon · 8/ })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "The Moon: 8 files" })).toHaveTextContent("The Moon · 8");
   });
 
   it("tapping a place opens the panel listing its files across all alias values", () => {
@@ -161,14 +164,14 @@ describe("Map", () => {
     });
     renderMap();
     expect(screen.queryByRole("region", { name: "Western United States" })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByTitle("Western United States · 56 files"));
+    fireEvent.click(screen.getByRole("link", { name: "Western United States: 56 files" }));
     const panel = screen.getByRole("region", { name: "Western United States" });
     expect(useRecordsMock).toHaveBeenLastCalledWith(
       { location: ["Western United States", "Westen United States"], limit: 12 },
     );
     expect(panel).toHaveTextContent("West file");
     expect(screen.getByRole("link", { name: /See all 56/ })).toHaveAttribute("href", "/location/western-united-states");
-    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    fireEvent.click(screen.getByRole("link", { name: "Close place panel" }));
     expect(screen.queryByRole("region", { name: "Western United States" })).not.toBeInTheDocument();
   });
 
@@ -201,7 +204,7 @@ describe("Map", () => {
 
   it("a place without a live hub links to the Archive filtered by its location", () => {
     renderMap();
-    fireEvent.click(screen.getByTitle("Harare, Zimbabwe · 1 file"));
+    fireEvent.click(screen.getByRole("link", { name: "Harare, Zimbabwe: 1 file" }));
     expect(screen.getByRole("link", { name: /See all 1/ })).toHaveAttribute("href", "/archive?location=Harare%2C+Zimbabwe");
   });
 
