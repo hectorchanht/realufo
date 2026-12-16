@@ -46,7 +46,7 @@ export const SITEMAP_SECTIONS: SitemapSection[] = ["pages", "hubs", "docs", "cas
 
 async function sitemapSections(req: Request, env: Env): Promise<Record<SitemapSection, string[]>> {
   const origin = new URL(req.url).origin;
-  const [records, threads, boards, cases, hubs, asks, years, locRows] = await Promise.all([
+  const [records, threads, boards, cases, hubs, asks, years, locRows, countryRows] = await Promise.all([
     env.DB.prepare(
       `SELECT r.id, date(r.created_at) d, r.kind, r.title, r.summary, r.doc_date, ${thumbSql("r.id")} thumb, ${durationSql("r.id")} dur,
          (SELECT cdn_url FROM assets a WHERE a.record_id=r.id AND a.role='full' LIMIT 1) file
@@ -69,14 +69,24 @@ async function sitemapSections(req: Request, env: Env): Promise<Record<SitemapSe
     env.DB.prepare(
       "SELECT location, count(*) n FROM records WHERE status='live' AND location IS NOT NULL AND trim(location)<>'' GROUP BY location",
     ).all<{ location: string; n: number }>(),
+    // Country archives self-update: lastmod = the catalog's last change.
+    // Pre-migration the table doesn't exist — fall back to CORE_LASTMOD.
+    env.DB.prepare("SELECT country, last_changed FROM country_sources")
+      .all<{ country: string; last_changed: string | null }>()
+      .catch(() => ({ results: [] as { country: string; last_changed: string | null }[] })),
   ]);
+  const countryLastmod = new Map(
+    (countryRows.results ?? [])
+      .filter((r) => r.last_changed && /^\d{4}-\d{2}-\d{2}/.test(r.last_changed))
+      .map((r) => [`/archive/${r.country}`, r.last_changed!.slice(0, 10)]),
+  );
   // mapPlaces filters to count > 0 and needs no live-hub set for the sitemap.
   const { places } = mapPlaces(locRows.results ?? [], new Set());
   const loc = (path: string, d?: string, extra = "") =>
     `<url><loc>${origin}${path}</loc>${d ? `<lastmod>${d}</lastmod>` : ""}${extra}</url>`;
   const e = encodeURIComponent; // also encodes & < > so no XML escaping needed
   return {
-    pages: CORE_PAGES.map((p) => loc(p, CORE_LASTMOD[p])),
+    pages: CORE_PAGES.map((p) => loc(p, countryLastmod.get(p) ?? CORE_LASTMOD[p])),
     hubs: [
       ...hubs.map((h) => loc(hubHref(h.kind, h.slug))),
       ...boards.results.map((b) => loc(boardHref(b.id))), // slug is "/uap/"; the URL is /board/uap

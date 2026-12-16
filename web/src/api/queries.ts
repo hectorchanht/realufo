@@ -38,6 +38,7 @@ import type {
   Verdict,
   VerdictState,
   PollState,
+  CountryArchiveLive,
 } from "./types";
 
 // ---------------------------------------------------------------------------
@@ -88,6 +89,7 @@ export const qk = {
   poll: (slug: string) => ["poll", slug] as const,
   case: (slug: string) => ["case", slug] as const,
   caseComments: (slug: string) => ["caseComments", slug] as const,
+  countryArchive: (slug: string) => ["countryArchive", slug] as const,
 };
 
 export function recordsPath(params: RecordsParams): string {
@@ -298,6 +300,15 @@ export function useCase(slug: string) {
     queryKey: qk.case(slug),
     queryFn: () => api.get<CaseDetail>(`/api/cases/${slug}`),
     enabled: !!slug,
+  });
+}
+
+export function useCountryArchive(slug: string) {
+  return useQuery({
+    queryKey: qk.countryArchive(slug),
+    queryFn: () => api.get<CountryArchiveLive>(`/api/country/${slug}`),
+    enabled: !!slug,
+    staleTime: 5 * 60_000, // catalog syncs on the crawler's cadence, not per visit
   });
 }
 

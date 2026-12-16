@@ -627,3 +627,23 @@ export type SpaceNewsItem = {
   image: string | null;
   publishedAt: string;
 };
+
+/** GET /api/country/:slug (worker/routes/country.ts) — live merged catalog
+ *  for one /archive/<slug> country archive. */
+export interface CountryArchiveLive {
+  slug: string;
+  count: number;
+  lastChecked: string | null;
+  lastChanged: string | null;
+  status: string | null;
+  records: {
+    id: string;
+    title: string;
+    summary: string | null;
+    date: string | null;
+    classification: string | null;
+    region: string | null;
+    agency: string | null;
+    href: string | null;
+  }[];
+}

@@ -49,6 +49,7 @@ import { createWebhookRoute, getWebhookRoute, deleteWebhookRoute } from "./route
 import { webhookTick } from "./lib/webhooks";
 import { badge, card } from "./routes/embed";
 import { hashAssets, hashBackfillTick } from "./routes/hashbackfill";
+import { getCountry } from "./routes/country";
 
 on("GET", "/api/health", health);
 on("GET", "/api/shelf/queue", shelfQueueApi);
@@ -85,6 +86,7 @@ on("POST", "/api/threads/:id/posts", createPost);
 on("POST", "/api/votes", toggleVote);
 on("POST", "/api/shorts/:id/like", likeShort);
 on("GET", "/api/cases/:slug", getCase);
+on("GET", "/api/country/:slug", getCountry);
 on("GET", "/api/cases/:slug/comments", listCaseComments);
 on("POST", "/api/cases/:slug/comments", addCaseComment);
 on("GET", "/api/push/config", pushConfig);

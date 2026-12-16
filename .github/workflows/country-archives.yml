@@ -1,0 +1,65 @@
+name: country-archives
+# Weekly self-update of the 11 /archive/<country> pages: ingest.countries
+# fetches GEIPAN (official XLSX export), UK TNA (Discovery API) and Chile
+# SEFAA (WordPress REST) whole, health-checks the official catalog links
+# for the other eight countries, and upserts D1 country_records /
+# country_sources (db/migrations/0055). No repo commits — D1 is the store.
+# A failed country (fetch error or dead official link) fails the run and
+# opens/updates one issue, shelf-queue style, so rot never sits silent.
+on:
+  schedule:
+    - cron: "0 7 * * 1"        # Mondays 07:00 UTC
+  workflow_dispatch:
+    inputs:
+      dry_run: { description: "dry run (no writes)", type: boolean, default: true }
+      countries: { description: "comma countries (all = the 11)", default: "all" }
+permissions:
+  contents: read
+  issues: write
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - uses: actions/setup-node@v4
+        with: { node-version-file: .nvmrc }
+      - run: pip install -r crawler/ingest/requirements.txt pytest
+      - run: cd crawler && python -m pytest ingest/tests/test_countries.py -q
+      - run: npm i -g wrangler
+      - name: refresh country archives
+        working-directory: crawler
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          COUNTRIES: ${{ github.event.inputs.countries || 'all' }}
+          # scheduled runs write (self-update); manual dispatch stays
+          # dry-run unless dry_run=false — same contract as ingest.yml
+          LIVE: ${{ github.event_name == 'schedule' || github.event.inputs.dry_run == 'false' }}
+        run: |
+          set -o pipefail
+          ARGS=""
+          if [ "$COUNTRIES" != "all" ]; then ARGS="--countries $COUNTRIES"; fi
+          if [ "$LIVE" = "true" ]; then
+            python -u -m ingest.countries --live $ARGS | tee country-archives-summary.txt
+          else
+            python -u -m ingest.countries --dry-run $ARGS | tee country-archives-summary.txt
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: country-archives-summary
+          path: crawler/country-archives-summary.txt
+          if-no-files-found: ignore
+      - name: Open or update the failure issue
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="country-archives refresh failed"
+          msg="The weekly country-archive refresh failed: $RUN_URL — check which country (fetch error vs dead official link) in the run log / country-archives-summary artifact, fix the source or the seed (crawler/ingest/data/country_catalog.json), then re-run the workflow. D1 country_sources.last_error holds the per-country error."
+          n=$(gh issue list -R "$GITHUB_REPOSITORY" --state open --search "in:title \"$title\"" --json number --jq '.[0].number // empty')
+          if [ -n "$n" ]; then gh issue comment "$n" -R "$GITHUB_REPOSITORY" --body "$msg"; else gh issue create -R "$GITHUB_REPOSITORY" --title "$title" --body "$msg"; fi

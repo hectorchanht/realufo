@@ -1,18 +1,38 @@
 // Country archives migrated from the original static edition
 // (release.realufo.org, gov-ufo-archive repo) in the 2026-12-16 phased
 // 301-merge: every country's inflow now lands on realufo.org/archive/<slug>.
-// Content extracted faithfully from legacy/<slug>/story.html + index.html
-// and the archive record listings (data/<slug>.json, legacy/geipan/cases.json).
-// Shared by the Worker crawler body (worker/lib/pages.ts) and the SPA screen
-// (web/src/screens/CountryArchive.tsx) — one source, like pursue.ts.
+// Editorial content extracted faithfully from legacy/<slug>/story.html +
+// index.html. The record listings are NOT static any more: they self-update
+// from D1 (country_records / country_sources, fed by the country crawler)
+// and reach this builder as `live` — SSR via worker/lib/pages.ts, SPA via
+// GET /api/country/:slug. Shared by both — one source, like pursue.ts.
 export interface CountryArchive {
   slug: string;
   title: string;
   description: string;
   paras: { tag: string; text: string }[];
   links: { href: string; label: string }[];
-  records: { title: string; desc: string; date: string; agency: string; href: string; source: string }[];
   relatedCases: string[];
+}
+
+/** One merged-catalog record (country_records row, latest-first slice). */
+export interface CountryLiveRecord {
+  title: string;
+  summary: string | null;
+  date: string | null;
+  classification: string | null;
+  region: string | null;
+  agency: string | null;
+  href: string | null;
+}
+
+/** Live catalog state for one country (country_sources + country_records). */
+export interface CountryLive {
+  count: number;
+  lastChecked: string | null;
+  lastChanged: string | null;
+  status: string | null;
+  records: CountryLiveRecord[];
 }
 
 export const COUNTRY_ARCHIVES: Record<string, CountryArchive> = {
@@ -76,7 +96,6 @@ export const COUNTRY_ARCHIVES: Record<string, CountryArchive> = {
         "label": "argentina.gob.ar/fuerzaaerea"
       }
     ],
-    "records": [],
     "relatedCases": []
   },
   "brazil": {
@@ -171,7 +190,6 @@ export const COUNTRY_ARCHIVES: Record<string, CountryArchive> = {
         "label": "Dibrarq"
       }
     ],
-    "records": [],
     "relatedCases": [
       "operacao-prato",
       "trindade",
@@ -234,7 +252,6 @@ export const COUNTRY_ARCHIVES: Record<string, CountryArchive> = {
         "label": "Library and Archives Canada"
       }
     ],
-    "records": [],
     "relatedCases": [
       "falcon-lake",
       "shag-harbour"
@@ -320,7 +337,6 @@ export const COUNTRY_ARCHIVES: Record<string, CountryArchive> = {
         "label": "Ley nº 20.285"
       }
     ],
-    "records": [],
     "relatedCases": [
       "el-bosque"
     ]
@@ -397,488 +413,6 @@ export const COUNTRY_ARCHIVES: Record<string, CountryArchive> = {
         "label": "public database"
       }
     ],
-    "records": [
-      {
-        "title": "GEIPAN — FAQ (English)",
-        "desc": "Official press FAQ — history, methodology, classification scheme.",
-        "date": "2021",
-        "agency": "GEIPAN / CNES",
-        "href": "https://release.realufo.org/geipan/pdfs/GEIPAN-FAQ-English.pdf",
-        "source": "https://www.cnes-geipan.fr/sites/default/files/2021-08/FAQ%20-%20Press%20-%20English.pdf"
-      },
-      {
-        "title": "GEIPAN — FAQ (Français)",
-        "desc": "Dossier de presse officiel — historique, méthodologie, classification PAN A/B/C/D.",
-        "date": "2021",
-        "agency": "GEIPAN / CNES",
-        "href": "https://release.realufo.org/geipan/pdfs/GEIPAN-FAQ-Francais.pdf",
-        "source": "https://www.cnes-geipan.fr/sites/default/files/2021-08/FAQ%20-%20Dossier%20presse.pdf"
-      },
-      {
-        "title": "GEIPAN — Mission, History, Methodology (English)",
-        "desc": "Mission, 1977-present history, scientific methodology, PAN A/B/C/D taxonomy.",
-        "date": "2021",
-        "agency": "GEIPAN / CNES",
-        "href": "https://release.realufo.org/geipan/pdfs/GEIPAN-Mission-Method-English.pdf",
-        "source": "https://www.cnes-geipan.fr/sites/default/files/2021-08/GEIPAN-informationenglish.pdf"
-      },
-      {
-        "title": "GEIPAN — Mission, Historique, Méthodologie (Français)",
-        "desc": "Document officiel — mission, historique, méthodologie, classification PAN A/B/C/D.",
-        "date": "2021",
-        "agency": "GEIPAN / CNES",
-        "href": "https://release.realufo.org/geipan/pdfs/GEIPAN-Mission-Methode-Francais.pdf",
-        "source": "https://www.cnes-geipan.fr/sites/default/files/2021-08/GEIPAN-informations.pdf"
-      },
-      {
-        "title": "Saint-Germain-en-Laye (78) — 30 May 2020",
-        "desc": "Witness video of an unidentified luminous object.",
-        "date": "30 May 2020",
-        "agency": "GEIPAN",
-        "href": "https://release.realufo.org/geipan/videos/Saint-Germain-en-Laye-2020-05-30.mp4",
-        "source": "https://www.cnes-geipan.fr/fr/recherche/cas"
-      },
-      {
-        "title": "Lyon (69) — 19 December 2019",
-        "desc": "Witness video of an unidentified phenomenon.",
-        "date": "19 Dec 2019",
-        "agency": "GEIPAN",
-        "href": "https://release.realufo.org/geipan/videos/Lyon-2019-12-19.mp4",
-        "source": "https://www.cnes-geipan.fr/fr/recherche/cas"
-      },
-      {
-        "title": "Cases by Phenomenon Type (2024)",
-        "desc": "GEIPAN's 2024 breakdown of identified phenomena.",
-        "date": "2024",
-        "agency": "GEIPAN",
-        "href": "https://release.realufo.org/geipan/assets/images/GEIPAN-Cases-By-Phenomenon-2024.png",
-        "source": "https://www.cnes-geipan.fr/fr/stats"
-      },
-      {
-        "title": "IPACO® team (2025)",
-        "desc": "GEIPAN's IPACO® image/video authentication software team.",
-        "date": "2025",
-        "agency": "GEIPAN / CNES",
-        "href": "https://release.realufo.org/geipan/assets/images/IPACO-team-2025.jpg",
-        "source": "https://www.cnes-geipan.fr/"
-      },
-      {
-        "title": "Starlink satellite flare note",
-        "desc": "GEIPAN's 2024 information note on Starlink-related misidentifications.",
-        "date": "2024",
-        "agency": "GEIPAN",
-        "href": "https://release.realufo.org/geipan/assets/images/Starlink-flare-note-2024.jpg",
-        "source": "https://www.cnes-geipan.fr/"
-      },
-      {
-        "title": "link",
-        "desc": "",
-        "date": "",
-        "agency": "GEIPAN",
-        "href": "https://www.cnes-geipan.fr/fr/cas/2026-01-51731?page=%2C0",
-        "source": "https://www.cnes-geipan.fr/fr/cas/2026-01-51731?page=%2C0"
-      },
-      {
-        "title": "link",
-        "desc": "",
-        "date": "",
-        "agency": "GEIPAN",
-        "href": "https://www.cnes-geipan.fr/fr/cas/2026-01-51730?page=%2C0",
-        "source": "https://www.cnes-geipan.fr/fr/cas/2026-01-51730?page=%2C0"
-      },
-      {
-        "title": "link",
-        "desc": "",
-        "date": "",
-        "agency": "GEIPAN",
-        "href": "https://www.cnes-geipan.fr/fr/cas/2026-01-51724?page=%2C0",
-        "source": "https://www.cnes-geipan.fr/fr/cas/2026-01-51724?page=%2C0"
-      },
-      {
-        "title": "link",
-        "desc": "",
-        "date": "",
-        "agency": "GEIPAN",
-        "href": "https://www.cnes-geipan.fr/fr/cas/2025-12-51729?field_date_value=2021-06-26&amp;field_is_new_value=1&amp;order=field_date_d_observation_textuel&amp;page=8&amp;sort=desc",
-        "source": "https://www.cnes-geipan.fr/fr/cas/2025-12-51729?field_date_value=2021-06-26&amp;field_is_new_value=1&amp;order=field_date_d_observation_textuel&amp;page=8&amp;sort=desc"
-      },
-      {
-        "title": "link",
-        "desc": "",
-        "date": "",
-        "agency": "GEIPAN",
-        "href": "https://www.cnes-geipan.fr/fr/cas/2025-11-51716?page=%2C0",
-        "source": "https://www.cnes-geipan.fr/fr/cas/2025-11-51716?page=%2C0"
-      },
-      {
-        "title": "link",
-        "desc": "",
-        "date": "",
-        "agency": "GEIPAN",
-        "href": "https://www.cnes-geipan.fr/fr/cas/2025-12-51727?page=%2C0",
-        "source": "https://www.cnes-geipan.fr/fr/cas/2025-12-51727?page=%2C0"
-      },
-      {
-        "title": "link",
-        "desc": "",
-        "date": "",
-        "agency": "GEIPAN",
-        "href": "https://www.cnes-geipan.fr/fr/cas/2025-11-51711?page=%2C1",
-        "source": "https://www.cnes-geipan.fr/fr/cas/2025-11-51711?page=%2C1"
-      },
-      {
-        "title": "link",
-        "desc": "",
-        "date": "",
-        "agency": "GEIPAN",
-        "href": "https://www.cnes-geipan.fr/fr/cas/2025-11-51710?page=%2C1",
-        "source": "https://www.cnes-geipan.fr/fr/cas/2025-11-51710?page=%2C1"
-      },
-      {
-        "title": "link",
-        "desc": "",
-        "date": "",
-        "agency": "GEIPAN",
-        "href": "https://www.cnes-geipan.fr/fr/cas/2025-11-51709?customGetLattitude=41.2370859051563&amp;customGetLongitude=7.550679783806908&amp;customGetZoom=5&amp;field_agregation_index_value=&amp;field_classification_des_cas_target_id%5B13%5D=13&amp;field_date_d_observation_value%5Bmin%5D=&amp;field_date_d_observation_value%5Bmax%5D=&amp;field_date_value=&amp;field_departement_target_id=&amp;field_document_existe_ou_pas_value=All&amp;field_is_new_value=All&amp;field_is_revisited_value=All&amp;field_latitude_value%5Bmin%5D=31.765537409484374&amp;field_latitude_value%5Bmax%5D=50.708634400828224&amp;field_longitude_value%5Bmin%5D=-5.127542872443095&amp;field_longitude_value%5Bmax%5D=20.22890244005691&amp;field_phenomene_target_id=&amp;field_type_de_cas_target_id=All&amp;order=field_date&amp;page=29&amp;sort=desc",
-        "source": "https://www.cnes-geipan.fr/fr/cas/2025-11-51709?customGetLattitude=41.2370859051563&amp;customGetLongitude=7.550679783806908&amp;customGetZoom=5&amp;field_agregation_index_value=&amp;field_classification_des_cas_target_id%5B13%5D=13&amp;field_date_d_observation_value%5Bmin%5D=&amp;field_date_d_observation_value%5Bmax%5D=&amp;field_date_value=&amp;field_departement_target_id=&amp;field_document_existe_ou_pas_value=All&amp;field_is_new_value=All&amp;field_is_revisited_value=All&amp;field_latitude_value%5Bmin%5D=31.765537409484374&amp;field_latitude_value%5Bmax%5D=50.708634400828224&amp;field_longitude_value%5Bmin%5D=-5.127542872443095&amp;field_longitude_value%5Bmax%5D=20.22890244005691&amp;field_phenomene_target_id=&amp;field_type_de_cas_target_id=All&amp;order=field_date&amp;page=29&amp;sort=desc"
-      },
-      {
-        "title": "link",
-        "desc": "",
-        "date": "",
-        "agency": "GEIPAN",
-        "href": "https://www.cnes-geipan.fr/fr/cas/2025-11-51725?page=%2C1",
-        "source": "https://www.cnes-geipan.fr/fr/cas/2025-11-51725?page=%2C1"
-      },
-      {
-        "title": "link",
-        "desc": "",
-        "date": "",
-        "agency": "GEIPAN",
-        "href": "https://www.cnes-geipan.fr/fr/cas/2025-11-51712?page=%2C1",
-        "source": "https://www.cnes-geipan.fr/fr/cas/2025-11-51712?page=%2C1"
-      },
-      {
-        "title": "link",
-        "desc": "",
-        "date": "",
-        "agency": "GEIPAN",
-        "href": "https://www.cnes-geipan.fr/fr/cas/2025-10-51705?page=%2C1",
-        "source": "https://www.cnes-geipan.fr/fr/cas/2025-10-51705?page=%2C1"
-      },
-      {
-        "title": "link",
-        "desc": "",
-        "date": "",
-        "agency": "GEIPAN",
-        "href": "https://www.cnes-geipan.fr/fr/cas/2025-10-51703?page=%2C2",
-        "source": "https://www.cnes-geipan.fr/fr/cas/2025-10-51703?page=%2C2"
-      },
-      {
-        "title": "link",
-        "desc": "",
-        "date": "",
-        "agency": "GEIPAN",
-        "href": "https://www.cnes-geipan.fr/fr/cas/2025-10-51704?page=%2C2",
-        "source": "https://www.cnes-geipan.fr/fr/cas/2025-10-51704?page=%2C2"
-      },
-      {
-        "title": "link",
-        "desc": "",
-        "date": "",
-        "agency": "GEIPAN",
-        "href": "https://www.cnes-geipan.fr/fr/cas/2025-10-51708?page=%2C2",
-        "source": "https://www.cnes-geipan.fr/fr/cas/2025-10-51708?page=%2C2"
-      },
-      {
-        "title": "link",
-        "desc": "",
-        "date": "",
-        "agency": "GEIPAN",
-        "href": "https://www.cnes-geipan.fr/fr/cas/2025-10-51702?page=%2C2",
-        "source": "https://www.cnes-geipan.fr/fr/cas/2025-10-51702?page=%2C2"
-      },
-      {
-        "title": "link",
-        "desc": "",
-        "date": "",
-        "agency": "GEIPAN",
-        "href": "https://www.cnes-geipan.fr/fr/cas/2025-10-51701?page=%2C2",
-        "source": "https://www.cnes-geipan.fr/fr/cas/2025-10-51701?page=%2C2"
-      },
-      {
-        "title": "link",
-        "desc": "",
-        "date": "",
-        "agency": "GEIPAN",
-        "href": "https://www.cnes-geipan.fr/fr/cas/2025-09-51692?page=%2C2",
-        "source": "https://www.cnes-geipan.fr/fr/cas/2025-09-51692?page=%2C2"
-      },
-      {
-        "title": "link",
-        "desc": "",
-        "date": "",
-        "agency": "GEIPAN",
-        "href": "https://www.cnes-geipan.fr/fr/cas/2025-09-51697?page=%2C3",
-        "source": "https://www.cnes-geipan.fr/fr/cas/2025-09-51697?page=%2C3"
-      },
-      {
-        "title": "link",
-        "desc": "",
-        "date": "",
-        "agency": "GEIPAN",
-        "href": "https://www.cnes-geipan.fr/fr/cas/2025-09-51688?page=%2C3",
-        "source": "https://www.cnes-geipan.fr/fr/cas/2025-09-51688?page=%2C3"
-      },
-      {
-        "title": "link",
-        "desc": "",
-        "date": "",
-        "agency": "GEIPAN",
-        "href": "https://www.cnes-geipan.fr/fr/cas/2025-09-51689?customGetLattitude=41.2370859051563&amp;customGetLongitude=7.550679783806908&amp;customGetZoom=5&amp;field_agregation_index_value=&amp;field_classification_des_cas_target_id%5B13%5D=13&amp;field_date_d_observation_value%5Bmin%5D=&amp;field_date_d_observation_value%5Bmax%5D=&amp;field_date_value=&amp;field_departement_target_id=&amp;field_document_existe_ou_pas_value=All&amp;field_is_new_value=All&amp;field_is_revisited_value=All&amp;field_latitude_value%5Bmin%5D=31.765537409484374&amp;field_latitude_value%5Bmax%5D=50.708634400828224&amp;field_longitude_value%5Bmin%5D=-5.127542872443095&amp;field_longitude_value%5Bmax%5D=20.22890244005691&amp;field_phenomene_target_id=&amp;field_type_de_cas_target_id=All&amp;order=field_date&amp;page=29&amp;sort=desc",
-        "source": "https://www.cnes-geipan.fr/fr/cas/2025-09-51689?customGetLattitude=41.2370859051563&amp;customGetLongitude=7.550679783806908&amp;customGetZoom=5&amp;field_agregation_index_value=&amp;field_classification_des_cas_target_id%5B13%5D=13&amp;field_date_d_observation_value%5Bmin%5D=&amp;field_date_d_observation_value%5Bmax%5D=&amp;field_date_value=&amp;field_departement_target_id=&amp;field_document_existe_ou_pas_value=All&amp;field_is_new_value=All&amp;field_is_revisited_value=All&amp;field_latitude_value%5Bmin%5D=31.765537409484374&amp;field_latitude_value%5Bmax%5D=50.708634400828224&amp;field_longitude_value%5Bmin%5D=-5.127542872443095&amp;field_longitude_value%5Bmax%5D=20.22890244005691&amp;field_phenomene_target_id=&amp;field_type_de_cas_target_id=All&amp;order=field_date&amp;page=29&amp;sort=desc"
-      },
-      {
-        "title": "link",
-        "desc": "",
-        "date": "",
-        "agency": "GEIPAN",
-        "href": "https://www.cnes-geipan.fr/fr/cas/2025-09-51707?page=%2C3",
-        "source": "https://www.cnes-geipan.fr/fr/cas/2025-09-51707?page=%2C3"
-      },
-      {
-        "title": "link",
-        "desc": "",
-        "date": "",
-        "agency": "GEIPAN",
-        "href": "https://www.cnes-geipan.fr/fr/cas/2025-09-51693?page=%2C3",
-        "source": "https://www.cnes-geipan.fr/fr/cas/2025-09-51693?page=%2C3"
-      },
-      {
-        "title": "link",
-        "desc": "",
-        "date": "",
-        "agency": "GEIPAN",
-        "href": "https://www.cnes-geipan.fr/fr/cas/2025-09-51676?page=%2C3",
-        "source": "https://www.cnes-geipan.fr/fr/cas/2025-09-51676?page=%2C3"
-      },
-      {
-        "title": "link",
-        "desc": "",
-        "date": "",
-        "agency": "GEIPAN",
-        "href": "https://www.cnes-geipan.fr/fr/cas/2025-09-51684?page=%2C4",
-        "source": "https://www.cnes-geipan.fr/fr/cas/2025-09-51684?page=%2C4"
-      },
-      {
-        "title": "link",
-        "desc": "",
-        "date": "",
-        "agency": "GEIPAN",
-        "href": "https://www.cnes-geipan.fr/fr/cas/2025-09-51674?field_agregation_index_value=&amp;field_date_d_observation_value%5Bmax%5D=&amp;field_date_d_observation_value%5Bmin%5D=&amp;field_date_value=2021-06-26&amp;field_departement_target_id=&amp;field_document_existe_ou_pas_value=All&amp;field_is_new_value=1&amp;field_is_revisited_value=All&amp;field_latitude_value%5Bmax%5D=&amp;field_latitude_value%5Bmin%5D=&amp;field_longitude_value%5Bmax%5D=&amp;field_longitude_value%5Bmin%5D=&amp;field_phenomene_target_id=&amp;field_type_de_cas_target_id=All&amp;order=field_date_d_observation&amp;page=%2C4&amp;sort=asc",
-        "source": "https://www.cnes-geipan.fr/fr/cas/2025-09-51674?field_agregation_index_value=&amp;field_date_d_observation_value%5Bmax%5D=&amp;field_date_d_observation_value%5Bmin%5D=&amp;field_date_value=2021-06-26&amp;field_departement_target_id=&amp;field_document_existe_ou_pas_value=All&amp;field_is_new_value=1&amp;field_is_revisited_value=All&amp;field_latitude_value%5Bmax%5D=&amp;field_latitude_value%5Bmin%5D=&amp;field_longitude_value%5Bmax%5D=&amp;field_longitude_value%5Bmin%5D=&amp;field_phenomene_target_id=&amp;field_type_de_cas_target_id=All&amp;order=field_date_d_observation&amp;page=%2C4&amp;sort=asc"
-      },
-      {
-        "title": "link",
-        "desc": "",
-        "date": "",
-        "agency": "GEIPAN",
-        "href": "https://www.cnes-geipan.fr/fr/cas/2025-09-51681?field_agregation_index_value=&amp;field_classification_des_cas_target_id%5B0%5D=12&amp;field_date_d_observation_value%5Bmin%5D=&amp;field_date_d_observation_value%5Bmax%5D=&amp;field_date_value=&amp;field_departement_target_id=&amp;field_document_existe_ou_pas_value=All&amp;field_is_new_value=All&amp;field_is_revisited_value=All&amp;field_latitude_value%5Bmin%5D=&amp;field_latitude_value%5Bmax%5D=&amp;field_longitude_value%5Bmin%5D=&amp;field_longitude_value%5Bmax%5D=&amp;field_phenomene_target_id=&amp;field_type_de_cas_target_id=All&amp;order=field_date_d_observation&amp;page=6&amp;sort=desc",
-        "source": "https://www.cnes-geipan.fr/fr/cas/2025-09-51681?field_agregation_index_value=&amp;field_classification_des_cas_target_id%5B0%5D=12&amp;field_date_d_observation_value%5Bmin%5D=&amp;field_date_d_observation_value%5Bmax%5D=&amp;field_date_value=&amp;field_departement_target_id=&amp;field_document_existe_ou_pas_value=All&amp;field_is_new_value=All&amp;field_is_revisited_value=All&amp;field_latitude_value%5Bmin%5D=&amp;field_latitude_value%5Bmax%5D=&amp;field_longitude_value%5Bmin%5D=&amp;field_longitude_value%5Bmax%5D=&amp;field_phenomene_target_id=&amp;field_type_de_cas_target_id=All&amp;order=field_date_d_observation&amp;page=6&amp;sort=desc"
-      },
-      {
-        "title": "link",
-        "desc": "",
-        "date": "",
-        "agency": "GEIPAN",
-        "href": "https://www.cnes-geipan.fr/fr/cas/2025-08-51686?field_agregation_index_value=&amp;field_classification_des_cas_target_id%5B0%5D=12&amp;field_date_d_observation_value%5Bmin%5D=&amp;field_date_d_observation_value%5Bmax%5D=&amp;field_date_value=&amp;field_departement_target_id=&amp;field_document_existe_ou_pas_value=All&amp;field_is_new_value=All&amp;field_is_revisited_value=All&amp;field_latitude_value%5Bmin%5D=&amp;field_latitude_value%5Bmax%5D=&amp;field_longitude_value%5Bmin%5D=&amp;field_longitude_value%5Bmax%5D=&amp;field_phenomene_target_id=&amp;field_type_de_cas_target_id=All&amp;order=field_date_d_observation&amp;page=6&amp;sort=desc",
-        "source": "https://www.cnes-geipan.fr/fr/cas/2025-08-51686?field_agregation_index_value=&amp;field_classification_des_cas_target_id%5B0%5D=12&amp;field_date_d_observation_value%5Bmin%5D=&amp;field_date_d_observation_value%5Bmax%5D=&amp;field_date_value=&amp;field_departement_target_id=&amp;field_document_existe_ou_pas_value=All&amp;field_is_new_value=All&amp;field_is_revisited_value=All&amp;field_latitude_value%5Bmin%5D=&amp;field_latitude_value%5Bmax%5D=&amp;field_longitude_value%5Bmin%5D=&amp;field_longitude_value%5Bmax%5D=&amp;field_phenomene_target_id=&amp;field_type_de_cas_target_id=All&amp;order=field_date_d_observation&amp;page=6&amp;sort=desc"
-      },
-      {
-        "title": "link",
-        "desc": "",
-        "date": "",
-        "agency": "GEIPAN",
-        "href": "https://www.cnes-geipan.fr/fr/cas/2025-08-51713?page=%2C4",
-        "source": "https://www.cnes-geipan.fr/fr/cas/2025-08-51713?page=%2C4"
-      },
-      {
-        "title": "link",
-        "desc": "",
-        "date": "",
-        "agency": "GEIPAN",
-        "href": "https://www.cnes-geipan.fr/fr/cas/2025-08-51687?field_agregation_index_value=&amp;field_classification_des_cas_target_id%5B0%5D=12&amp;field_date_d_observation_value%5Bmin%5D=&amp;field_date_d_observation_value%5Bmax%5D=&amp;field_date_value=&amp;field_departement_target_id=&amp;field_document_existe_ou_pas_value=All&amp;field_is_new_value=All&amp;field_is_revisited_value=All&amp;field_latitude_value%5Bmin%5D=&amp;field_latitude_value%5Bmax%5D=&amp;field_longitude_value%5Bmin%5D=&amp;field_longitude_value%5Bmax%5D=&amp;field_phenomene_target_id=&amp;field_type_de_cas_target_id=All&amp;order=field_date_d_observation&amp;page=6&amp;sort=desc",
-        "source": "https://www.cnes-geipan.fr/fr/cas/2025-08-51687?field_agregation_index_value=&amp;field_classification_des_cas_target_id%5B0%5D=12&amp;field_date_d_observation_value%5Bmin%5D=&amp;field_date_d_observation_value%5Bmax%5D=&amp;field_date_value=&amp;field_departement_target_id=&amp;field_document_existe_ou_pas_value=All&amp;field_is_new_value=All&amp;field_is_revisited_value=All&amp;field_latitude_value%5Bmin%5D=&amp;field_latitude_value%5Bmax%5D=&amp;field_longitude_value%5Bmin%5D=&amp;field_longitude_value%5Bmax%5D=&amp;field_phenomene_target_id=&amp;field_type_de_cas_target_id=All&amp;order=field_date_d_observation&amp;page=6&amp;sort=desc"
-      },
-      {
-        "title": "link",
-        "desc": "",
-        "date": "",
-        "agency": "GEIPAN",
-        "href": "https://www.cnes-geipan.fr/fr/cas/2025-08-51670?page=%2C5",
-        "source": "https://www.cnes-geipan.fr/fr/cas/2025-08-51670?page=%2C5"
-      },
-      {
-        "title": "link",
-        "desc": "",
-        "date": "",
-        "agency": "GEIPAN",
-        "href": "https://www.cnes-geipan.fr/fr/cas/2025-08-51671?field_agregation_index_value=orange&amp;field_date_d_observation_value%5Bmin%5D=&amp;field_date_d_observation_value%5Bmax%5D=&amp;field_date_value=&amp;field_departement_target_id=&amp;field_document_existe_ou_pas_value=All&amp;field_is_new_value=All&amp;field_is_revisited_value=All&amp;field_latitude_value%5Bmin%5D=&amp;field_latitude_value%5Bmax%5D=&amp;field_longitude_value%5Bmin%5D=&amp;field_longitude_value%5Bmax%5D=&amp;field_phenomene_target_id=&amp;field_type_de_cas_target_id=All&amp;order=title&amp;page=16&amp;sort=asc",
-        "source": "https://www.cnes-geipan.fr/fr/cas/2025-08-51671?field_agregation_index_value=orange&amp;field_date_d_observation_value%5Bmin%5D=&amp;field_date_d_observation_value%5Bmax%5D=&amp;field_date_value=&amp;field_departement_target_id=&amp;field_document_existe_ou_pas_value=All&amp;field_is_new_value=All&amp;field_is_revisited_value=All&amp;field_latitude_value%5Bmin%5D=&amp;field_latitude_value%5Bmax%5D=&amp;field_longitude_value%5Bmin%5D=&amp;field_longitude_value%5Bmax%5D=&amp;field_phenomene_target_id=&amp;field_type_de_cas_target_id=All&amp;order=title&amp;page=16&amp;sort=asc"
-      },
-      {
-        "title": "link",
-        "desc": "",
-        "date": "",
-        "agency": "GEIPAN",
-        "href": "https://www.cnes-geipan.fr/fr/cas/2025-07-51669?page=%2C5",
-        "source": "https://www.cnes-geipan.fr/fr/cas/2025-07-51669?page=%2C5"
-      },
-      {
-        "title": "link",
-        "desc": "",
-        "date": "",
-        "agency": "GEIPAN",
-        "href": "https://www.cnes-geipan.fr/fr/cas/2025-07-51680?page=%2C5",
-        "source": "https://www.cnes-geipan.fr/fr/cas/2025-07-51680?page=%2C5"
-      },
-      {
-        "title": "link",
-        "desc": "",
-        "date": "",
-        "agency": "GEIPAN",
-        "href": "https://www.cnes-geipan.fr/fr/cas/2025-07-51666?page=%2C5",
-        "source": "https://www.cnes-geipan.fr/fr/cas/2025-07-51666?page=%2C5"
-      },
-      {
-        "title": "link",
-        "desc": "",
-        "date": "",
-        "agency": "GEIPAN",
-        "href": "https://www.cnes-geipan.fr/fr/cas/2025-06-51662?page=%2C5",
-        "source": "https://www.cnes-geipan.fr/fr/cas/2025-06-51662?page=%2C5"
-      },
-      {
-        "title": "link",
-        "desc": "",
-        "date": "",
-        "agency": "GEIPAN",
-        "href": "https://www.cnes-geipan.fr/fr/cas/2025-06-51675?page=%2C6",
-        "source": "https://www.cnes-geipan.fr/fr/cas/2025-06-51675?page=%2C6"
-      },
-      {
-        "title": "link",
-        "desc": "",
-        "date": "",
-        "agency": "GEIPAN",
-        "href": "https://www.cnes-geipan.fr/fr/cas/2025-05-51653?page=%2C6",
-        "source": "https://www.cnes-geipan.fr/fr/cas/2025-05-51653?page=%2C6"
-      },
-      {
-        "title": "link",
-        "desc": "",
-        "date": "",
-        "agency": "GEIPAN",
-        "href": "https://www.cnes-geipan.fr/fr/cas/2025-05-51647?page=%2C6",
-        "source": "https://www.cnes-geipan.fr/fr/cas/2025-05-51647?page=%2C6"
-      },
-      {
-        "title": "link",
-        "desc": "",
-        "date": "",
-        "agency": "GEIPAN",
-        "href": "https://www.cnes-geipan.fr/fr/cas/2025-05-51649?page=%2C6",
-        "source": "https://www.cnes-geipan.fr/fr/cas/2025-05-51649?page=%2C6"
-      },
-      {
-        "title": "link",
-        "desc": "",
-        "date": "",
-        "agency": "GEIPAN",
-        "href": "https://www.cnes-geipan.fr/fr/cas/2025-05-51660?field_agregation_index_value=orange&amp;field_date_d_observation_value%5Bmin%5D=&amp;field_date_d_observation_value%5Bmax%5D=&amp;field_date_value=&amp;field_departement_target_id=&amp;field_document_existe_ou_pas_value=All&amp;field_is_new_value=All&amp;field_is_revisited_value=All&amp;field_latitude_value%5Bmin%5D=&amp;field_latitude_value%5Bmax%5D=&amp;field_longitude_value%5Bmin%5D=&amp;field_longitude_value%5Bmax%5D=&amp;field_phenomene_target_id=&amp;field_type_de_cas_target_id=All&amp;order=title&amp;page=16&amp;sort=asc",
-        "source": "https://www.cnes-geipan.fr/fr/cas/2025-05-51660?field_agregation_index_value=orange&amp;field_date_d_observation_value%5Bmin%5D=&amp;field_date_d_observation_value%5Bmax%5D=&amp;field_date_value=&amp;field_departement_target_id=&amp;field_document_existe_ou_pas_value=All&amp;field_is_new_value=All&amp;field_is_revisited_value=All&amp;field_latitude_value%5Bmin%5D=&amp;field_latitude_value%5Bmax%5D=&amp;field_longitude_value%5Bmin%5D=&amp;field_longitude_value%5Bmax%5D=&amp;field_phenomene_target_id=&amp;field_type_de_cas_target_id=All&amp;order=title&amp;page=16&amp;sort=asc"
-      },
-      {
-        "title": "link",
-        "desc": "",
-        "date": "",
-        "agency": "GEIPAN",
-        "href": "https://www.cnes-geipan.fr/fr/cas/2025-05-51648?page=%2C6",
-        "source": "https://www.cnes-geipan.fr/fr/cas/2025-05-51648?page=%2C6"
-      },
-      {
-        "title": "link",
-        "desc": "",
-        "date": "",
-        "agency": "GEIPAN",
-        "href": "https://www.cnes-geipan.fr/fr/cas/2025-04-51639?page=%2C7",
-        "source": "https://www.cnes-geipan.fr/fr/cas/2025-04-51639?page=%2C7"
-      },
-      {
-        "title": "link",
-        "desc": "",
-        "date": "",
-        "agency": "GEIPAN",
-        "href": "https://www.cnes-geipan.fr/fr/cas/2025-04-51643?page=%2C7",
-        "source": "https://www.cnes-geipan.fr/fr/cas/2025-04-51643?page=%2C7"
-      },
-      {
-        "title": "link",
-        "desc": "",
-        "date": "",
-        "agency": "GEIPAN",
-        "href": "https://www.cnes-geipan.fr/fr/cas/2025-04-51635?page=%2C7",
-        "source": "https://www.cnes-geipan.fr/fr/cas/2025-04-51635?page=%2C7"
-      },
-      {
-        "title": "link",
-        "desc": "",
-        "date": "",
-        "agency": "GEIPAN",
-        "href": "https://www.cnes-geipan.fr/fr/cas/2025-04-51638?customGetLattitude=41.2370859051563&amp;customGetLongitude=7.550679783806908&amp;customGetZoom=5&amp;field_agregation_index_value=&amp;field_classification_des_cas_target_id%5B13%5D=13&amp;field_date_d_observation_value%5Bmin%5D=&amp;field_date_d_observation_value%5Bmax%5D=&amp;field_date_value=&amp;field_departement_target_id=&amp;field_document_existe_ou_pas_value=All&amp;field_is_new_value=All&amp;field_is_revisited_value=All&amp;field_latitude_value%5Bmin%5D=31.765537409484374&amp;field_latitude_value%5Bmax%5D=50.708634400828224&amp;field_longitude_value%5Bmin%5D=-5.127542872443095&amp;field_longitude_value%5Bmax%5D=20.22890244005691&amp;field_phenomene_target_id=&amp;field_type_de_cas_target_id=All&amp;order=field_date&amp;page=29&amp;sort=desc",
-        "source": "https://www.cnes-geipan.fr/fr/cas/2025-04-51638?customGetLattitude=41.2370859051563&amp;customGetLongitude=7.550679783806908&amp;customGetZoom=5&amp;field_agregation_index_value=&amp;field_classification_des_cas_target_id%5B13%5D=13&amp;field_date_d_observation_value%5Bmin%5D=&amp;field_date_d_observation_value%5Bmax%5D=&amp;field_date_value=&amp;field_departement_target_id=&amp;field_document_existe_ou_pas_value=All&amp;field_is_new_value=All&amp;field_is_revisited_value=All&amp;field_latitude_value%5Bmin%5D=31.765537409484374&amp;field_latitude_value%5Bmax%5D=50.708634400828224&amp;field_longitude_value%5Bmin%5D=-5.127542872443095&amp;field_longitude_value%5Bmax%5D=20.22890244005691&amp;field_phenomene_target_id=&amp;field_type_de_cas_target_id=All&amp;order=field_date&amp;page=29&amp;sort=desc"
-      },
-      {
-        "title": "link",
-        "desc": "",
-        "date": "",
-        "agency": "GEIPAN",
-        "href": "https://www.cnes-geipan.fr/fr/cas/2025-03-51637?page=%2C7",
-        "source": "https://www.cnes-geipan.fr/fr/cas/2025-03-51637?page=%2C7"
-      },
-      {
-        "title": "link",
-        "desc": "",
-        "date": "",
-        "agency": "GEIPAN",
-        "href": "https://www.cnes-geipan.fr/fr/cas/2025-03-51657?page=%2C7",
-        "source": "https://www.cnes-geipan.fr/fr/cas/2025-03-51657?page=%2C7"
-      },
-      {
-        "title": "link",
-        "desc": "",
-        "date": "",
-        "agency": "GEIPAN",
-        "href": "https://www.cnes-geipan.fr/fr/cas/2025-03-51629?page=%2C8",
-        "source": "https://www.cnes-geipan.fr/fr/cas/2025-03-51629?page=%2C8"
-      },
-      {
-        "title": "link",
-        "desc": "",
-        "date": "",
-        "agency": "GEIPAN",
-        "href": "https://www.cnes-geipan.fr/fr/cas/2025-03-51630?page=%2C8",
-        "source": "https://www.cnes-geipan.fr/fr/cas/2025-03-51630?page=%2C8"
-      },
-      {
-        "title": "link",
-        "desc": "",
-        "date": "",
-        "agency": "GEIPAN",
-        "href": "https://www.cnes-geipan.fr/fr/cas/2025-03-51627?page=%2C8",
-        "source": "https://www.cnes-geipan.fr/fr/cas/2025-03-51627?page=%2C8"
-      }
-    ],
     "relatedCases": [
       "trans-en-provence",
       "valensole"
@@ -944,7 +478,6 @@ export const COUNTRY_ARCHIVES: Record<string, CountryArchive> = {
         "label": "www.aeronautica.difesa.it"
       }
     ],
-    "records": [],
     "relatedCases": []
   },
   "peru": {
@@ -1011,7 +544,6 @@ export const COUNTRY_ARCHIVES: Record<string, CountryArchive> = {
         "label": "fap.mil.pe"
       }
     ],
-    "records": [],
     "relatedCases": []
   },
   "spain": {
@@ -1074,7 +606,6 @@ export const COUNTRY_ARCHIVES: Record<string, CountryArchive> = {
         "label": "ejercitodelaire.defensa.gob.es"
       }
     ],
-    "records": [],
     "relatedCases": [
       "manises"
     ]
@@ -1163,7 +694,6 @@ export const COUNTRY_ARCHIVES: Record<string, CountryArchive> = {
         "label": "TNA UFO Reports"
       }
     ],
-    "records": [],
     "relatedCases": [
       "cosford",
       "rendlesham"
@@ -1215,48 +745,6 @@ export const COUNTRY_ARCHIVES: Record<string, CountryArchive> = {
       {
         "href": "https://www.nzdf.mil.nz/",
         "label": "www.nzdf.mil.nz"
-      }
-    ],
-    "records": [
-      {
-        "title": "NZDF — UAP/UFO/USO OIA response (2023-4763)",
-        "desc": "NZDF's response to a 2023 OIA request on contemporary UAP/UFO/USO reporting procedure. Confirms NZDF no longer maintains a UFO file but redirects to Civil Aviation Authority.",
-        "date": "Jul 2023",
-        "agency": "NZDF",
-        "href": "https://assets.realufo.org/pdfs/nz/OIA-2023-4763_UAP-UFO-USO.pdf",
-        "source": "https://www.nzdf.mil.nz/assets/Uploads/DocumentLibrary/OIA-2023-4763_UAP-UFO-USO.pdf"
-      },
-      {
-        "title": "NZDF — UFO/UAP reporting OIA response (2024-5199)",
-        "desc": "More recent OIA response on NZDF's UFO/UAP reporting practices — clarifies the post-2010 division of responsibility between NZDF and the Civil Aviation Authority.",
-        "date": "2024",
-        "agency": "NZDF",
-        "href": "https://assets.realufo.org/pdfs/nz/OIA-2024-5199-UFO-and-UAP-Reporting.pdf",
-        "source": "https://www.nzdf.mil.nz/assets/Uploads/DocumentLibrary/OIA-2024-5199-UFO-and-UAP-Reporting.pdf"
-      },
-      {
-        "title": "National Library of NZ — UFO files record",
-        "desc": "National Library catalog entry for the NZDF UFO file collection — the public-access master record.",
-        "date": "",
-        "agency": "National Library of NZ",
-        "href": "https://natlib.govt.nz/records/22979464",
-        "source": "https://natlib.govt.nz/records/22979464"
-      },
-      {
-        "title": "AIR 1080/6/897 — Kaikoura 1978 file (PDF)",
-        "desc": "The complete RNZAF file on the 1978 Kaikoura sightings — the most famous unexplained case in NZ aviation history.",
-        "date": "1978-1981",
-        "agency": "RNZAF",
-        "href": "https://github.com/hectorchanht/war-gov-ufo-release/releases/download/pdfs-v1/AIR-1080-6-897-Volume-1-1978-1981.pdf",
-        "source": "https://www.sunrisepage.com/ufo/files/government/NewZealand/AIR-1080-6-897-Volume-1-1978-1981.pdf"
-      },
-      {
-        "title": "Archives New Zealand — homepage",
-        "desc": "Search the full Archway catalog at Archives NZ for AIR 39, AIR 1080, ABFK and related series.",
-        "date": "",
-        "agency": "Archives NZ",
-        "href": "https://www.archives.govt.nz/",
-        "source": "https://www.archives.govt.nz/"
       }
     ],
     "relatedCases": [
@@ -1311,32 +799,6 @@ export const COUNTRY_ARCHIVES: Record<string, CountryArchive> = {
         "label": "www.fau.mil.uy"
       }
     ],
-    "records": [
-      {
-        "title": "Fuerza Aérea Uruguaya — homepage",
-        "desc": "FAU's institutional site. CRIDOVNI announcements appear here as press releases rather than on a dedicated portal.",
-        "date": "",
-        "agency": "FAU",
-        "href": "https://www.fau.mil.uy/",
-        "source": "https://www.fau.mil.uy/"
-      },
-      {
-        "title": "Ministerio de Defensa Nacional — Uruguay",
-        "desc": "Parent ministry — Defence-policy publications and CRIDOVNI-related ministerial communiqués.",
-        "date": "",
-        "agency": "Ministerio de Defensa Nacional",
-        "href": "https://www.gub.uy/ministerio-defensa-nacional/",
-        "source": "https://www.gub.uy/ministerio-defensa-nacional/"
-      },
-      {
-        "title": "Archivo General de la Nación — Uruguay",
-        "desc": "Uruguay's national archive — long-term custodian of CRIDOVNI and FAU records once declassified.",
-        "date": "",
-        "agency": "AGN",
-        "href": "https://www.gub.uy/archivo-general-nacion/",
-        "source": "https://www.gub.uy/archivo-general-nacion/"
-      }
-    ],
     "relatedCases": []
   }
 };
@@ -1346,7 +808,46 @@ export const COUNTRY_SLUGS = Object.keys(COUNTRY_ARCHIVES);
 const esc = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-export function countryArchiveHtml(slug: string): string | null {
+// ISO timestamp/date → its calendar date; anything else passes through.
+const dayOf = (d: string) => (/^\d{4}-\d{2}-\d{2}/.test(d) ? d.slice(0, 10) : d);
+
+const truncate = (s: string, max = 280) => (s.length > max ? s.slice(0, max - 1).trimEnd() + "…" : s);
+
+// The self-updating catalog section. No live data (pre-migration, DB error,
+// sync not run yet) renders an honest pending line — never stale records.
+function liveSection(live?: CountryLive | null | "loading"): string[] {
+  if (live === "loading") {
+    // SPA only, while /api/country/:slug is in flight — reserves the
+    // section without claiming the sync is pending.
+    return ["<h2>Case records</h2>", "<p>Loading the merged catalog…</p>"];
+  }
+  if (!live || (live.count === 0 && live.records.length === 0)) {
+    return [
+      "<h2>Case records</h2>",
+      "<p>Catalog sync pending — the merged record catalog for this archive has not synced yet. The official source is linked below.</p>",
+    ];
+  }
+  const parts = [`<h2>${live.count.toLocaleString("en-US")} case records in the merged catalog</h2>`];
+  const checked = [
+    live.lastChecked ? `Source last checked ${dayOf(live.lastChecked)}` : "",
+    live.lastChanged ? `catalog last changed ${dayOf(live.lastChanged)}` : "",
+  ].filter(Boolean).join(" · ");
+  if (checked) parts.push(`<p>${esc(checked)}</p>`);
+  if (live.records.length) {
+    parts.push("<p>Latest records:</p><ul>");
+    for (const r of live.records) {
+      const meta = [r.date, r.classification, r.region, r.agency].filter(Boolean).join(" · ");
+      const title = r.href && /^https?:\/\//i.test(r.href) ? `<a href="${esc(r.href)}">${esc(r.title)}</a>` : esc(r.title);
+      const summary = r.summary ? `<br><span>${esc(truncate(r.summary))}</span>` : "";
+      parts.push(`<li>${title}${meta ? ` <span>— ${esc(meta)}</span>` : ""}${summary}</li>`);
+    }
+    parts.push("</ul>");
+  }
+  parts.push("<p>The full catalog lives at the official source — see Official sources below.</p>");
+  return parts;
+}
+
+export function countryArchiveHtml(slug: string, live?: CountryLive | null | "loading"): string | null {
   const c = COUNTRY_ARCHIVES[slug];
   if (!c) return null;
   const parts: string[] = [];
@@ -1356,15 +857,7 @@ export function countryArchiveHtml(slug: string): string | null {
     else if (p.tag === "li") parts.push(`<ul><li>${esc(p.text)}</li></ul>`);
     else parts.push(`<p>${esc(p.text)}</p>`);
   }
-  if (c.records.length) {
-    parts.push("<h2>Records in this archive</h2><ul>");
-    for (const r of c.records) {
-      const meta = [r.agency, r.date].filter(Boolean).join(" · ");
-      const title = r.href ? `<a href="${esc(r.href)}">${esc(r.title)}</a>` : esc(r.title);
-      parts.push(`<li>${title}${meta ? ` <span>— ${esc(meta)}</span>` : ""}${r.desc ? `<br><span>${esc(r.desc)}</span>` : ""}</li>`);
-    }
-    parts.push("</ul>");
-  }
+  parts.push(...liveSection(live));
   if (c.relatedCases.length) {
     parts.push("<h2>Case files</h2><ul>");
     for (const s of c.relatedCases) parts.push(`<li><a href="/case/${esc(s)}">${esc(s.replace(/-/g, " "))}</a></li>`);

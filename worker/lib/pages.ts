@@ -35,6 +35,7 @@ import { agencyList, longDate } from "./releases";
 import { TOPIC_RULES, firstSentence } from "./topics";
 import { CASE_STORY_TEXT } from "./caseStoryText";
 import { COUNTRY_ARCHIVES, countryArchiveHtml } from "./countryArchives";
+import { loadCountryLive } from "../routes/country";
 
 // One SPA route's pre-render: <head> meta (url is filled in by serveWithMeta)
 // and the HTML that goes inside #root. A loader returns null when the entity
@@ -886,11 +887,18 @@ const shortPage: Loader = async (env, g, url) => {
 
 // /archive/<country> — country archives migrated from the original static
 // edition in the 2026-12-16 phased 301-merge (lib/countryArchives.ts).
-const countryArchivePage: Loader = async (_env, g) => {
+// Editorial text is static; the record catalog self-updates from D1
+// (country_records/country_sources via routes/country.ts). A DB miss
+// renders the editorial page with an honest sync-pending line, uncached
+// (noStore) so the next crawl after migration/sync sees the catalog.
+const countryArchivePage: Loader = async (env, g) => {
   const c = COUNTRY_ARCHIVES[g.country];
-  const html = c && countryArchiveHtml(g.country);
-  if (!c || !html) return null;
+  if (!c) return null;
+  const live = await loadCountryLive(env, g.country);
+  const html = countryArchiveHtml(g.country, live);
+  if (!html) return null;
   return {
+    ...(live ? {} : { noStore: true }),
     meta: {
       title: `${c.title} — Country Archive`,
       description: c.description || `${c.title}: official UAP records, history and sources.`,
