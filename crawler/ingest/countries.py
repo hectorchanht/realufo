@@ -327,7 +327,11 @@ def load_catalog(path=CATALOG_PATH):
 def fetch_catalog(country, check_links=True, delay=1.0):
     """Seed records + official-link health check. Returns (records, errors).
     401/403/429 = bot wall (e.g. Dibrarq CAPTCHA), reported as blocked,
-    not dead — otherwise Brazil would fail every week forever."""
+    not dead — otherwise Brazil would fail every week forever. A timeout /
+    network error from the runner is likewise a warning, not proof of rot
+    (Dibrarq + LAC time out from GitHub runners while serving fine to
+    browsers, measured 2026-12-16 first live run); only a confirmed
+    HTTP >= 400 fails the run."""
     records = load_catalog().get(country, [])
     if not records:
         raise ValueError(f"no catalog seed records for {country}")
@@ -340,7 +344,8 @@ def fetch_catalog(country, check_links=True, delay=1.0):
             try:
                 status = http_status(url)
             except Exception as e:
-                errors.append(f"dead link {url} ({type(e).__name__}: {e})")
+                print(f"  [unreachable from runner, warning only] {url} "
+                      f"({type(e).__name__}: {e})")
             else:
                 if status in (401, 403, 429):
                     print(f"  [blocked HTTP {status}, bot wall?] {url}")
