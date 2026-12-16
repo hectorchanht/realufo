@@ -172,21 +172,32 @@ const RENAMED_PATH = /^\/(doc|shorts)\/([^/]+)(\/text)?$/;
 // The 49 Pentagon Papers volumes (not UFO files, scraped by mistake) were removed 2026-10-03.
 const PENTAGON_PAPERS = /^\/doc\/NARA-Pentagon-Papers-[^/]+(\/text)?$/;
 
-// nara-overview stays on release.realufo.org: it describes NARA UFO holdings this archive doesn't have.
-const MOVED_OVERVIEWS: Record<string, string> = { "aaro-overview": "aaro", "nasa-overview": "nasa" };
-// Legacy static pages with native equivalents (2026-10-07): bare path →
-// native target, query string preserved. /foia and /glossary are native
-// pages too (see pages.ts), not redirects.
+// Phased 301-merge (2026-12-16): all inflow grouped into realufo.org.
+// Country archives migrated to /archive/<country> (lib/countryArchives.ts);
+// release.realufo.org now 301s every page here and only keeps serving files.
+const COUNTRY_ARCHIVES = ["argentina", "brazil", "canada", "chile", "geipan", "italy", "peru", "spain", "uk", "nz", "uruguay"];
+const OVERVIEW_TARGETS: Record<string, string> = {
+  "aaro-overview": "/agency/aaro",
+  "nasa-overview": "/agency/nasa",
+  "nara-overview": "/agency/nara",
+  ...Object.fromEntries(COUNTRY_ARCHIVES.map((c) => [`${c}-overview`, `/archive/${c}`])),
+};
+// Legacy static pages with native equivalents: bare path → native target,
+// query string preserved. /foia and /glossary are native pages too
+// (see pages.ts), not redirects.
 const NATIVE_BARE: Record<string, string> = {
   aaro: "/agency/aaro",
   nasa: "/agency/nasa",
+  nara: "/agency/nara",
   stories: "/cases",
   search: "/archive",
   whatsnew: "/releases",
+  ...Object.fromEntries(COUNTRY_ARCHIVES.map((c) => [c, `/archive/${c}`])),
 };
-// What's left of the old static site: country archives and the NARA overview
-// have no native equivalent, so they stay on release.realufo.org.
-const LEGACY_PATH = /^\/(argentina|brazil|canada|chile|geipan|italy|nara|peru|spain|uk)(\/|$)/;
+const LEGACY_PATH = /^\/(argentina|brazil|canada|chile|geipan|italy|nara|peru|spain|uk|nz|uruguay)(\/|$)/;
+// Legacy file assets (PDFs/images) still live on the release host; only
+// pages moved. File URLs keep resolving there instead of landing on a page.
+const LEGACY_FILE = /\.(pdf|png|jpe?g|gif|svg|webp|json|xml|mp4|mp3)$/i;
 
 export default {
   async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
@@ -240,19 +251,17 @@ const isD1Overload = (e: unknown): boolean => {
 async function handleFetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(req.url);
     if (url.hostname.startsWith("www.")) return Response.redirect(`https://${url.hostname.slice(4)}${url.pathname}${url.search}`, 301);
-    // The old static site moved to release.realufo.org; its realufo.org URLs are
-    // still in search indexes. /map, /timeline, /about, /contact, /faq,
+    // The old static site's realufo.org URLs are still in search indexes;
+    // since the 2026-12-16 merge they all land on native pages (below). /map, /timeline, /about, /contact, /faq,
     // /glossary and /foia are native pages now (2026-10-07); bare /aaro, /nasa,
     // /stories, /search and /whatsnew fold into their native equivalents below.
     // Stories folded into case pages (spec 2026-10-03-realufo-case-stories-design):
     // straight to /case, no apex → subdomain → apex chain.
     const moved = /^\/stories\/([a-z0-9-]+)\/?$/.exec(url.pathname)?.[1];
     if (moved && Object.hasOwn(CASE_STORY_TEXT, moved)) return Response.redirect(`${url.origin}/case/${moved}`, 301);
-    // Overviews folded into agency hubs (spec 2026-10-03-realufo-case-stories-batch2-design).
-    if (moved && Object.hasOwn(MOVED_OVERVIEWS, moved)) return Response.redirect(`${url.origin}/agency/${MOVED_OVERVIEWS[moved]}`, 301);
+    // Overviews folded into agency hubs / country archives (2026-12-16 merge).
+    if (moved && Object.hasOwn(OVERVIEW_TARGETS, moved)) return Response.redirect(`${url.origin}${OVERVIEW_TARGETS[moved]}`, 301);
     // Bare legacy paths with native equivalents go native (query preserved).
-    // Deeper legacy subpages (e.g. /aaro/gimbal.html, /stories/<unknown>)
-    // stay on the original static archive — no link rot.
     const bare = /^\/([a-z]+)\/?$/.exec(url.pathname)?.[1];
     const nativeTarget = bare && NATIVE_BARE[bare];
     if (nativeTarget) return Response.redirect(`${url.origin}${nativeTarget}${url.search}`, 301);
@@ -264,16 +273,21 @@ async function handleFetch(req: Request, env: Env, ctx: ExecutionContext): Promi
     // the generic legacy redirect below can bounce them to the shell.
     if (/^\/uk\/rendlesham\.html$/i.test(url.pathname)) return Response.redirect(`${url.origin}/case/rendlesham`, 301);
     if (/^\/nara\/mantell\.html$/i.test(url.pathname)) return Response.redirect(`${url.origin}/case/mantell`, 301);
+    // Legacy file assets stay on the release host (pages moved, files didn't).
+    if ((LEGACY_PATH.test(url.pathname) || /^\/(aaro|nasa)\//.test(url.pathname)) && LEGACY_FILE.test(url.pathname)) {
+      return Response.redirect(`https://release.realufo.org${url.pathname}${url.search}`, 301);
+    }
     if (/^\/nara\//i.test(url.pathname)) return Response.redirect(`${url.origin}/agency/nara`, 301);
-    if (LEGACY_PATH.test(url.pathname) && /\.html$/i.test(url.pathname)) return Response.redirect(`${url.origin}/archive`, 301);
-    if (/^\/(aaro|nasa|stories)\//.test(url.pathname)) {
-      const p = url.pathname.endsWith("/") ? url.pathname : `${url.pathname}/`;
-      return Response.redirect(`https://release.realufo.org${p}${url.search}`, 301);
-    }
-    if (LEGACY_PATH.test(url.pathname)) {
-      const p = url.pathname.endsWith("/") ? url.pathname : `${url.pathname}/`;
-      return Response.redirect(`https://release.realufo.org${p}${url.search}`, 301);
-    }
+    // Deeper legacy subpages land on their native equivalent, never off-domain:
+    // known case .html → /case/<slug>, country subpages → /archive/<country>,
+    // aaro/nasa subpages → agency hub, unknown stories → /cases.
+    const legacyCase = /^\/(?:aaro|nasa|argentina|brazil|canada|chile|geipan|italy|peru|spain|uk|nz|uruguay)\/([a-z0-9-]+)\.html$/i.exec(url.pathname)?.[1]?.toLowerCase();
+    if (legacyCase && Object.hasOwn(CASE_STORY_TEXT, legacyCase)) return Response.redirect(`${url.origin}/case/${legacyCase}`, 301);
+    const legacyCountry = LEGACY_PATH.exec(url.pathname)?.[1];
+    if (legacyCountry) return Response.redirect(`${url.origin}/archive/${legacyCountry}`, 301);
+    if (/^\/aaro\//.test(url.pathname)) return Response.redirect(`${url.origin}/agency/aaro`, 301);
+    if (/^\/nasa\//.test(url.pathname)) return Response.redirect(`${url.origin}/agency/nasa`, 301);
+    if (/^\/stories\//.test(url.pathname)) return Response.redirect(`${url.origin}/cases`, 301);
     const renamed = url.pathname.match(RENAMED_PATH);
     const to = renamed && RENAMED[renamed[2]]; // keys are plain ASCII: no decode (a bad % would throw)
     if (to) return Response.redirect(`${url.origin}/${renamed[1]}/${encodeURIComponent(to)}${renamed[3] ?? ""}${url.search}`, 301);

@@ -34,6 +34,7 @@ export const routes: RouteObject[] = [
         children: [
           { path: "/", element: <Feed /> },
           { path: "/archive", lazy: screen(() => import("./screens/Archive")) },
+          { path: "/archive/:country", lazy: screen(() => import("./screens/CountryArchive")) },
           { path: "/ask", lazy: screen(() => import("./screens/Ask")) },
           { path: "/ask/:id", lazy: screen(() => import("./screens/AskShared")) },
           { path: "/doc/:id", element: <Doc /> },

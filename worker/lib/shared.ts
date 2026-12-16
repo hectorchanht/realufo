@@ -1,8 +1,8 @@
 // Small bits both the Worker's crawler HTML and the SPA render, kept in one place.
 
-// Each cold case has a long-form, sourced story on the static archive (all 12
-// checked live 2026-10-03; the case list is fixed).
-export const caseStoryUrl = (slug: string) => `https://release.realufo.org/stories/${encodeURIComponent(slug)}/`;
+// Case stories live on the case page itself since the 2026-12-16 merge
+// (release.realufo.org/stories/<slug>/ 301s to /case/<slug>).
+export const caseStoryUrl = (slug: string) => `/case/${encodeURIComponent(slug)}`;
 
 export const MAP_INTRO =
   "Each dot is a place a declassified file names, sized by how many files mention it. Open a place to see its files, or browse the places below.";

@@ -101,8 +101,11 @@ export default function SiteFooter() {
             : null;
         })}
         {col(t("footer.resources"), [
-          // static predecessor archive (war-gov-ufo-release repo)
-          <li key="release"><a className={linkCls} href="https://release.realufo.org/" target="_blank" rel="noopener">{t("footer.original")}</a></li>,
+          // Country archives, migrated from the original static edition
+          // in the 2026-12-16 phased 301-merge (worker/lib/countryArchives.ts).
+          ...[["geipan", "GEIPAN (France)"], ["uk", "UK MoD files"], ["canada", "Canada"], ["brazil", "Brazil"], ["chile", "Chile"], ["argentina", "Argentina"], ["italy", "Italy"], ["spain", "Spain"], ["peru", "Peru"], ["nz", "New Zealand"], ["uruguay", "Uruguay"]].map(([slug, label]) => (
+            <li key={slug}><Link className={linkCls} to={`/archive/${slug}`}>{label}</Link></li>
+          )),
           <li key="shelf"><Link className={linkCls} to="/shelf">{t("footer.shelf")}</Link></li>,
           <li key="newsletter"><Link className={linkCls} to="/newsletter">{t("footer.newsletter")}</Link></li>,
           <li key="podcast"><Link className={linkCls} to="/podcast">{t("footer.podcast")}</Link></li>,

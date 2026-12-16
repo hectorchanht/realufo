@@ -34,6 +34,7 @@ import { trackerData } from "../routes/releases";
 import { agencyList, longDate } from "./releases";
 import { TOPIC_RULES, firstSentence } from "./topics";
 import { CASE_STORY_TEXT } from "./caseStoryText";
+import { COUNTRY_ARCHIVES, countryArchiveHtml } from "./countryArchives";
 
 // One SPA route's pre-render: <head> meta (url is filled in by serveWithMeta)
 // and the HTML that goes inside #root. A loader returns null when the entity
@@ -883,9 +884,31 @@ const shortPage: Loader = async (env, g, url) => {
   return p && { ...p, canonicalPath: docHref(g.id) };
 };
 
+// /archive/<country> — country archives migrated from the original static
+// edition in the 2026-12-16 phased 301-merge (lib/countryArchives.ts).
+const countryArchivePage: Loader = async (_env, g) => {
+  const c = COUNTRY_ARCHIVES[g.country];
+  const html = c && countryArchiveHtml(g.country);
+  if (!c || !html) return null;
+  return {
+    meta: {
+      title: `${c.title} — Country Archive`,
+      description: c.description || `${c.title}: official UAP records, history and sources.`,
+      type: "website",
+      breadcrumbs: [
+        { name: "Home", href: "/" },
+        { name: "Archive", href: "/archive" },
+        { name: c.title, href: `/archive/${c.slug}` },
+      ],
+    },
+    body: `<h1>${c.title}</h1>${html}`,
+  };
+};
+
 export const ROUTES: { pattern: URLPattern; load: Loader; cacheKey?: (url: URL) => string }[] = [
   { pattern: new URLPattern({ pathname: "/" }), load: homePage },
   { pattern: new URLPattern({ pathname: "/archive" }), load: archivePage },
+  { pattern: new URLPattern({ pathname: "/archive/:country" }), load: countryArchivePage },
   { pattern: new URLPattern({ pathname: "/boards" }), load: boardsPage },
   { pattern: new URLPattern({ pathname: "/map" }), load: mapPage },
   { pattern: new URLPattern({ pathname: "/map/:place" }), load: mapPlacePage },

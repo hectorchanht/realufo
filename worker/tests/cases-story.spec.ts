@@ -45,17 +45,17 @@ describe("case story view", () => {
     expect(d.citedIn).toEqual([{ slug: "socorro", title: S.title }]);
   });
 
-  it("apex /stories/<moved slug> goes straight to /case; others to the subdomain", async () => {
+  it("apex /stories/<moved slug> goes straight to /case; overviews to their archive", async () => {
     const moved = await call("/stories/socorro/");
     expect(moved.status).toBe(301);
     expect(moved.headers.get("location")).toBe("https://cases.test/case/socorro");
     const other = await call("/stories/uk-overview/");
-    expect(other.headers.get("location")).toBe("https://release.realufo.org/stories/uk-overview/");
+    expect(other.headers.get("location")).toBe("https://cases.test/archive/uk");
   });
 
   it("inherited object keys are not stories (no bogus redirect, no story view)", async () => {
     const res = await call("/stories/constructor");
-    expect(res.headers.get("location")).toBe("https://release.realufo.org/stories/constructor/");
+    expect(res.headers.get("location")).toBe("https://cases.test/cases");
     expect(await storyView(env as any, "constructor")).toBeNull();
     expect(await storyView(env as any, "toString")).toBeNull();
   });

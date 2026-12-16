@@ -170,7 +170,7 @@ describe("threadBody / caseBody / homeBody", () => {
     expect(out).toContain("<blockquote><p>Quote.</p><cite>Pilot</cite></blockquote>");
     expect(out).toContain('<a href="/thread/t5">Talk</a>');
     expect(out).toContain("<p>42.4° S · Kaikoura coast · 1978</p><p>Source: NZDF Archive</p>");
-    expect(out).toContain('<a href="https://release.realufo.org/stories/kaikoura/">Full story, timeline and sources: Kaikoura</a>');
+    expect(out).toContain('<a href="/case/kaikoura">Full story, timeline and sources: Kaikoura</a>');
     expect(out).toContain('<h2>More cold cases</h2><ul><li><a href="/case/socorro">Socorro</a>');
   });
   it("home lists latest files", () => {

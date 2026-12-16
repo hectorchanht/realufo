@@ -137,11 +137,12 @@ describe("Archive", () => {
     expect(screen.queryByRole("link", { name: /page$/ })).toBeNull();
   });
 
-  it("browse, Ask and the original release archive live in the footer, not the page", async () => {
+  it("browse and the country archives live in the footer, not the page", async () => {
     renderAppAt("/archive");
     const footer = await screen.findByRole("navigation", { name: "Site" });
     expect(within(footer).getByRole("link", { name: "Browse" })).toHaveAttribute("href", "/browse");
-    expect(within(footer).getByRole("link", { name: /original archive/i })).toHaveAttribute("href", "https://release.realufo.org/");
+    expect(within(footer).getByRole("link", { name: /GEIPAN/i })).toHaveAttribute("href", "/archive/geipan");
+    expect(within(footer).queryByRole("link", { name: /original archive/i })).toBeNull();
     expect(screen.queryByRole("link", { name: /browse by release · agency · location · decade/i })).toBeNull();
   });
   it("renders records as DocCards", async () => {

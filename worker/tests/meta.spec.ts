@@ -228,13 +228,21 @@ describe("serveWithMeta (via worker.fetch)", () => {
     }
   });
 
-  it("old static-site paths 301 to release.realufo.org (with its trailing slash)", async () => {
+  it("old static-site paths 301 to native pages, never off-domain (2026-12-16 merge)", async () => {
     const fakeEnv = { ...env, ASSETS: fakeAssets } as any;
     for (const [from, to] of [
-      ["https://realufo.org/stories/uk-overview/", "https://release.realufo.org/stories/uk-overview/"],
-      ["https://realufo.org/stories/nara-overview/", "https://release.realufo.org/stories/nara-overview/"],
-      ["https://realufo.org/brazil", "https://release.realufo.org/brazil/"],
-      ["https://realufo.org/aaro/gimbal.html", "https://release.realufo.org/aaro/gimbal.html/"],
+      ["https://realufo.org/stories/uk-overview/", "https://realufo.org/archive/uk"],
+      ["https://realufo.org/stories/nara-overview/", "https://realufo.org/agency/nara"],
+      ["https://realufo.org/stories/geipan-overview", "https://realufo.org/archive/geipan"],
+      ["https://realufo.org/stories/nz-overview/", "https://realufo.org/archive/nz"],
+      ["https://realufo.org/brazil", "https://realufo.org/archive/brazil"],
+      ["https://realufo.org/geipan/", "https://realufo.org/archive/geipan"],
+      ["https://realufo.org/uk/story.html", "https://realufo.org/archive/uk"],
+      ["https://realufo.org/aaro/gimbal.html", "https://realufo.org/case/gimbal"],
+      ["https://realufo.org/nasa/story.html", "https://realufo.org/agency/nasa"],
+      ["https://realufo.org/stories/unknown-slug/", "https://realufo.org/cases"],
+      // Legacy files stay on the release host (pages moved, files didn't).
+      ["https://realufo.org/geipan/pdfs/GEIPAN-FAQ-English.pdf", "https://release.realufo.org/geipan/pdfs/GEIPAN-FAQ-English.pdf"],
     ]) {
       const res = await worker.fetch(new Request(from), fakeEnv, createExecutionContext());
       expect(res.status).toBe(301);

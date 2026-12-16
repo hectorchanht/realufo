@@ -99,7 +99,7 @@ describe("Case", () => {
 
   it("links the full sourced story and the other cold cases (not this one)", () => {
     renderCase();
-    expect(screen.getByRole("link", { name: /Full story, timeline and sources/ }).getAttribute("href")).toBe("https://release.realufo.org/stories/roswell/");
+    expect(screen.getByRole("link", { name: /Full story, timeline and sources/ }).getAttribute("href")).toBe("/case/roswell");
     const more = screen.getByRole("navigation", { name: "More cold cases" });
     expect(more.querySelectorAll("a")).toHaveLength(1);
     expect(more.querySelector("a")!.getAttribute("href")).toBe("/case/socorro");

@@ -20,7 +20,7 @@ export const ABOUT_HTML = `
 <li>Want a file we don't have? <a href="https://docs.google.com/forms/d/e/1FAIpQLSesgIQPmSYoGsR4n2nkKMp18enYripao1yezoO62kHtKPIqJw/viewform" target="_blank" rel="noopener">Request it</a> — anonymous, no account.</li>
 <li>New drops by email: <a href="/newsletter">newsletter</a> · listen: <a href="/podcast">podcast</a> · support the archive: <a href="https://ko-fi.com/realufo" target="_blank" rel="noopener">Ko-fi</a>.</li>
 <li>Contact: <a href="mailto:hello@realufo.org">hello@realufo.org</a></li>
-<li>The original static edition is preserved at <a href="https://release.realufo.org/">release.realufo.org</a>.</li>
+<li>Country archives from the original static edition now live here: <a href="/archive/geipan">GEIPAN (France)</a>, <a href="/archive/uk">UK MoD files</a>, <a href="/archive/canada">Canada</a> and more under <a href="/archive">the archive</a>.</li>
 </ul>
 <p><a href="https://dawnstudio.app/#manifesto">Dawn's apps are built by one creator, for himself first and for everyone, free — no ads, no data selling, basics free forever.</a></p>
 `;

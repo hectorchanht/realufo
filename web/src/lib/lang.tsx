@@ -47,7 +47,6 @@ const STRINGS = {
   "footer.compare": ["Compare", "比較"],
   "footer.leaderboard": ["Leaderboard", "排行榜"],
   "footer.openDataset": ["Open dataset", "開放數據集"],
-  "footer.original": ["Original archive ↗", "舊版檔案庫 ↗"],
   "lang.label": ["繁", "EN"],
   "lang.name": ["Traditional Chinese", "English"],
   "cases.sub": ["Famous cases and the files behind them", "著名案件與背後的檔案"],

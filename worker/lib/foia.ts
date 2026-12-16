@@ -27,5 +27,5 @@ export const FOIA_HTML = `
 <li><b>Pursue partial denials.</b> Most statutes require the agency to name the exemption; a targeted appeal often unlocks redacted sections.</li>
 <li><b>Share results.</b> Obtained something previously unreleased? <a href="https://github.com/hectorchanht/realufo/issues">Open an issue</a> and we will mirror it.</li>
 </ul>
-<p>The full per-jurisdiction walkthrough with copy-paste letter templates lives on the <a href="https://release.realufo.org/foia/">original static edition's FOIA guide</a>.</p>
+<p>Per-jurisdiction routes are covered in the country archives: <a href="/archive/geipan">France (GEIPAN)</a>, <a href="/archive/uk">United Kingdom</a>, <a href="/archive/canada">Canada</a>, <a href="/archive/brazil">Brazil</a> and the rest under <a href="/archive">the archive</a>.</p>
 `;
