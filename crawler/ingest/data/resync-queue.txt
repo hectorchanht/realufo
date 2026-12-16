@@ -1,0 +1,4 @@
+# R2 keys re-checked against their official file on every resync run (python -m ingest.resync),
+# on top of the daily rotating slice. Add a key when a fidelity sweep finds drift.
+# 2026-12-16 fidelity sweep (realufo-aaro): AARO re-published FOIA 24-F-1426 (re-OCR, one more name redacted).
+pdfs/aaro/24-F-1426.pdf

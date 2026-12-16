@@ -26,6 +26,14 @@ Verify: `curl 'https://realufo.org/api/records?archive=fbi'` → 16 records once
 3. When happy, flip the workflow's scheduled run to real (remove the --dry-run
    default in ingest.yml) and let the daily cron take over.
 
+## Re-mirror drifted files (`ingest.resync`)
+Runs right after ingest. Agencies re-publish files under the same URL; ingest mirrors a URL only
+once, so the R2 copy would keep the old bytes. Each run sha256-compares the official file with the
+R2 copy for a rotating slice (15/day, so every file within ~9 days) plus every key in
+`data/resync-queue.txt`, re-mirrors on a difference (only a real PDF/image of at least 1 KB, never
+an HTML error page) and deletes that PDF's `record_ocr` row so the ocr step rebuilds its text.
+`python -m ingest.resync --dry-run` reports drift; `--only <key part>` checks one file.
+
 ## Ask index (`ingest.textindex`)
 Runs after thumbs. Embeds each live record (card + PDF page text) into the
 `realufo-chunks` Vectorize index; progress in D1 `text_index`.
