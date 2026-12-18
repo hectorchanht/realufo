@@ -50,7 +50,7 @@ function SharedAnswer({ id }: { id: number | null }) {
         data={data}
         footer={
           <>
-            <IconButton label="Share" tooltip="Share" variant="secondary" size="sm" onClick={async () => setResult(await shareLink(data.question, data.url))} icon={<Share2 size={16} strokeWidth={1.75} aria-hidden="true" />} />
+            <IconButton label="Share" tooltip="Share" variant="secondary" size="sm" onClick={/* design-lint: skip T28 — local: OS share sheet (it is the feedback) or clipboard fallback, no network */ async () => setResult(await shareLink(data.question, data.url))} icon={<Share2 size={16} strokeWidth={1.75} aria-hidden="true" />} />
             <IconButton label="Post on X" tooltip="Post on X" variant="secondary" size="sm" href={xIntent(data.question, data.url)} target="_blank" rel="noopener" icon={<BrandIcon name="X" size={14} />} />
             <ShareNote result={result} url={data.url} />
           </>

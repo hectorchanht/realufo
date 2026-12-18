@@ -114,7 +114,7 @@ export default function CiteButton({ record }: { record: CiteRecord | undefined 
               <Button
                 label={copied ? "Copied" : `Copy ${fmt}`}
                 variant="primary"
-                onClick={copy}
+                onClick={/* design-lint: skip T28 — local: clipboard write, instant, icon flips to Copied */ copy}
                 width="100%"
                 icon={copied ? <Check size={16} /> : <Copy size={16} />}
               />

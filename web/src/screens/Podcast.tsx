@@ -65,7 +65,7 @@ export default function Podcast() {
             tooltip={copied ? "Copied!" : "Copy RSS feed"}
             variant="secondary"
             size="sm"
-            onClick={copyFeed}
+            onClick={/* design-lint: skip T28 — local: clipboard write, instant, icon flips to Copied */ copyFeed}
             icon={copied ? <Check size={16} strokeWidth={2.25} aria-hidden="true" /> : <Copy size={16} strokeWidth={2} aria-hidden="true" />}
           />
         </AstryxScope>
