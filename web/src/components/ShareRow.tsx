@@ -81,7 +81,7 @@ export function ShareRow({ url, title }: { url: string; title: string }) {
           label={copied ? t("share.copied") : t("share.copyLink")}
           tooltip={copied ? t("share.copied") : t("share.copyLink")}
           variant="ghost"
-          onClick={onCopy}
+          onClick={/* design-lint: skip T28 — local: clipboard write, instant, icon flips to Copied */ onCopy}
           icon={copied ? <Check size={19} className="text-[var(--signal)]" /> : <Link2 size={19} />}
         />
       </AstryxScope>

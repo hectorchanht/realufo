@@ -396,7 +396,7 @@ export default function Shorts() {
                         <span className="font-mono text-[10px]">{nComments}</span>
                       </button>
                       <button type="button" aria-label={copied === s.id ? "Link copied" : "Share"} title="Share" className={`bg-white/15 ${round}`}
-                        onClick={async () => setCopied((await shareLink(title, path(s.id, ""))) === "copied" ? s.id : "")}>
+                        onClick={/* design-lint: skip T28 — local: OS share sheet (it is the feedback) or clipboard fallback, no network */ async () => setCopied((await shareLink(title, path(s.id, ""))) === "copied" ? s.id : "")}>
                         <ShareIcon size={20} aria-hidden="true" />
                       </button>
                     </div>

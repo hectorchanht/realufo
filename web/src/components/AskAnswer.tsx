@@ -50,7 +50,7 @@ function ShareControls({ question, logId }: { question: string; logId: number })
   return (
     <>
       <span className="font-mono text-[10px] text-signal">✓ shared</span>
-      <IconButton label="Share link" tooltip="Share link" variant="secondary" size="sm" onClick={async () => setResult(await shareLink(question, url))} icon={<Share2 size={16} strokeWidth={1.75} aria-hidden="true" />} />
+      <IconButton label="Share link" tooltip="Share link" variant="secondary" size="sm" onClick={/* design-lint: skip T28 — local: OS share sheet (it is the feedback) or clipboard fallback, no network */ async () => setResult(await shareLink(question, url))} icon={<Share2 size={16} strokeWidth={1.75} aria-hidden="true" />} />
       <IconButton label="Post on X" tooltip="Post on X" variant="secondary" size="sm" href={xIntent(question, url)} target="_blank" rel="noopener" icon={<BrandIcon name="X" size={14} />} />
       <IconButton
         label="undo"
