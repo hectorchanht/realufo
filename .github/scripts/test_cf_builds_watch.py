@@ -68,5 +68,21 @@ class Redaction(unittest.TestCase):
         self.assertNotIn(TOKEN, str(w.summarize_log([f"error: bad {TOKEN}"])))
 
 
+class Verdict(unittest.TestCase):
+    def test_no_check_fails(self):
+        self.assertFalse(w.verdict({"builds": []})[0])
+
+    def test_clean_ok(self):
+        self.assertEqual(w.verdict({"builds": [{"api_errors": []}]}), (True, []))
+
+    def test_scope_gap_warns_not_fails(self):
+        ok, gaps = w.verdict({"builds": [{"api_errors": [{"path": "logs", "status": 401}]}]})
+        self.assertTrue(ok)
+        self.assertEqual(len(gaps), 1)
+
+    def test_server_error_fails(self):
+        self.assertFalse(w.verdict({"builds": [{"api_errors": [{"path": "logs", "status": 500}]}]})[0])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -45,8 +45,27 @@ jobs:
           EXTRA: ${{ github.event.inputs.extra_builds }}
         run: |
           set +e
-          python3 repo/.github/scripts/cf_builds_watch.py --sha "$SHA" --extra-builds "$EXTRA" --out /tmp/cf-build.json
+          python3 repo/.github/scripts/cf_builds_watch.py --sha "$SHA" --extra-builds "$EXTRA" --history 40 --out /tmp/cf-build.json
           echo "rc=$?" >> "$GITHUB_ENV"
+      - name: Worker versions (which deploys landed, from which source)
+        if: always()
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          npx -y wrangler@4 versions list --name realufo --json > /tmp/versions.json 2>/tmp/versions.err || cat /tmp/versions.err
+          python3 - <<'PY'
+          import json
+          rec = json.load(open('/tmp/cf-build.json'))
+          try:
+              v = json.load(open('/tmp/versions.json'))
+              rec['versions'] = [{'id': x.get('id'), 'created_on': (x.get('metadata') or {}).get('created_on'),
+                                  'source': (x.get('metadata') or {}).get('source'),
+                                  'annotations': x.get('annotations')} for x in v[-15:]]
+          except Exception as e:
+              rec['versions'] = {'error': str(e)[:300]}
+          json.dump(rec, open('/tmp/cf-build.json', 'w'), ensure_ascii=False)
+          PY
       - name: Append to metrics history branch
         if: always()
         env:

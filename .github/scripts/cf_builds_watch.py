@@ -117,6 +117,23 @@ def find_check(sha, repo, gh_token, wait_s):
         time.sleep(30)
 
 
+def history(repo, gh_token, n=40):
+    """Workers Builds conclusion for the last n main commits (oldest first): when did red start?"""
+    hdr = {"Accept": "application/vnd.github+json", "Authorization": f"Bearer {gh_token}",
+           "User-Agent": "realufo-cf-builds-watch"}
+    st, commits = http_json(f"https://api.github.com/repos/{repo}/commits?sha=main&per_page={n}", hdr)
+    if st != 200:
+        return [{"error": st}]
+    rows = []
+    for c in commits:
+        st, data = http_json(f"https://api.github.com/repos/{repo}/commits/{c['sha']}/check-runs?per_page=100", hdr)
+        runs = [r for r in (data.get("check_runs") or []) if r.get("name", "").startswith(CHECK_PREFIX)] if st == 200 else []
+        rows.append({"sha": c["sha"][:7], "date": c["commit"]["committer"]["date"],
+                     "wb": [(r.get("conclusion"), build_uuid(r.get("details_url")),
+                                            r.get("started_at"), r.get("completed_at")) for r in runs]})
+    return rows[::-1]
+
+
 def cf_get(path, acct, token):
     url = "https://api.cloudflare.com/client/v4/accounts/" + acct + path
     return http_json(url, {"Authorization": f"Bearer {token}", "User-Agent": "realufo-cf-builds-watch"})
@@ -159,11 +176,23 @@ def record_for(uuid, acct, token):
     return rec
 
 
+AUTH_STATUSES = (401, 403)
+
+
+def verdict(out):
+    """ok = a build was found and every CF error is a known scope gap (401/403).
+    Returns (ok, auth_gaps). Any other error (5xx, 404, no check) fails the job."""
+    errs = [e for b in out.get("builds", []) for e in b.get("api_errors", [])]
+    gaps = [e for e in errs if e.get("status") in AUTH_STATUSES]
+    return bool(out.get("builds")) and len(gaps) == len(errs), gaps
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--sha", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--wait", type=int, default=900)
+    ap.add_argument("--history", type=int, default=0, help="also record the last N main commits' check conclusions")
     ap.add_argument("--extra-builds", default="", help="comma-separated build UUIDs to record as well")
     a = ap.parse_args(argv)
     acct, token = os.environ["CLOUDFLARE_ACCOUNT_ID"], os.environ["CLOUDFLARE_API_TOKEN"]
@@ -179,10 +208,15 @@ def main(argv=None):
     uuids += [u.strip() for u in a.extra_builds.split(",") if u.strip() and u.strip() not in uuids]
     for u in uuids:
         out["builds"].append(record_for(u, acct, token))
+    if a.history:
+        out["history"] = history(os.environ["GITHUB_REPOSITORY"], os.environ["GITHUB_TOKEN"], a.history)
     with open(a.out, "w") as fh:
         json.dump(out, fh, ensure_ascii=False)
     print(json.dumps(out, ensure_ascii=False, indent=1)[:20000])
-    ok = bool(out["builds"]) and all(not b["api_errors"] for b in out["builds"])
+    ok, auth_gaps = verdict(out)
+    for g in auth_gaps:
+        # Known gap, not a broken watcher: the repo token lacks the Workers Builds read scope.
+        print(f"::warning::cf-builds-watch: CF {g['path']} API {g['status']} - CLOUDFLARE_API_TOKEN lacks Workers Builds read; log not recorded")
     if not ok:
         print("cf-builds-watch: could not record the Workers Builds result (see api_errors / missing check)", file=sys.stderr)
     return 0 if ok else 1
