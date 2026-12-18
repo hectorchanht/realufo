@@ -54,6 +54,7 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           npx -y wrangler@4 versions list --name realufo --json > /tmp/versions.json 2>/tmp/versions.err || cat /tmp/versions.err
+          npx -y wrangler@4 deployments list --name realufo --json > /tmp/deployments.json 2>/tmp/deployments.err || cat /tmp/deployments.err
           python3 - <<'PY'
           import json
           rec = json.load(open('/tmp/cf-build.json'))
@@ -61,9 +62,17 @@ jobs:
               v = json.load(open('/tmp/versions.json'))
               rec['versions'] = [{'id': x.get('id'), 'created_on': (x.get('metadata') or {}).get('created_on'),
                                   'source': (x.get('metadata') or {}).get('source'),
-                                  'annotations': x.get('annotations')} for x in v[-15:]]
+                                  'annotations': x.get('annotations'), 'meta': {k: v2 for k, v2 in (x.get('metadata') or {}).items() if k not in ('author_email',)}} for x in v[-8:]]
           except Exception as e:
               rec['versions'] = {'error': str(e)[:300]}
+          try:
+              d = json.load(open('/tmp/deployments.json'))
+              rec['deployments'] = [{'id': x.get('id'), 'created_on': x.get('created_on'), 'source': x.get('source'),
+                                     'strategy': x.get('strategy'), 'versions': x.get('versions'),
+                                     'annotations': x.get('annotations'), 'author': (x.get('author_email') or '')[:3] + '…'}
+                                    for x in d[-8:]]
+          except Exception as e:
+              rec['deployments'] = {'error': str(e)[:300]}
           json.dump(rec, open('/tmp/cf-build.json', 'w'), ensure_ascii=False)
           PY
       - name: Append to metrics history branch
