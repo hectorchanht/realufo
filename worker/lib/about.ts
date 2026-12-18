@@ -22,5 +22,5 @@ export const ABOUT_HTML = `
 <li>Contact: <a href="mailto:hello@realufo.org">hello@realufo.org</a></li>
 <li>Country archives from the original static edition now live here: <a href="/archive/geipan">GEIPAN (France)</a>, <a href="/archive/uk">UK MoD files</a>, <a href="/archive/canada">Canada</a> and more under <a href="/archive">the archive</a>.</li>
 </ul>
-<p><a href="https://dawnstudio.app/#manifesto">Dawn's apps are built by one creator, for himself first and for everyone, free — no ads, no data selling, basics free forever.</a></p>
+<p><a href="https://dawnstudio.app/#manifesto">Dawn's apps are built by one creator with AI, for himself first and for everyone, free — no ads, no data selling, basics free forever.</a></p>
 `;
