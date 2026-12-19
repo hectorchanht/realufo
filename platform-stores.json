@@ -1,0 +1,19 @@
+{
+ "_doc": "Non-schema stores of this repo (platform-separation gate, agent-board tools/platform-separation; canon Dawn-App-Playbook §A). One line per store found in shipped code. Each store takes one verdict: \"ok\": \"<why it holds no platform data>\", \"single\": \"<platform>\", or \"source\": {\"field\": \"source\", \"required\": true} / {\"keyPrefix\": \"uid\", \"sep\": \":\"}. Dawn shared-layer stores live in shared-stores.json, not here. Re-draft: node tools/platform-separation/gate.js declare <repo>.",
+ "stores": [
+  {"kind":"localStorage","name":"ufo_voted","file":"web/src/api/queries.ts:578","ok":"per-device map of the user's own vote state"},
+  {"kind":"localStorage","name":"realufo.starter.dismissed.*","file":"web/src/components/DiscussionStarter.tsx:41","ok":"UI flag: discussion starter dismissed"},
+  {"kind":"localStorage","name":"ru:console-open","file":"web/src/components/ImageTools.tsx:192","ok":"UI flag: console panel open"},
+  {"kind":"localStorage","name":"ufo_shorts_paused","file":"web/src/components/ShortsRow.tsx:64","ok":"UI pref: shorts autoplay paused"},
+  {"kind":"localStorage","name":"ru:moments-src","file":"web/src/components/VideoTools.tsx:285","ok":"UI pref: which moments list tab (official/ai) is shown"},
+  {"kind":"localStorage","name":"ufo_anon","file":"web/src/lib/anon.ts:10","ok":"anonymous device id"},
+  {"kind":"localStorage","name":"realufo.askHistory","file":"web/src/lib/askHistory.ts:19","ok":"user's own recent ask queries"},
+  {"kind":"localStorage","name":"ufo_anon_prev","file":"web/src/lib/identity.ts:32","ok":"previous anonymous device id for identity merge"},
+  {"kind":"localStorage","name":"ru:media-presets","file":"web/src/lib/mediaPresets.ts:89","ok":"user's own media tool presets"},
+  {"kind":"localStorage","name":"ru:media-skin","file":"web/src/lib/mediaSkin.ts:30","ok":"UI skin preference"},
+  {"kind":"localStorage","name":"outbox","file":"web/src/lib/outbox.ts:41","ok":"user's own pending posts queued for retry"},
+  {"kind":"localStorage","name":"pushSync","file":"web/src/lib/push.ts:61","ok":"date marker of last push-subscription sync"},
+  {"kind":"localStorage","name":"realufo:lastRoute","file":"web/src/lib/resumeRoute.ts:21","ok":"last visited route for resume"},
+  {"kind":"localStorage","name":"ufo_theme","file":"web/src/theme/ThemeProvider.tsx:67","ok":"UI theme preference"}
+ ]
+}
