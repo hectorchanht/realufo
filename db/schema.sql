@@ -34,7 +34,7 @@ CREATE TABLE comments (
   body TEXT, handle TEXT, stance TEXT, votes INTEGER DEFAULT 0, created_at TEXT DEFAULT (datetime('now')));
 CREATE INDEX idx_comments_record ON comments(record_id);
 CREATE TABLE sightings (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, lat REAL, lng REAL, count INTEGER, accent TEXT, case_slug TEXT REFERENCES cases(slug));
-CREATE TABLE users (id TEXT PRIMARY KEY, handle TEXT, email TEXT, google_sub TEXT, created_at TEXT DEFAULT (datetime('now')));
+CREATE TABLE users (id TEXT PRIMARY KEY, handle TEXT, email TEXT, google_sub TEXT, created_at TEXT DEFAULT (datetime('now')), deleted_at TEXT); -- soft delete: removal sets deleted_at, reads filter deleted_at IS NULL (0056)
 CREATE TABLE votes (id INTEGER PRIMARY KEY AUTOINCREMENT, actor_id TEXT, target_type TEXT CHECK(target_type IN ('thread','post','comment')), target_id TEXT, created_at TEXT DEFAULT (datetime('now')), UNIQUE(actor_id, target_type, target_id));
 CREATE TABLE stats (id INTEGER PRIMARY KEY CHECK(id=1), json TEXT);
 CREATE TABLE ticker (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT, board TEXT, text TEXT, ago TEXT, sort INTEGER);

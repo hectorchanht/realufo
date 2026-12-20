@@ -26,6 +26,17 @@ describe("schema", () => {
     await expect(ins("fb", "bogus")).rejects.toThrow(/CHECK/);
   });
 
+  it("users soft-deletes: deleted_at column exists and live reads exclude deleted rows (R3, 0056)", async () => {
+    const { results } = await env.DB.prepare("SELECT name FROM pragma_table_info('users')").all<{ name: string }>();
+    expect(results.map(r => r.name)).toContain("deleted_at");
+    await env.DB.prepare("INSERT INTO users(id,handle) VALUES ('u-live','a'),('u-gone','b')").run();
+    await env.DB.prepare("UPDATE users SET deleted_at=datetime('now') WHERE id='u-gone'").run();
+    const live = await env.DB.prepare("SELECT id FROM users WHERE deleted_at IS NULL ORDER BY id").all<{ id: string }>();
+    expect(live.results.map(r => r.id)).toEqual(["u-live"]);
+    const kept = await env.DB.prepare("SELECT count(*) n FROM users WHERE id='u-gone'").first<{ n: number }>();
+    expect(kept!.n).toBe(1); // the row is recoverable, not gone
+  });
+
   it("has all tables", async () => {
     // `_cf_%` covers D1's own internal bookkeeping (e.g. KV metadata); `d1_migrations`
     // is applyD1Migrations()'s own tracking table (a real table it creates, not a
