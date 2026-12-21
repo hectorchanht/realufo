@@ -79,5 +79,25 @@ def narration_wav(text, cache_dir):
         sf.write(out, wav, 24000)
         return out
     except Exception as e:  # noqa: BLE001 - voiceover is best-effort by contract
-        print(f"kokoro voice SKIP: {str(e)[:200]}")
+        import traceback
+
+        where = " <- ".join(f"{os.path.basename(f.filename)}:{f.lineno}" for f in traceback.extract_tb(e.__traceback__)[::-1][:4])
+        print(f"kokoro voice SKIP: {type(e).__name__}: {str(e)[:200]} [{where}]")
         return None
+
+
+def smoke() -> int:
+    """CI seam test (voice-smoke.yml, ingest.yml): one real Kokoro render, exit 1 if none.
+    narration_wav swallows errors by contract, so this is what makes a broken voice stack loud."""
+    import tempfile
+
+    wav = narration_wav("Real U F O voice smoke test.", tempfile.mkdtemp(prefix="kokoro-smoke-"))
+    ok = bool(wav) and os.path.getsize(wav) > 10_000
+    print(f"kokoro smoke: {'ok ' + wav if ok else 'FAIL: no narration rendered'}")
+    return 0 if ok else 1
+
+
+if __name__ == "__main__":
+    import sys
+
+    sys.exit(smoke() if "--smoke" in sys.argv else 2)

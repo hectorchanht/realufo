@@ -1,0 +1,39 @@
+name: voice-smoke
+# Seam test for the Kokoro voice stack used by ingest's clips --voice and showcase
+# steps. narration_wav() swallows errors by contract (a clip ships without voice),
+# so a broken torch/kokoro upgrade was silent in clips and only surfaced as a red
+# showcase step. This renders one real narration with the pinned stack
+# (crawler/ingest/requirements-voice.txt) and fails if none comes out.
+# Logs of a red run: ops/metrics ingest-failures/<run id>.log (ingest-failures.yml).
+on:
+  push:
+    branches: [main]
+    paths:
+      - crawler/ingest/requirements-voice.txt
+      - crawler/ingest/kokoro_voice.py
+      - .github/workflows/voice-smoke.yml
+  workflow_dispatch:
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        torch: [pinned, latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - name: voice deps
+        run: |
+          if [ "${{ matrix.torch }}" = pinned ]; then
+            pip install -q -r crawler/ingest/requirements-voice.txt --extra-index-url https://download.pytorch.org/whl/cpu
+          else
+            pip install -q torch --index-url https://download.pytorch.org/whl/cpu && pip install -q kokoro soundfile
+          fi
+          python -c "import torch, kokoro; print('torch', torch.__version__, 'kokoro', kokoro.__version__ if hasattr(kokoro,'__version__') else '?')"
+      - name: smoke
+        working-directory: crawler
+        run: python -m ingest.kokoro_voice --smoke

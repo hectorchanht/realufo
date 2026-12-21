@@ -1,0 +1,6 @@
+# Kokoro voice stack for ingest clips --voice and showcase (CPU torch from the PyTorch index).
+# torch 2.16.0 (2026-12-17) broke Kokoro: "module torch.jit has no attribute script".
+# Bump only with a green voice-smoke.yml run.
+torch==2.15.0+cpu
+kokoro==0.9.4
+soundfile

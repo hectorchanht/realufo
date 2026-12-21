@@ -10,7 +10,7 @@ name: ingest-failures
 # The job fails if it cannot record (a broken watcher is never silent).
 on:
   workflow_run:
-    workflows: [ingest]
+    workflows: [ingest, voice-smoke]
     types: [completed]
   push:
     branches: [main]
