@@ -1,0 +1,99 @@
+name: ingest-failures
+# Machine-way read of a red `ingest` run. Step logs need repo-admin auth
+# (the public API answers 403), so a red run was unreadable without a valid
+# personal gh token. After every ingest run that did not succeed, this job uses
+# the run's own GITHUB_TOKEN (actions: read) to save the failed steps' log tail
+# to the ops/metrics branch (ingest-failures/<run id>.log; NOT main, so no
+# rebuild loop). Read it with:
+#   git fetch origin ops/metrics && git show origin/ops/metrics:ingest-failures/<run id>.log
+# Secrets are masked in Actions logs before they reach this job.
+# The job fails if it cannot record (a broken watcher is never silent).
+on:
+  workflow_run:
+    workflows: [ingest]
+    types: [completed]
+  push:
+    branches: [main]
+    paths: [.github/workflows/ingest-failures.yml]
+  workflow_dispatch:
+    inputs:
+      runs:
+        description: "Space-separated ingest run ids (default: the last 6 failed)"
+        required: false
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: ingest-failures
+  cancel-in-progress: false
+
+jobs:
+  record:
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion != 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Fetch failed step logs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          RUNS: ${{ github.event.inputs.runs }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/out
+          ids="${RUN_ID:-$RUNS}"
+          if [ -z "$ids" ]; then
+            ids=$(gh run list -R "$REPO" -w ingest -s failure -L 6 --json databaseId -q '.[].databaseId')
+          fi
+          test -n "$ids" || { echo "no failed ingest runs to record"; exit 0; }
+          for id in $ids; do
+            f="/tmp/out/$id.log"
+            gh run view "$id" -R "$REPO" --json conclusion,createdAt,headSha,jobs \
+              -q '"run \(.createdAt) \(.conclusion) sha \(.headSha)\n" + ([.jobs[].steps[] | select(.conclusion=="failure") | "failed step: \(.name)"] | join("\n"))' > "$f"
+            # per failed step: the last 300 lines (the error is at the end; tqdm noise in between)
+            gh run view "$id" -R "$REPO" --log-failed > /tmp/raw.log || true
+            python3 - "$f" <<'PY'
+          import sys, collections
+          out = sys.argv[1]
+          steps = collections.OrderedDict()
+          for line in open('/tmp/raw.log', errors='replace'):
+              parts = line.split('\t', 2)
+              key = parts[1] if len(parts) == 3 else '?'
+              steps.setdefault(key, []).append(parts[-1].rstrip('\n')[:400])
+          with open(out, 'a') as o:
+              for k, lines in steps.items():
+                  o.write(f"\n===== {k} ({len(lines)} lines, last 300) =====\n")
+                  o.write("\n".join(lines[-300:]) + "\n")
+          PY
+            echo "recorded $id: $(wc -l < "$f") lines"
+          done
+      - name: Append to metrics history branch
+        env:
+          PUSH_URL: https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git
+        run: |
+          set -e
+          ls /tmp/out/*.log >/dev/null 2>&1 || { echo "nothing to record"; exit 0; }
+          rm -rf data && mkdir data && cd data
+          git init -q
+          git config user.name "muse-metrics"
+          git config user.email "muse-metrics@users.noreply.github.com"
+          git remote add origin "$PUSH_URL"
+          for i in 1 2 3; do
+            git fetch -q origin ops/metrics && git checkout -q -B ops/metrics origin/ops/metrics
+            mkdir -p ingest-failures && cp /tmp/out/*.log ingest-failures/
+            # keep the newest 30 runs
+            ls -1 ingest-failures/*.log | sort -t/ -k2 -n | head -n -30 | xargs -r git rm -q
+            git add ingest-failures
+            git diff --cached --quiet && break
+            git commit -q -m "ingest failures ${GITHUB_RUN_ID}"
+            git push -q origin ops/metrics && break
+            git reset -q --hard origin/ops/metrics
+            sleep 5
+          done
+          git fetch -q origin ops/metrics
+          for f in /tmp/out/*.log; do
+            git cat-file -e "origin/ops/metrics:ingest-failures/$(basename "$f")" || { echo "not recorded: $f"; exit 1; }
+          done
