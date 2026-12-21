@@ -2,7 +2,8 @@
 // realufo-handoff/RealUFO.dc.html lines 393-400 (the prototype's fake
 // home-indicator strip, line 401, is dropped — real phones draw their own). Nav buttons are react-router `Link`s (see TopNav.tsx for
 // why). Each tab has a 44px min-height tap target per the task requirement.
-import { useState, type Ref } from "react";
+import { useCallback, useRef, type Ref } from "react";
+import { useNavFocusPin } from "../lib/useNavFocusPin";
 import { Link, useLocation } from "react-router-dom";
 import { MoreMenu } from "./MoreMenu";
 import { retapTab, tabHref, useNavItems, type NavTab } from "./navItems";
@@ -22,16 +23,21 @@ export function BottomTab({ activeTab, hideProgress = 0, ref }: BottomTabProps) 
   // Four icon-only tabs + More (Dawn-Design §8 v1.6): labels are sr-only.
   const { tabs, more } = useNavItems();
   const here = useLocation();
-  const [focusWithin, setFocusWithin] = useState(false);
+  const barRef = useRef<HTMLDivElement | null>(null);
+  const focusWithin = useNavFocusPin(barRef);
+  const setRef = useCallback(
+    (el: HTMLDivElement | null) => {
+      barRef.current = el;
+      if (typeof ref === "function") ref(el);
+      else if (ref) ref.current = el;
+    },
+    [ref],
+  );
   const p = focusWithin ? 0 : hideProgress;
   return (
     <div
-      ref={ref}
+      ref={setRef}
       data-hidden={p >= 0.999 || undefined}
-      onFocusCapture={() => setFocusWithin(true)}
-      onBlurCapture={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFocusWithin(false);
-      }}
       className={
         "absolute inset-x-0 bottom-0 z-30 motion-reduce:transition-none" +
         // Scroll-driven movement is transform-only (no transition — the bar

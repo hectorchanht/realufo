@@ -40,6 +40,18 @@ afterEach(() => {
   restoreMatchMedia = null;
 });
 
+// jsdom has no input modality, so :focus-visible never matches a scripted
+// .focus(). Keyboard-focus tests force it on (real browsers: Tab focus).
+function asKeyboardFocus() {
+  const orig = Element.prototype.matches;
+  Element.prototype.matches = function (this: Element, sel: string) {
+    return sel === ":focus-visible" ? this === document.activeElement : orig.call(this, sel);
+  } as typeof orig;
+  return () => {
+    Element.prototype.matches = orig;
+  };
+}
+
 describe("AppShell", () => {
   it("phone bar: four icon tabs + More; no tab shows a visible label (§8 icon-only)", async () => {
     renderAppAt("/archive?type=shorts");
@@ -226,6 +238,59 @@ describe("AppShell", () => {
     expect(appbar().style.transform).toBe("");
     expect(tabbar().style.transform).toBe("");
     expect(appbar().hasAttribute("data-hidden")).toBe(false);
+  });
+
+  it("mobile: using the More sheet (text size) does not pin the tab bar open (390px check 2026-12-20)", async () => {
+    renderAppAt("/");
+    await screen.findByText("◆ Hot right now", { selector: "[data-screen='feed'] *" });
+    const main = document.querySelector<HTMLElement>("[data-scroll]")!;
+    Object.defineProperty(main, "scrollHeight", { configurable: true, value: 2000 });
+    Object.defineProperty(main, "clientHeight", { configurable: true, value: 800 });
+    const scrollTo = (y: number) =>
+      act(() => {
+        main.scrollTop = y;
+        fireEvent.scroll(main);
+      });
+    const tabbar = () => document.querySelector<HTMLElement>("[data-bottomtab]")!.parentElement!;
+
+    // Open the sheet, use the text sizer (focus lands on a PORTALED button),
+    // then tap outside: the sheet unmounts with that button focused, which
+    // fires no blur. The old React onFocusCapture pin never cleared here.
+    fireEvent.click(screen.getByRole("button", { name: "More" }));
+    const larger = await screen.findByRole("button", { name: "Larger text" });
+    const restore = asKeyboardFocus(); // worst case: even keyboard focus in the sheet must not pin
+    act(() => larger.focus());
+    restore();
+    fireEvent.click(larger);
+    fireEvent.pointerDown(document.body);
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Larger text" })).not.toBeInTheDocument());
+
+    scrollTo(0);
+    scrollTo(300);
+    expect(tabbar().hasAttribute("data-hidden")).toBe(true);
+    expect(document.querySelector("[data-appbar]")!.hasAttribute("data-hidden")).toBe(true);
+  });
+
+  it("mobile: keyboard focus inside the tab bar still holds it on screen", async () => {
+    renderAppAt("/");
+    await screen.findByText("◆ Hot right now", { selector: "[data-screen='feed'] *" });
+    const main = document.querySelector<HTMLElement>("[data-scroll]")!;
+    Object.defineProperty(main, "scrollHeight", { configurable: true, value: 2000 });
+    Object.defineProperty(main, "clientHeight", { configurable: true, value: 800 });
+    for (const y of [0, 300])
+      act(() => {
+        main.scrollTop = y; // from the top: scroll memory may restore an earlier test's offset
+        fireEvent.scroll(main);
+      });
+    const tabbar = document.querySelector<HTMLElement>("[data-bottomtab]")!.parentElement!;
+    expect(tabbar.hasAttribute("data-hidden")).toBe(true);
+    const link = within(document.querySelector<HTMLElement>("[data-bottomtab]")!).getByRole("link", { name: "Archive" });
+    const restore = asKeyboardFocus();
+    act(() => link.focus());
+    restore();
+    expect(tabbar.hasAttribute("data-hidden")).toBe(false);
+    act(() => link.blur());
+    expect(tabbar.hasAttribute("data-hidden")).toBe(true);
   });
 
   it("desktop: TopNav stays fully visible at every scroll position (Hector 2026-10-27)", async () => {

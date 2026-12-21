@@ -8,7 +8,8 @@
 // the AppShell-mounted provider is the single source of truth screens push
 // their contextual title into, and AppBar just reads it.
 import { IconButton } from "@astryxdesign/core";
-import { useState } from "react";
+import { useRef } from "react";
+import { useNavFocusPin } from "../lib/useNavFocusPin";
 import { ArrowLeft } from "lucide-react";
 import AstryxScope from "./AstryxScope";
 import { Saucer } from "./Saucer";
@@ -35,16 +36,14 @@ export function AppBar({
 }: AppBarProps) {
   const Title = h1 ? "h1" : "div";
   const { title: headerTitle, sub: headerSub } = usePageTitle();
-  const [focusWithin, setFocusWithin] = useState(false);
+  const barRef = useRef<HTMLDivElement>(null);
+  const focusWithin = useNavFocusPin(barRef);
   const p = focusWithin ? 0 : hideProgress;
   return (
     <div
+      ref={barRef}
       data-appbar
       data-hidden={p >= 0.999 || undefined}
-      onFocusCapture={() => setFocusWithin(true)}
-      onBlurCapture={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFocusWithin(false);
-      }}
       className={
         "sticky top-0 z-30 flex items-center gap-3 border-b border-line px-4 pb-3 pt-[max(12px,env(safe-area-inset-top))] backdrop-blur-[22px] backdrop-saturate-[1.6] motion-reduce:transition-none" +
         // Scroll-driven movement is transform-only (no transition — the bar

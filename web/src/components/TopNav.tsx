@@ -11,6 +11,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Saucer } from "./Saucer";
+import { useNavFocusPin } from "../lib/useNavFocusPin";
 import { MoreMenu } from "./MoreMenu";
 import { ownsH1, retapTab, tabHref, useNavItems, type NavTab } from "./navItems";
 import { ThemeToggle } from "./ThemeToggle";
@@ -57,7 +58,7 @@ export function TopNav({ activeTab, hideProgress = 0 }: TopNavProps) {
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
-  const [focusWithin, setFocusWithin] = useState(false);
+  const focusWithin = useNavFocusPin(navRef);
   const p = focusWithin ? 0 : hideProgress;
 
   return (
@@ -65,10 +66,6 @@ export function TopNav({ activeTab, hideProgress = 0 }: TopNavProps) {
       ref={navRef}
       data-topnav
       data-hidden={p >= 0.999 || undefined}
-      onFocusCapture={() => setFocusWithin(true)}
-      onBlurCapture={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFocusWithin(false);
-      }}
       className={
         "flex flex-none items-center gap-5 border-b border-line bg-bg2 px-6 py-3 motion-reduce:transition-none" +
         // Scroll-driven movement tracks the scroll position (no transition);
