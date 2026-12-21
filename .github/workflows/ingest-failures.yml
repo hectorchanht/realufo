@@ -46,8 +46,7 @@ jobs:
           mkdir -p /tmp/out
           ids="${RUN_ID:-$RUNS}"
           if [ -z "$ids" ]; then
-            gh run list -R "$REPO" -w ingest.yml -L 10 --json databaseId,conclusion > /tmp/list.json 2>/tmp/list.err || true
-            ids=$(python3 -c "import json;print(' '.join(str(r['databaseId']) for r in json.load(open('/tmp/list.json')) if r['conclusion']=='failure'][:6]))" 2>>/tmp/list.err || true)
+            ids=$(gh run list -R "$REPO" -w ingest -s failure -L 6 --json databaseId -q '.[].databaseId' 2>/tmp/list.err || true)
           fi
           { echo "event=$GITHUB_EVENT_NAME run=$GITHUB_RUN_ID ids=[$ids]"; cat /tmp/list.err 2>/dev/null || true; } > /tmp/out/_last-run.txt
           cat /tmp/out/_last-run.txt
@@ -57,20 +56,22 @@ jobs:
             f="/tmp/out/$id.log"
             gh run view "$id" -R "$REPO" --json conclusion,createdAt,headSha,jobs \
               -q '"run \(.createdAt) \(.conclusion) sha \(.headSha)\n" + ([.jobs[].steps[] | select(.conclusion=="failure") | "failed step: \(.name)"] | join("\n"))' > "$f"
-            # per failed step: the last 300 lines (the error is at the end; tqdm noise in between)
             gh run view "$id" -R "$REPO" --log-failed > /tmp/raw.log || true
             python3 - "$f" <<'PY'
-          import sys, collections
-          out = sys.argv[1]
-          steps = collections.OrderedDict()
-          for line in open('/tmp/raw.log', errors='replace'):
-              parts = line.split('\t', 2)
-              key = parts[1] if len(parts) == 3 else '?'
-              steps.setdefault(key, []).append(parts[-1].rstrip('\n')[:400])
-          with open(out, 'a') as o:
-              for k, lines in steps.items():
-                  o.write(f"\n===== {k} ({len(lines)} lines, last 300) =====\n")
-                  o.write("\n".join(lines[-300:]) + "\n")
+          import sys
+          # the step name is not in --log-failed output; cut it at each step's "##[group]Run"
+          # header and keep, per failed step, the 150 lines before its "##[error]"
+          lines = [l.split('\t', 2)[-1].rstrip('\n')[:400] for l in open('/tmp/raw.log', errors='replace')]
+          start, out = 0, open(sys.argv[1], 'a')
+          for i, l in enumerate(lines):
+              if '##[group]Run ' in l:
+                  start = i
+              if '##[error]' in l:
+                  seg = lines[max(start, i - 150):i + 1]
+                  hits = [x for x in lines[start:i] if ' FAIL ' in x or 'Traceback' in x or 'Error:' in x][:60]
+                  seg = ["-- FAIL/Traceback/Error lines (first 60) --"] + hits + ["-- last 150 lines --"] + seg
+                  out.write(f"\n===== step at line {start}: {lines[start][-120:]} =====\n" + "\n".join(seg) + "\n")
+          out.write(f"\n===== log tail (last 40 of {len(lines)}) =====\n" + "\n".join(lines[-40:]) + "\n")
           PY
             echo "recorded $id: $(wc -l < "$f") lines"
           done
