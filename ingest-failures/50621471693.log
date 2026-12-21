@@ -2,208 +2,224 @@ run 2026-12-20T11:51:56Z failure sha 3958b2aa8cec4b40d19050d8f864d112b80a6327
 failed step: thumbs
 failed step: showcase
 
-===== UNKNOWN STEP (8207 lines, last 300) =====
-2026-12-20T13:49:48.7199996Z 🌀 Executing on remote database realufo-db (a8836cc9-9f49-42bd-ad99-4162b410bcd9):
-2026-12-20T13:49:48.7202505Z 🌀 To execute on your local development database, remove the --remote flag from your wrangler command.
-2026-12-20T13:49:48.7233861Z Note: if the execution fails to complete, your DB will return to its original state and you can safely retry.
-2026-12-20T13:49:48.7238759Z ├ Checking if file needs uploading
-2026-12-20T13:49:49.0068986Z │
-2026-12-20T13:49:49.0091349Z ├ 🌀 Uploading a8836cc9-9f49-42bd-ad99-4162b410bcd9.183a9a2003c51c3d.sql
-2026-12-20T13:49:49.2959551Z │ 🌀 Uploading complete.
-2026-12-20T13:49:49.2960151Z │
-2026-12-20T13:49:49.6004932Z 🌀 Starting import...
-2026-12-20T13:49:49.6009491Z 🌀 Processed 500 queries.
-2026-12-20T13:49:49.6010553Z 🚣 Executed 500 queries in 7.64ms (0 rows read, 1000 rows written)
-2026-12-20T13:49:49.6011874Z    Database is currently at bookmark 00005bc7-00000184-00005147-bb93e6b81762b784d29a89d48f9a56dd.
-2026-12-20T13:49:49.6013282Z [
-2026-12-20T13:49:49.6014083Z   {
-2026-12-20T13:49:49.6014529Z     "results": [
-2026-12-20T13:49:49.6014927Z       {
-2026-12-20T13:49:49.6015709Z         "Total queries executed": 500,
-2026-12-20T13:49:49.6016251Z         "Rows read": 0,
-2026-12-20T13:49:49.6016706Z         "Rows written": 1000,
-2026-12-20T13:49:49.6017232Z         "Database size (MB)": "81.43"
-2026-12-20T13:49:49.6017728Z       }
-2026-12-20T13:49:49.6018362Z     ],
-2026-12-20T13:49:49.6018793Z     "success": true,
-2026-12-20T13:49:49.6019549Z     "finalBookmark": "00005bc7-00000184-00005147-bb93e6b81762b784d29a89d48f9a56dd",
-2026-12-20T13:49:49.6020310Z     "meta": {
-2026-12-20T13:49:49.6020715Z       "served_by": "v3-prod",
-2026-12-20T13:49:49.6021242Z       "served_by_region": "ENAM",
-2026-12-20T13:49:49.6021789Z       "served_by_colo": "ORD",
-2026-12-20T13:49:49.6022421Z       "served_by_primary": true,
-2026-12-20T13:49:49.6023356Z       "timings": {
-2026-12-20T13:49:49.6023967Z         "sql_duration_ms": 7.6399
-2026-12-20T13:49:49.6024449Z       },
-2026-12-20T13:49:49.6024831Z       "duration": 7.6399,
-2026-12-20T13:49:49.6025281Z       "changes": 500,
-2026-12-20T13:49:49.6025716Z       "last_row_id": 1999,
-2026-12-20T13:49:49.6026075Z       "changed_db": true,
-2026-12-20T13:49:49.6026436Z       "size_after": 81428480,
-2026-12-20T13:49:49.6026801Z       "rows_read": 0,
-2026-12-20T13:49:49.6027142Z       "rows_written": 1000,
-2026-12-20T13:49:49.6027503Z       "num_tables": 55,
-2026-12-20T13:49:49.6027856Z       "total_attempts": 1
-2026-12-20T13:49:49.6028403Z     }
-2026-12-20T13:49:49.6028684Z   }
-2026-12-20T13:49:49.6028966Z ]
-2026-12-20T13:49:50.4710709Z 
-2026-12-20T13:49:50.4711920Z  ⛅️ wrangler 4.176.0
-2026-12-20T13:49:50.4713193Z ────────────────────
-2026-12-20T13:49:50.4717164Z Resource location: remote 
-2026-12-20T13:49:50.4717808Z 
-2026-12-20T13:49:50.5523545Z ^[[33m▲ ^[[43;33m[^[[43;30mWARNING^[[43;33m]^[[0m ^[[1m⚠️ This process may take some time, during which your D1 database will be unavailable to serve queries.^[[0m
-2026-12-20T13:49:50.5524306Z 
-2026-12-20T13:49:50.5524313Z 
-2026-12-20T13:49:50.5532063Z 🌀 Executing on remote database realufo-db (a8836cc9-9f49-42bd-ad99-4162b410bcd9):
-2026-12-20T13:49:50.5540145Z 🌀 To execute on your local development database, remove the --remote flag from your wrangler command.
-2026-12-20T13:49:50.5570445Z Note: if the execution fails to complete, your DB will return to its original state and you can safely retry.
-2026-12-20T13:49:50.5574051Z ├ Checking if file needs uploading
-2026-12-20T13:49:50.8298652Z │
-2026-12-20T13:49:50.8318443Z ├ 🌀 Uploading a8836cc9-9f49-42bd-ad99-4162b410bcd9.d0627c89ebead31f.sql
-2026-12-20T13:49:51.1312777Z │ 🌀 Uploading complete.
-2026-12-20T13:49:51.1313397Z │
-2026-12-20T13:49:51.4558265Z 🌀 Starting import...
-2026-12-20T13:49:51.4559475Z 🌀 Processed 500 queries.
-2026-12-20T13:49:51.4561327Z 🚣 Executed 500 queries in 11.93ms (0 rows read, 1000 rows written)
-2026-12-20T13:49:51.4563590Z    Database is currently at bookmark 00005bc7-0000018a-00005147-e92c0a91c1f24d8980037063adce2d55.
-2026-12-20T13:49:51.4565357Z [
-2026-12-20T13:49:51.4566067Z   {
-2026-12-20T13:49:51.4566784Z     "results": [
-2026-12-20T13:49:51.4567597Z       {
-2026-12-20T13:49:51.4568376Z         "Total queries executed": 500,
-2026-12-20T13:49:51.4569003Z         "Rows read": 0,
-2026-12-20T13:49:51.4569480Z         "Rows written": 1000,
-2026-12-20T13:49:51.4570013Z         "Database size (MB)": "81.47"
-2026-12-20T13:49:51.4570503Z       }
-2026-12-20T13:49:51.4570849Z     ],
-2026-12-20T13:49:51.4571229Z     "success": true,
-2026-12-20T13:49:51.4571985Z     "finalBookmark": "00005bc7-0000018a-00005147-e92c0a91c1f24d8980037063adce2d55",
-2026-12-20T13:49:51.4573462Z     "meta": {
-2026-12-20T13:49:51.4574094Z       "served_by": "v3-prod",
-2026-12-20T13:49:51.4574644Z       "served_by_region": "ENAM",
-2026-12-20T13:49:51.4575182Z       "served_by_colo": "ORD",
-2026-12-20T13:49:51.4575874Z       "served_by_primary": true,
-2026-12-20T13:49:51.4576462Z       "timings": {
-2026-12-20T13:49:51.4576929Z         "sql_duration_ms": 11.9348
-2026-12-20T13:49:51.4577414Z       },
-2026-12-20T13:49:51.4577794Z       "duration": 11.9348,
-2026-12-20T13:49:51.4578722Z       "changes": 500,
-2026-12-20T13:49:51.4579177Z       "last_row_id": 2499,
-2026-12-20T13:49:51.4579596Z       "changed_db": true,
-2026-12-20T13:49:51.4579998Z       "size_after": 81469440,
-2026-12-20T13:49:51.4580421Z       "rows_read": 0,
-2026-12-20T13:49:51.4580795Z       "rows_written": 1000,
-2026-12-20T13:49:51.4581199Z       "num_tables": 55,
-2026-12-20T13:49:51.4581588Z       "total_attempts": 1
-2026-12-20T13:49:51.4581961Z     }
-2026-12-20T13:49:51.4582262Z   }
-2026-12-20T13:49:51.4582565Z ]
-2026-12-20T13:49:52.3355121Z 
-2026-12-20T13:49:52.3356021Z  ⛅️ wrangler 4.176.0
-2026-12-20T13:49:52.3356516Z ────────────────────
-2026-12-20T13:49:52.3360624Z Resource location: remote 
-2026-12-20T13:49:52.3361035Z 
-2026-12-20T13:49:52.4116746Z ^[[33m▲ ^[[43;33m[^[[43;30mWARNING^[[43;33m]^[[0m ^[[1m⚠️ This process may take some time, during which your D1 database will be unavailable to serve queries.^[[0m
-2026-12-20T13:49:52.4117791Z 
-2026-12-20T13:49:52.4117801Z 
-2026-12-20T13:49:52.4125874Z 🌀 Executing on remote database realufo-db (a8836cc9-9f49-42bd-ad99-4162b410bcd9):
-2026-12-20T13:49:52.4134290Z 🌀 To execute on your local development database, remove the --remote flag from your wrangler command.
-2026-12-20T13:49:52.4164334Z Note: if the execution fails to complete, your DB will return to its original state and you can safely retry.
-2026-12-20T13:49:52.4167911Z ├ Checking if file needs uploading
-2026-12-20T13:49:52.6559114Z │
-2026-12-20T13:49:52.6586478Z ├ 🌀 Uploading a8836cc9-9f49-42bd-ad99-4162b410bcd9.b14fde7862c53cb9.sql
-2026-12-20T13:49:52.9965071Z │ 🌀 Uploading complete.
-2026-12-20T13:49:52.9966111Z │
-2026-12-20T13:49:53.4251772Z 🌀 Starting import...
-2026-12-20T13:49:53.4259509Z 🌀 Processed 500 queries.
-2026-12-20T13:49:53.4260596Z 🚣 Executed 500 queries in 7.11ms (0 rows read, 1000 rows written)
-2026-12-20T13:49:53.4261935Z    Database is currently at bookmark 00005bc7-00000190-00005147-46f617f88cf92bb024c17649bcd0c9c7.
-2026-12-20T13:49:53.4263013Z [
-2026-12-20T13:49:53.4263419Z   {
-2026-12-20T13:49:53.4263900Z     "results": [
-2026-12-20T13:49:53.4264306Z       {
-2026-12-20T13:49:53.4264889Z         "Total queries executed": 500,
-2026-12-20T13:49:53.4265618Z         "Rows read": 0,
-2026-12-20T13:49:53.4266128Z         "Rows written": 1000,
-2026-12-20T13:49:53.4266732Z         "Database size (MB)": "81.52"
-2026-12-20T13:49:53.4267332Z       }
-2026-12-20T13:49:53.4267786Z     ],
-2026-12-20T13:49:53.4268443Z     "success": true,
-2026-12-20T13:49:53.4269442Z     "finalBookmark": "00005bc7-00000190-00005147-46f617f88cf92bb024c17649bcd0c9c7",
-2026-12-20T13:49:53.4270419Z     "meta": {
-2026-12-20T13:49:53.4270956Z       "served_by": "v3-prod",
-2026-12-20T13:49:53.4271613Z       "served_by_region": "ENAM",
-2026-12-20T13:49:53.4272278Z       "served_by_colo": "ORD",
-2026-12-20T13:49:53.4272949Z       "served_by_primary": true,
-2026-12-20T13:49:53.4273475Z       "timings": {
-2026-12-20T13:49:53.4274035Z         "sql_duration_ms": 7.1099
-2026-12-20T13:49:53.4274564Z       },
-2026-12-20T13:49:53.4275393Z       "duration": 7.1099,
-2026-12-20T13:49:53.4275933Z       "changes": 500,
-2026-12-20T13:49:53.4276459Z       "last_row_id": 2999,
-2026-12-20T13:49:53.4276956Z       "changed_db": true,
-2026-12-20T13:49:53.4277487Z       "size_after": 81518592,
-2026-12-20T13:49:53.4278002Z       "rows_read": 0,
-2026-12-20T13:49:53.4278681Z       "rows_written": 1000,
-2026-12-20T13:49:53.4279175Z       "num_tables": 55,
-2026-12-20T13:49:53.4279635Z       "total_attempts": 1
-2026-12-20T13:49:53.4280139Z     }
-2026-12-20T13:49:53.4280501Z   }
-2026-12-20T13:49:53.4280855Z ]
-2026-12-20T13:49:54.2886860Z 
-2026-12-20T13:49:54.2887800Z  ⛅️ wrangler 4.176.0
-2026-12-20T13:49:54.2888890Z ────────────────────
-2026-12-20T13:49:54.2893488Z Resource location: remote 
-2026-12-20T13:49:54.2893800Z 
-2026-12-20T13:49:54.3635311Z ^[[33m▲ ^[[43;33m[^[[43;30mWARNING^[[43;33m]^[[0m ^[[1m⚠️ This process may take some time, during which your D1 database will be unavailable to serve queries.^[[0m
-2026-12-20T13:49:54.3637010Z 
-2026-12-20T13:49:54.3637102Z 
-2026-12-20T13:49:54.3645367Z 🌀 Executing on remote database realufo-db (a8836cc9-9f49-42bd-ad99-4162b410bcd9):
-2026-12-20T13:49:54.3649562Z 🌀 To execute on your local development database, remove the --remote flag from your wrangler command.
-2026-12-20T13:49:54.3678640Z Note: if the execution fails to complete, your DB will return to its original state and you can safely retry.
-2026-12-20T13:49:54.3682787Z ├ Checking if file needs uploading
-2026-12-20T13:49:54.6115295Z │
-2026-12-20T13:49:54.6137785Z ├ 🌀 Uploading a8836cc9-9f49-42bd-ad99-4162b410bcd9.3ef9d862fa986d83.sql
-2026-12-20T13:49:55.2161941Z │ 🌀 Uploading complete.
-2026-12-20T13:49:55.2162864Z │
-2026-12-20T13:49:55.5452147Z 🌀 Starting import...
-2026-12-20T13:49:55.5452990Z 🌀 Processed 88 queries.
-2026-12-20T13:49:55.5454208Z 🚣 Executed 88 queries in 2.91ms (0 rows read, 176 rows written)
-2026-12-20T13:49:55.5455546Z    Database is currently at bookmark 00005bc7-00000196-00005147-8aa4528734c1f41d647bedfc2ddaa707.
-2026-12-20T13:49:55.5456690Z [
-2026-12-20T13:49:55.5458385Z   {
-2026-12-20T13:49:55.5458905Z     "results": [
-2026-12-20T13:49:55.5459387Z       {
-2026-12-20T13:49:55.5459920Z         "Total queries executed": 88,
-2026-12-20T13:49:55.5460512Z         "Rows read": 0,
-2026-12-20T13:49:55.5461033Z         "Rows written": 176,
-2026-12-20T13:49:55.5461678Z         "Database size (MB)": "81.53"
-2026-12-20T13:49:55.5462284Z       }
-2026-12-20T13:49:55.5462716Z     ],
-2026-12-20T13:49:55.5463167Z     "success": true,
-2026-12-20T13:49:55.5464090Z     "finalBookmark": "00005bc7-00000196-00005147-8aa4528734c1f41d647bedfc2ddaa707",
-2026-12-20T13:49:55.5464999Z     "meta": {
-2026-12-20T13:49:55.5465447Z       "served_by": "v3-prod",
-2026-12-20T13:49:55.5466057Z       "served_by_region": "ENAM",
-2026-12-20T13:49:55.5466709Z       "served_by_colo": "ORD",
-2026-12-20T13:49:55.5467272Z       "served_by_primary": true,
-2026-12-20T13:49:55.5467785Z       "timings": {
-2026-12-20T13:49:55.5468484Z         "sql_duration_ms": 2.9072
-2026-12-20T13:49:55.5469026Z       },
-2026-12-20T13:49:55.5469853Z       "duration": 2.9072,
-2026-12-20T13:49:55.5470401Z       "changes": 88,
-2026-12-20T13:49:55.5470903Z       "last_row_id": 3087,
-2026-12-20T13:49:55.5471440Z       "changed_db": true,
-2026-12-20T13:49:55.5471976Z       "size_after": 81526784,
-2026-12-20T13:49:55.5472505Z       "rows_read": 0,
-2026-12-20T13:49:55.5473001Z       "rows_written": 176,
-2026-12-20T13:49:55.5473530Z       "num_tables": 55,
-2026-12-20T13:49:55.5474006Z       "total_attempts": 1
-2026-12-20T13:49:55.5474465Z     }
-2026-12-20T13:49:55.5474874Z   }
-2026-12-20T13:49:55.5475277Z ]
-2026-12-20T13:49:55.5897431Z links records=711 official=422 topic_linked=648 topic=2842 unresolved_codes=14 ['059UAP000010', '059UAP00009', 'DOW-UAP-PR160', 'DOW-UAP-PR171', 'DOW-UAP-PR172', 'DOW-UAP-PR173', 'FBI-UAP-024', 'FBI-UAP-026', 'FBI-UAP-027', 'NASA-UAP-D026', 'NASA-UAP-D027', 'NASA-UAP-D028', 'NASA-UAP-D029', 'TAG:AAWSAP']
+===== step at line 879: 2026-12-20T11:53:17.5253807Z ##[group]Run set -o pipefail =====
+-- FAIL/Traceback/Error lines (first 60) --
+2026-12-20T11:55:23.6138503Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D155-Air_Intelligence_Information_Report_Saudi_Arabia-1957.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6142049Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D174-Utah_Ranch_Investigation_Report_April_2010.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6145407Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D176-Triangular_UAP_AARO_MFR_2026.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6148748Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D177_Unresolved_UAP_Report_Catalina_Island-1955.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6151869Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D178_Unresolved_UAP_Report_Catalina_Island-1953.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6154651Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D179_Unresolved_UAP_Report_Catalina_Island-1952.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6156462Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D181_Unresolved_UAP_Report_Catalina_Island-1949.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6157949Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/FBI-UAP-D043-FD_302_Unidentified_Aerial_Object_Observation_Report-2026.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6159732Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D042-Range-Fouler-Debrief-Arabian-Gulf-2023.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6161162Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D156-Air_Intelligence_Information_Report_Guam-1956.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6162606Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D157-Air-Intelligence_Information-Report-Italy-1953.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6164300Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D158-Flying_Object_Report_Canada-1953.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6165687Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D159-Air_Intelligence_Information_Report_Germany-1953.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6167052Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D160-Air_Intelligence_Information_Report_Morocco-1953.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6168642Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D161-Air_Intelligence_Information_Report_Alaska-1953.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6169989Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D162-Air_Intelligence_Information_Report_Alaska-1953.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6171574Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D163-Air_Intelligence_Information_Report_Sweden-1953.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6172849Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D164-Flying_Object_Report_Indiana-1954.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6174130Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D166-MUFON-Reports_Prepared_for_BAASS-November_2008.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6175358Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D167-Project_Capella-December-2008.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6176580Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D168-BAASS_Project_Management_Plan-December_2008.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6177712Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D169-BAASS_Monthly_Report-March_2009.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6179213Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D170-BAASS_Montly_Report_April_2009.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6180335Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D171-BAASS_Monthly_Report_June_2009.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6181452Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D173-BAASS_Monthly_Report_November_2009.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6182721Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D175-BAASS_Self-Assessment_of_UAP_Analysis_Capabilities_November_2010.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6184153Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D180_Final-Personnel-Record-for-McCoy-Howard-M-US-Air-Force-1954.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6185633Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/EOP-UAP-D002-Memo_on_Interagency_Coordination_for_the_Recovery_of_Foreign_Materiel-May_1963.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6187045Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/USG-UAP-D002-Interagency_Correspondence_Concerning_Space_Fragments-1962_1964.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6188739Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/CIA-UAP-D027-Office_of_Scientific_Intelligence_Briefing_on_Flying_Saucers-1952.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6189992Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/CIA-UAP-D029-Official_Diary_Entry_on_Flying_Saucers-1952.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6191152Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D165-Unresolved_Radar_Detection_North_America-2023.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6192361Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D190-Air_Intelligence_Information_Report_Massachusetts-1957.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6193577Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D197-Air_Intelligence_Information_Report_Michigan-1957.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6195254Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/CIA-UAP-D024-Approval_in_Principle_Research_Concerned_with_UFOs-1952.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6196881Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/CIA-UAP-D025-Proposal_to_Consider_Psychological_Warfare_Implications_of_UFO_Related_Issues-1952.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6199233Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/CIA-UAP-D026-Summary_Assessment_of_Flying_Saucers-1952.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6201009Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/CIA-UAP-D028-Assessment_of_National_Security_Issues_Relating_to_Flying_Saucers-1952.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6202422Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D182-AAWSAP_Statement_of_Work_August-2008.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6203783Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D183-Correspondence_from_Senator_Harry_Reid_June_24-2009.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6205470Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D184-AAWSAP_Talking_Paper_for_Senator_Reid_Engagement_May-2009.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6207059Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D185-Review_of_AAWSAP_Special_Access_Program_Request_November-2009.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6208685Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D186-DIA_Information_Memorandum_on_AATIP_AAWSAP_December-2010.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6210182Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D187-DIA_Talking_Paper_for_Senator_Reid_Engagement_January-2009.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6211624Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D188-Review_of_AAWSAP_Contract_Deliverables_October-2009.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6212950Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D189-Air_Intelligence_Information_Report_Virginia-1957.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6214369Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D191-Air_Intelligence_Information_Report_Texas-1957.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6215784Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D192-Air_Intelligence_Information_Report_Nebraska-1957.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6217101Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D193-Air_Intelligence_Information_Report_New_Mexico-1957.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6218711Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D194-Air_Intelligence_Information_Report_New_Mexico-1957.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6220173Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D195-Air_Intelligence_Information_Report_New_Mexico-1957.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6221569Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D196-Air_Intelligence_Information_Report_Washington-1957.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6222914Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D198-Air_Intelligence_Information_Report_Japan-1957.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6224323Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D199-Air_Intelligence_Information_Report_Iran-1957.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6225651Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D200-Air_Intelligence_Information_Report_Peru-1957.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6226979Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D201-Air_Intelligence_Information_Report_Iran-1957.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6228493Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D202-Air_Intelligence_Information_Report_Peru-1957.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6229857Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D203-Air_Intelligence_Information_Report_California-1957.jpg: HTTP Error 404: 
+2026-12-20T11:55:45.5477508Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D204-Air_Intelligence_Information_Report_Virginia-1957.jpg: HTTP Error 404: 
+2026-12-20T11:55:45.5481961Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D205_Air_Intelligence_Information_Report_Japan-1956.jpg: HTTP Error 404: 
+-- last 150 lines --
+2026-12-20T11:55:23.6138503Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D155-Air_Intelligence_Information_Report_Saudi_Arabia-1957.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6142049Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D174-Utah_Ranch_Investigation_Report_April_2010.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6145407Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D176-Triangular_UAP_AARO_MFR_2026.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6148748Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D177_Unresolved_UAP_Report_Catalina_Island-1955.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6151869Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D178_Unresolved_UAP_Report_Catalina_Island-1953.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6154651Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D179_Unresolved_UAP_Report_Catalina_Island-1952.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6156462Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D181_Unresolved_UAP_Report_Catalina_Island-1949.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6157949Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/FBI-UAP-D043-FD_302_Unidentified_Aerial_Object_Observation_Report-2026.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6159732Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D042-Range-Fouler-Debrief-Arabian-Gulf-2023.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6161162Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D156-Air_Intelligence_Information_Report_Guam-1956.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6162606Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D157-Air-Intelligence_Information-Report-Italy-1953.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6164300Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D158-Flying_Object_Report_Canada-1953.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6165687Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D159-Air_Intelligence_Information_Report_Germany-1953.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6167052Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D160-Air_Intelligence_Information_Report_Morocco-1953.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6168642Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D161-Air_Intelligence_Information_Report_Alaska-1953.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6169989Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D162-Air_Intelligence_Information_Report_Alaska-1953.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6171574Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D163-Air_Intelligence_Information_Report_Sweden-1953.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6172849Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D164-Flying_Object_Report_Indiana-1954.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6174130Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D166-MUFON-Reports_Prepared_for_BAASS-November_2008.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6175358Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D167-Project_Capella-December-2008.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6176580Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D168-BAASS_Project_Management_Plan-December_2008.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6177712Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D169-BAASS_Monthly_Report-March_2009.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6179213Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D170-BAASS_Montly_Report_April_2009.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6180335Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D171-BAASS_Monthly_Report_June_2009.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6181452Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D173-BAASS_Monthly_Report_November_2009.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6182721Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D175-BAASS_Self-Assessment_of_UAP_Analysis_Capabilities_November_2010.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6184153Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D180_Final-Personnel-Record-for-McCoy-Howard-M-US-Air-Force-1954.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6185633Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/EOP-UAP-D002-Memo_on_Interagency_Coordination_for_the_Recovery_of_Foreign_Materiel-May_1963.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6187045Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/USG-UAP-D002-Interagency_Correspondence_Concerning_Space_Fragments-1962_1964.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6188739Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/CIA-UAP-D027-Office_of_Scientific_Intelligence_Briefing_on_Flying_Saucers-1952.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6189992Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/CIA-UAP-D029-Official_Diary_Entry_on_Flying_Saucers-1952.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6191152Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D165-Unresolved_Radar_Detection_North_America-2023.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6192361Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D190-Air_Intelligence_Information_Report_Massachusetts-1957.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6193577Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D197-Air_Intelligence_Information_Report_Michigan-1957.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6195254Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/CIA-UAP-D024-Approval_in_Principle_Research_Concerned_with_UFOs-1952.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6196881Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/CIA-UAP-D025-Proposal_to_Consider_Psychological_Warfare_Implications_of_UFO_Related_Issues-1952.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6199233Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/CIA-UAP-D026-Summary_Assessment_of_Flying_Saucers-1952.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6201009Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/CIA-UAP-D028-Assessment_of_National_Security_Issues_Relating_to_Flying_Saucers-1952.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6202422Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D182-AAWSAP_Statement_of_Work_August-2008.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6203783Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D183-Correspondence_from_Senator_Harry_Reid_June_24-2009.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6205470Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D184-AAWSAP_Talking_Paper_for_Senator_Reid_Engagement_May-2009.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6207059Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D185-Review_of_AAWSAP_Special_Access_Program_Request_November-2009.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6208685Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D186-DIA_Information_Memorandum_on_AATIP_AAWSAP_December-2010.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6210182Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D187-DIA_Talking_Paper_for_Senator_Reid_Engagement_January-2009.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6211624Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D188-Review_of_AAWSAP_Contract_Deliverables_October-2009.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6212950Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D189-Air_Intelligence_Information_Report_Virginia-1957.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6214369Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D191-Air_Intelligence_Information_Report_Texas-1957.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6215784Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D192-Air_Intelligence_Information_Report_Nebraska-1957.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6217101Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D193-Air_Intelligence_Information_Report_New_Mexico-1957.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6218711Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D194-Air_Intelligence_Information_Report_New_Mexico-1957.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6220173Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D195-Air_Intelligence_Information_Report_New_Mexico-1957.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6221569Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D196-Air_Intelligence_Information_Report_Washington-1957.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6222914Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D198-Air_Intelligence_Information_Report_Japan-1957.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6224323Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D199-Air_Intelligence_Information_Report_Iran-1957.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6225651Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D200-Air_Intelligence_Information_Report_Peru-1957.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6226979Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D201-Air_Intelligence_Information_Report_Iran-1957.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6228493Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D202-Air_Intelligence_Information_Report_Peru-1957.jpg: HTTP Error 404: 
+2026-12-20T11:55:23.6229857Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D203-Air_Intelligence_Information_Report_California-1957.jpg: HTTP Error 404: 
+2026-12-20T11:55:45.5477508Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D204-Air_Intelligence_Information_Report_Virginia-1957.jpg: HTTP Error 404: 
+2026-12-20T11:55:45.5481961Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D205_Air_Intelligence_Information_Report_Japan-1956.jpg: HTTP Error 404: 
+2026-12-20T11:55:45.5485634Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D206_Unresolved_UAP_Report_California-1953.jpg: HTTP Error 404: 
+2026-12-20T11:55:45.5489747Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D207-Unresolved_UAP_Report_California-1956.jpg: HTTP Error 404: 
+2026-12-20T11:55:45.5492606Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D208-Unresolved_UAP_Report_California-1965.jpg: HTTP Error 404: 
+2026-12-20T11:55:45.5495357Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D209_Unresolved_UAP_Report_California-1955.jpg: HTTP Error 404: 
+2026-12-20T11:55:45.5498542Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D210_Unresolved_UAP_Report_California-1957.jpg: HTTP Error 404: 
+2026-12-20T11:55:45.5501422Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D211_Unresolved_UAP_Report_California-1956.jpg: HTTP Error 404: 
+2026-12-20T11:55:45.5503759Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D212-Unresolved_UAP_Report_California-1966.jpg: HTTP Error 404: 
+2026-12-20T11:55:45.5506042Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D213-Unresolved_UAP_Report_California-1949.jpg: HTTP Error 404: 
+2026-12-20T11:55:45.5508717Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D215-Air_Intelligence_Information_Report_Washington_D.C-1952.jpg: HTTP Error 404: 
+2026-12-20T11:55:45.5511166Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D218-Air_Intelligence_Information_Report_Maryland-1952.jpg: HTTP Error 404: 
+2026-12-20T11:55:45.5513375Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D226-Air_Intelligence_Information_Report_Virginia-1952.jpg: HTTP Error 404: 
+2026-12-20T11:55:45.5515563Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D233-Excerpt_from_USAF_UFO_Report_Virginia-1952.jpg: HTTP Error 404: 
+2026-12-20T11:55:45.5517587Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D245-Flying_Object_Report_Maryland-1952.jpg: HTTP Error 404: 
+2026-12-20T11:55:45.5519778Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D250-Project_Blue_Book_Case_File_Virginia-1952.jpg: HTTP Error 404: 
+2026-12-20T11:55:45.5521818Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D251-Project_Blue_Book_Case_File_Virginia-1952.jpg: HTTP Error 404: 
+2026-12-20T11:55:45.5523851Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D258-Project_Blue_Book_Case_File_Washington_DC-1952.jpg: HTTP Error 404: 
+2026-12-20T11:55:45.5525885Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D261-Project_Blue_Book_Case_File_Virginia-1952.jpg: HTTP Error 404: 
+2026-12-20T11:55:45.5527720Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D276-MFR_Reviewed_UAP_Smoke.jpg: HTTP Error 404: 
+2026-12-20T11:55:45.5529706Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D214-US_Air_Force_Flying_Discs_File-1952.jpg: HTTP Error 404: 
+2026-12-20T11:55:45.5531775Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D216- Air_Intelligence_Information_Report_Washington_ DC-1952.jpg: HTTP Error 404: 
+2026-12-20T11:55:45.5534007Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D217-Air_Intelligence_Information_Report_Washington_DC-1952.jpg: HTTP Error 404: 
+2026-12-20T11:55:45.5536175Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D219- Air_Intelligence_Information_Report_Virginia-1952.jpg: HTTP Error 404: 
+2026-12-20T11:55:45.5538510Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D220-Air_Intelligence_Information_Report_Maryland-1952.jpg: HTTP Error 404: 
+2026-12-20T11:55:45.5540699Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D221-Air_Intelligence_Information_Report_Virginia-1952.jpg: HTTP Error 404: 
+2026-12-20T11:55:45.5543172Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D222-Air_Intelligence_Information_Report_Virginia-1952.jpg: HTTP Error 404: 
+2026-12-20T11:55:45.5545370Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D223-Air_Intelligence_Information_Report_Washington_DC-1952.jpg: HTTP Error 404: 
+2026-12-20T11:55:45.5547542Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D224-Air_Intelligence_Information_Report_ Virginia-1952.jpg: HTTP Error 404: 
+2026-12-20T11:55:45.5549913Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D225-Air_Intelligence_Information_Report_Washington_DC-1952.jpg: HTTP Error 404: 
+2026-12-20T11:55:45.5552098Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D227-Air_Intelligence_Information_Report_Virginia-1952.jpg: HTTP Error 404: 
+2026-12-20T11:55:45.5554484Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D228-Air_Intelligence_Information_Report_Virginia-1952.jpg: HTTP Error 404: 
+2026-12-20T11:55:45.5556550Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D229-Flying_Object_Report_Virginia-1952.jpg: HTTP Error 404: 
+2026-12-20T11:55:45.5558709Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D230-Flying_Object_Report_Washington_DC-1952.jpg: HTTP Error 404: 
+2026-12-20T11:55:45.5560703Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D231-Flying_Object_Report_Washington_DC-1952.jpg: HTTP Error 404: 
+2026-12-20T11:55:45.5562531Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D232-Flying_Object_Report_Washington_DC-1952.jpg: HTTP Error 404: 
+2026-12-20T11:55:45.5564352Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D234-Flying_Object_Report_Washington_DC-1952.jpg: HTTP Error 404: 
+2026-12-20T11:55:45.5566233Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D235-Flying_Object_Report_Virginia_and_West_Virginia-1952.jpg: HTTP Error 404: 
+2026-12-20T11:55:45.5568546Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D236-Flying_Object_Report_Virginia-1952.jpg: HTTP Error 404: 
+2026-12-20T11:55:45.5570568Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D237-Flying_Object_Report_Washington_DC-1952.jpg: HTTP Error 404: 
+2026-12-20T11:55:45.5572390Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D238- Flying_Object_Report_Washington_DC-1952.jpg: HTTP Error 404: 
+2026-12-20T11:55:45.5573567Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D239-Flying_Object_Report_Washington_DC-1952.jpg: HTTP Error 404: 
+2026-12-20T11:55:45.5574609Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D240-Flying_Object_Report_Maryland-1952.jpg: HTTP Error 404: 
+2026-12-20T11:55:45.5575635Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D241-Flying_Object_Report_Maryland-1952.jpg: HTTP Error 404: 
+2026-12-20T11:55:45.5576666Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D242-Flying_Object_Report_Virginia-1952.jpg: HTTP Error 404: 
+2026-12-20T11:55:45.5577699Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D243-Flying_Object_Report_Maryland-1952.jpg: HTTP Error 404: 
+2026-12-20T11:55:45.5579025Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D244-Flying_Object_Report_Virginia-1952.jpg: HTTP Error 404: 
+2026-12-20T11:55:45.5580061Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D246-Flying_Object_Report_Washington_DC-1952.jpg: HTTP Error 404: 
+2026-12-20T11:55:45.5581116Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D247-Project_Blue_Book_Case_File_Virginia-1952.jpg: HTTP Error 404: 
+2026-12-20T11:55:45.5582210Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D248-Project_Blue_Book_Case_File_Maryland-1952.jpg: HTTP Error 404: 
+2026-12-20T11:55:45.5583304Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D249-Project_Blue_Book_Case_File_Maryland-1952.jpg: HTTP Error 404: 
+2026-12-20T11:55:45.5584410Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D252-Project_Blue_Book_Case_File_Washington_ DC-1952.jpg: HTTP Error 404: 
+2026-12-20T11:55:45.5585736Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D253-Project_Blue_Book_Case_File_Virginia-1952.jpg: HTTP Error 404: 
+2026-12-20T11:55:45.5586809Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D254-Project_Blue_Book_Case_File_Virginia-1952.jpg: HTTP Error 404: 
+2026-12-20T11:55:45.5587905Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D255-Project_Blue_Book_Case_File_Washington_ DC-1952.jpg: HTTP Error 404: 
+2026-12-20T11:55:45.5589285Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D256-Project_Blue_Book_Case_File_Washington_DC-1952.jpg: HTTP Error 404: 
+2026-12-20T11:55:45.5591137Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D257-Project_Blue_Book_Case_File_Washington_DC-1952.jpg: HTTP Error 404: 
+2026-12-20T11:55:45.5593375Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D259-Project_Blue_Book_Case_File_Washington_DC-1952.jpg: HTTP Error 404: 
+2026-12-20T11:55:45.5594970Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D260-Project_Blue_Book_Case_File_Washington_DC-1952.jpg: HTTP Error 404: 
+2026-12-20T11:55:45.5596071Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D262-Project_Blue_Book_Case_File_Virginia-1952.jpg: HTTP Error 404: 
+2026-12-20T11:55:45.5597156Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D263-Project_Blue_Book_Case_File_Virginia-1952.jpg: HTTP Error 404: 
+2026-12-20T11:55:45.5598507Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D264-Project_Blue_Book_Case_File_Washington_ DC-1952.jpg: HTTP Error 404: 
+2026-12-20T11:55:57.1281381Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D265-Project_Blue_Book_July_1952_File_Folder_1_ Washington_DC-1952.jpg: HTTP Error 404: 
+2026-12-20T11:55:57.1283325Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D266- Project_Blue_Book_July_1952_File_Folder_2_Washington_DC-1952.jpg: HTTP Error 404: 
+2026-12-20T11:55:57.1285202Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D267-General_Samford_Press_Conference_Transcript_Washington_DC-1952.jpg: HTTP Error 404: 
+2026-12-20T11:55:57.1287003Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D268-US_Navy_Aviation_Hazard_Report_Atlantic_Ocean-2013.jpg: HTTP Error 404: 
+2026-12-20T11:55:57.1289401Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D269-US_Navy_Aviation_Hazard_Report_Atlantic_Ocean-2013.jpg: HTTP Error 404: 
+2026-12-20T11:55:57.1291124Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D270-US_Navy_Aviation_Hazard_Report_Atlantic_Ocean-2014.jpg: HTTP Error 404: 
+2026-12-20T11:55:57.1292829Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D271-US-Navy_Aviation_Hazard_Report_Atlantic_Ocean-2013.jpg: HTTP Error 404: 
+2026-12-20T11:55:57.1294526Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D272- US_Navy_Aviation_Hazard_Report_Atlantic_Ocean-2014.jpg: HTTP Error 404: 
+2026-12-20T11:55:57.1296205Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D273-US_Navy_Aviation_Hazard_Report_Atlantic_Ocean-2014.jpg: HTTP Error 404: 
+2026-12-20T11:55:57.1297878Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D274-US_Navy_Aviation_Hazard_Report_Atlantic_Ocean-2019.jpg: HTTP Error 404: 
+2026-12-20T11:55:57.1299558Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D275-US_Navy_Aviation_Hazard_Report_Atlantic_Ocean-2014.jpg: HTTP Error 404: 
+2026-12-20T11:55:57.1300905Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/DOW-UAP-D277-Flying_Sacuers_March_1948_to_July_1952.jpg: HTTP Error 404: 
+2026-12-20T11:55:57.1302230Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/FAA-UAP-D001-SkyWatch_Incident_Report_Atlantic_Ocean-2015.jpg: HTTP Error 404: 
+2026-12-20T11:55:57.1303598Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/FAA-UAP-D002-SkyWatch_Incident_Report_Atlantic_Ocean-2016.jpg: HTTP Error 404: 
+2026-12-20T11:55:57.1305252Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/FAA-UAP-D003-SkyWatch_Incident_Report_Atlantic_Ocean-2016.jpg: HTTP Error 404: 
+2026-12-20T11:55:57.1306604Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/FAA-UAP-D004-SkyWatch_Incident_Report_Atlantic_Ocean-2016.jpg: HTTP Error 404: 
+2026-12-20T11:55:57.1307948Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/FAA-UAP-D005-SkyWatch_Incident_Report_Atlantic_Ocean-2020.jpg: HTTP Error 404: 
+2026-12-20T11:55:57.1310109Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/FAA-UAP-D006-SkyWatch_Incident_Report_Pacific_Ocean-2022.jpg: HTTP Error 404: 
+2026-12-20T11:55:57.1311371Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/FAA-UAP-D007-SkyWatch_Incident_Report_Virginia-2023.jpg: HTTP Error 404: 
+2026-12-20T11:55:57.1312805Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/FAA-UAP-D008-SkyWatch_Incident_Report_Vermont-2023.jpg: HTTP Error 404: 
+2026-12-20T11:55:57.1314032Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/FAA-UAP-D009-SkyWatch_Incident_Report_Arizona-2023.jpg: HTTP Error 404: 
+2026-12-20T11:55:57.1315249Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/FAA-UAP-D010-SkyWatch_Incident_Report_California-2023.jpg: HTTP Error 404: 
+2026-12-20T11:55:57.1316450Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/FAA-UAP-D011-SkyWatch_Incident_Report_Florida-2024.jpg: HTTP Error 404: 
+2026-12-20T11:55:57.1317649Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/FAA-UAP-D012-SkyWatch_Incident_Report_California-2024.jpg: HTTP Error 404: 
+2026-12-20T11:55:57.1319356Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/NARA-UAP-D001-George_W_Bush_Presidential_Library_Informal_Correspondence_Concerning_UFO_Recovery_2006.jpg: HTTP Error 404: 
+2026-12-20T11:55:57.1321021Z small FAIL https://assets.realufo.org/pdf-thumbs/wargov/NARA-UAP-D002-George_W_Bush_Presidential_Library_Informal_Correspondence_Concerning_a_Flying_Disk_Observation_2004.jpg: HTTP Error 404: 
+2026-12-20T11:55:57.1321977Z small 400px: made=0 failed=146 of 737
+2026-12-20T11:55:57.1322308Z durations: probed=0/0
+2026-12-20T11:55:57.1322569Z crops: barred=0/0
+2026-12-20T11:55:57.1322897Z rendered=0 failed=146 out=/tmp/realufo-thumbs
+2026-12-20T11:55:57.1536956Z ##[error]Process completed with exit code 1.
+
+===== step at line 8108: 2026-12-20T13:49:55.6144907Z ##[group]Run set -o pipefail =====
+-- FAIL/Traceback/Error lines (first 60) --
+-- last 150 lines --
 2026-12-20T13:49:55.6144907Z ##[group]Run set -o pipefail
 2026-12-20T13:49:55.6145354Z ^[[36;1mset -o pipefail^[[0m
 2026-12-20T13:49:55.6145744Z ^[[36;1mif [ "$LIVE" = "true" ]; then^[[0m
@@ -237,32 +253,8 @@ failed step: showcase
 2026-12-20T13:50:08.7471506Z   text: This document, titled DOW-UAP-D277- Flying_Saucers_March_1948_to_July_1952, is a compilation of declassified government records including newspaper clippings, Air Force intelligence reports, FBI memoranda, and correspondence.
 2026-12-20T13:50:08.7473965Z kokoro voice SKIP: module 'torch.jit' has no attribute 'script'
 2026-12-20T13:50:09.7097570Z ##[error]Process completed with exit code 1.
-2026-12-20T13:50:09.7147100Z ##[group]Run set -o pipefail
-2026-12-20T13:50:09.7147482Z ^[[36;1mset -o pipefail^[[0m
-2026-12-20T13:50:09.7147771Z ^[[36;1mif [ "$LIVE" = "true" ]; then^[[0m
-2026-12-20T13:50:09.7148490Z ^[[36;1m  python indexnow.py --since-hours 26 | tee -a ingest-summary.txt^[[0m
-2026-12-20T13:50:09.7148929Z ^[[36;1melse^[[0m
-2026-12-20T13:50:09.7149313Z ^[[36;1m  python indexnow.py --since-hours 26 --dry-run | tee -a ingest-summary.txt^[[0m
-2026-12-20T13:50:09.7149773Z ^[[36;1mfi^[[0m
-2026-12-20T13:50:09.7187887Z shell: /usr/bin/bash -e {0}
-2026-12-20T13:50:09.7188430Z env:
-2026-12-20T13:50:09.7188769Z   pythonLocation: /opt/hostedtoolcache/Python/3.11.18/x64
-2026-12-20T13:50:09.7189302Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.11.18/x64/lib/pkgconfig
-2026-12-20T13:50:09.7189817Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
-2026-12-20T13:50:09.7190276Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
-2026-12-20T13:50:09.7190780Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
-2026-12-20T13:50:09.7191248Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.11.18/x64/lib
-2026-12-20T13:50:09.7191887Z   CLOUDFLARE_API_TOKEN: ***
-2026-12-20T13:50:09.7192259Z   CLOUDFLARE_ACCOUNT_ID: ***
-2026-12-20T13:50:09.7192567Z   LIVE: true
-2026-12-20T13:50:09.7192825Z ##[endgroup]
-2026-12-20T13:50:13.7840052Z indexnow: nothing changed
-2026-12-20T13:50:13.8017972Z ##[group]Run actions/upload-artifact@v4
-2026-12-20T13:50:13.8018553Z with:
-2026-12-20T13:50:13.8018783Z   name: ingest-summary
-2026-12-20T13:50:13.8019060Z   path: crawler/ingest-summary.txt
-2026-12-20T13:50:13.8019366Z   if-no-files-found: warn
-2026-12-20T13:50:13.8019658Z   compression-level: 6
+
+===== log tail (last 40 of 8207) =====
 2026-12-20T13:50:13.8019920Z   overwrite: false
 2026-12-20T13:50:13.8020167Z   include-hidden-files: false
 2026-12-20T13:50:13.8020435Z env:

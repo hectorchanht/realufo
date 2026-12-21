@@ -1,5 +1,6 @@
-event=push run=50744621440 ids=[]
-  File "<string>", line 1
-    import json;print(' '.join(str(r['databaseId']) for r in json.load(open('/tmp/list.json')) if r['conclusion']=='failure'][:6]))
-                                                                                                                            ^
-SyntaxError: closing parenthesis ']' does not match opening parenthesis '('
+event=push run=50744952871 ids=[50621471693
+50483263655
+50293981793
+50055425972
+49852318030
+49698544928]
