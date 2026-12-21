@@ -46,9 +46,13 @@ jobs:
           mkdir -p /tmp/out
           ids="${RUN_ID:-$RUNS}"
           if [ -z "$ids" ]; then
-            ids=$(gh run list -R "$REPO" -w ingest -s failure -L 6 --json databaseId -q '.[].databaseId')
+            gh run list -R "$REPO" -w ingest.yml -L 10 --json databaseId,conclusion > /tmp/list.json 2>/tmp/list.err || true
+            ids=$(python3 -c "import json;print(' '.join(str(r['databaseId']) for r in json.load(open('/tmp/list.json')) if r['conclusion']=='failure'][:6]))" 2>>/tmp/list.err || true)
           fi
-          test -n "$ids" || { echo "no failed ingest runs to record"; exit 0; }
+          { echo "event=$GITHUB_EVENT_NAME run=$GITHUB_RUN_ID ids=[$ids]"; cat /tmp/list.err 2>/dev/null || true; } > /tmp/out/_last-run.txt
+          cat /tmp/out/_last-run.txt
+          # push/dispatch always means "record something": an empty list is a broken watcher, not a quiet day
+          test -n "$ids" || { echo "no ingest runs found to record"; exit 1; }
           for id in $ids; do
             f="/tmp/out/$id.log"
             gh run view "$id" -R "$REPO" --json conclusion,createdAt,headSha,jobs \
@@ -71,11 +75,12 @@ jobs:
             echo "recorded $id: $(wc -l < "$f") lines"
           done
       - name: Append to metrics history branch
+        if: always()
         env:
           PUSH_URL: https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git
         run: |
           set -e
-          ls /tmp/out/*.log >/dev/null 2>&1 || { echo "nothing to record"; exit 0; }
+          ls /tmp/out/_last-run.txt >/dev/null 2>&1 || { echo "nothing to record"; exit 1; }
           rm -rf data && mkdir data && cd data
           git init -q
           git config user.name "muse-metrics"
@@ -83,7 +88,7 @@ jobs:
           git remote add origin "$PUSH_URL"
           for i in 1 2 3; do
             git fetch -q origin ops/metrics && git checkout -q -B ops/metrics origin/ops/metrics
-            mkdir -p ingest-failures && cp /tmp/out/*.log ingest-failures/
+            mkdir -p ingest-failures && cp /tmp/out/* ingest-failures/
             # keep the newest 30 runs
             ls -1 ingest-failures/*.log | sort -t/ -k2 -n | head -n -30 | xargs -r git rm -q
             git add ingest-failures
@@ -94,6 +99,6 @@ jobs:
             sleep 5
           done
           git fetch -q origin ops/metrics
-          for f in /tmp/out/*.log; do
+          for f in /tmp/out/*; do
             git cat-file -e "origin/ops/metrics:ingest-failures/$(basename "$f")" || { echo "not recorded: $f"; exit 1; }
           done
