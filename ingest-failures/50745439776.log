@@ -1,0 +1,61 @@
+run 2026-12-21T06:45:03Z failure sha a218c41b46afc5245ac0a7f5fdf3238d03114961
+failed step: smoke
+
+===== step at line 0: ﻿2026-12-21T06:46:15.9190239Z ##[group]Run python -m ingest.kokoro_voice --smoke =====
+-- FAIL/Traceback/Error lines (first 60) --
+2026-12-21T06:46:24.2723286Z kokoro voice SKIP: AttributeError: module 'torch.jit' has no attribute 'script' [output.py:9 <- encoder.py:11 <- __init__.py:8 <- config.py:3]
+-- last 150 lines --
+﻿2026-12-21T06:46:15.9190239Z ##[group]Run python -m ingest.kokoro_voice --smoke
+2026-12-21T06:46:15.9190708Z ^[[36;1mpython -m ingest.kokoro_voice --smoke^[[0m
+2026-12-21T06:46:15.9232311Z shell: /usr/bin/bash -e {0}
+2026-12-21T06:46:15.9232607Z env:
+2026-12-21T06:46:15.9232895Z   pythonLocation: /opt/hostedtoolcache/Python/3.11.18/x64
+2026-12-21T06:46:15.9233353Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.11.18/x64/lib/pkgconfig
+2026-12-21T06:46:15.9233793Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+2026-12-21T06:46:15.9234190Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+2026-12-21T06:46:15.9234591Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+2026-12-21T06:46:15.9234982Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.11.18/x64/lib
+2026-12-21T06:46:15.9235336Z ##[endgroup]
+2026-12-21T06:46:20.2365568Z Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+2026-12-21T06:46:20.3262979Z /opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/torch/nn/modules/rnn.py:1012: UserWarning: dropout option adds dropout after all but last recurrent layer, so non-zero dropout expects num_layers greater than 1, but got dropout=0.2 and num_layers=1
+2026-12-21T06:46:20.3264415Z   super().__init__("LSTM", *args, **kwargs)
+2026-12-21T06:46:20.3852840Z /opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/torch/nn/utils/weight_norm.py:145: FutureWarning: `torch.nn.utils.weight_norm` is deprecated in favor of `torch.nn.utils.parametrizations.weight_norm`.
+2026-12-21T06:46:20.3854159Z   WeightNorm.apply(module, name, dim)
+2026-12-21T06:46:23.5277881Z Collecting en-core-web-sm==3.8.0
+2026-12-21T06:46:23.7652537Z   Downloading en_core_web_sm-3.8.0-py3-none-any.whl (12.8 MB)
+2026-12-21T06:46:23.9236448Z      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 12.8/12.8 MB 112.5 MB/s  0:00:00
+2026-12-21T06:46:24.0326503Z Installing collected packages: en-core-web-sm
+2026-12-21T06:46:24.1253679Z Successfully installed en-core-web-sm-3.8.0
+2026-12-21T06:46:24.2720724Z ^[[38;5;2m✔ Download and installation successful^[[0m
+2026-12-21T06:46:24.2722179Z You can now load the package via spacy.load('en_core_web_sm')
+2026-12-21T06:46:24.2723286Z kokoro voice SKIP: AttributeError: module 'torch.jit' has no attribute 'script' [output.py:9 <- encoder.py:11 <- __init__.py:8 <- config.py:3]
+2026-12-21T06:46:24.2723969Z kokoro smoke: FAIL: no narration rendered
+2026-12-21T06:46:25.2947746Z ##[error]Process completed with exit code 1.
+
+===== log tail (last 40 of 26) =====
+﻿2026-12-21T06:46:15.9190239Z ##[group]Run python -m ingest.kokoro_voice --smoke
+2026-12-21T06:46:15.9190708Z ^[[36;1mpython -m ingest.kokoro_voice --smoke^[[0m
+2026-12-21T06:46:15.9232311Z shell: /usr/bin/bash -e {0}
+2026-12-21T06:46:15.9232607Z env:
+2026-12-21T06:46:15.9232895Z   pythonLocation: /opt/hostedtoolcache/Python/3.11.18/x64
+2026-12-21T06:46:15.9233353Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.11.18/x64/lib/pkgconfig
+2026-12-21T06:46:15.9233793Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+2026-12-21T06:46:15.9234190Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+2026-12-21T06:46:15.9234591Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+2026-12-21T06:46:15.9234982Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.11.18/x64/lib
+2026-12-21T06:46:15.9235336Z ##[endgroup]
+2026-12-21T06:46:20.2365568Z Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+2026-12-21T06:46:20.3262979Z /opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/torch/nn/modules/rnn.py:1012: UserWarning: dropout option adds dropout after all but last recurrent layer, so non-zero dropout expects num_layers greater than 1, but got dropout=0.2 and num_layers=1
+2026-12-21T06:46:20.3264415Z   super().__init__("LSTM", *args, **kwargs)
+2026-12-21T06:46:20.3852840Z /opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/torch/nn/utils/weight_norm.py:145: FutureWarning: `torch.nn.utils.weight_norm` is deprecated in favor of `torch.nn.utils.parametrizations.weight_norm`.
+2026-12-21T06:46:20.3854159Z   WeightNorm.apply(module, name, dim)
+2026-12-21T06:46:23.5277881Z Collecting en-core-web-sm==3.8.0
+2026-12-21T06:46:23.7652537Z   Downloading en_core_web_sm-3.8.0-py3-none-any.whl (12.8 MB)
+2026-12-21T06:46:23.9236448Z      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 12.8/12.8 MB 112.5 MB/s  0:00:00
+2026-12-21T06:46:24.0326503Z Installing collected packages: en-core-web-sm
+2026-12-21T06:46:24.1253679Z Successfully installed en-core-web-sm-3.8.0
+2026-12-21T06:46:24.2720724Z ^[[38;5;2m✔ Download and installation successful^[[0m
+2026-12-21T06:46:24.2722179Z You can now load the package via spacy.load('en_core_web_sm')
+2026-12-21T06:46:24.2723286Z kokoro voice SKIP: AttributeError: module 'torch.jit' has no attribute 'script' [output.py:9 <- encoder.py:11 <- __init__.py:8 <- config.py:3]
+2026-12-21T06:46:24.2723969Z kokoro smoke: FAIL: no narration rendered
+2026-12-21T06:46:25.2947746Z ##[error]Process completed with exit code 1.
