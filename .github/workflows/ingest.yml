@@ -81,10 +81,16 @@ jobs:
           path: |
             ~/.cache/pip
             ~/.cache/huggingface
-          key: kokoro-voice-v1
+          key: kokoro-voice-v2
       - name: voice deps
         if: ${{ !cancelled() }}
-        run: pip install -q torch --index-url https://download.pytorch.org/whl/cpu && pip install -q kokoro soundfile
+        # pinned (torch 2.16 broke Kokoro); bump only with a green voice-smoke.yml run
+        run: pip install -q -r crawler/ingest/requirements-voice.txt --extra-index-url https://download.pytorch.org/whl/cpu
+      # narration_wav() swallows errors (a clip ships without voice): fail loud here instead
+      - name: voice smoke
+        if: ${{ !cancelled() }}
+        working-directory: crawler
+        run: python -m ingest.kokoro_voice --smoke
       - name: clips
         if: ${{ !cancelled() }}
         working-directory: crawler

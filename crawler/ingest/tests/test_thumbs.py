@@ -85,3 +85,35 @@ def test_parse_redo_and_redo_sql():
     sql = thumbs.redo_sql({"id": "O'X", "key": "thumbs/wargov/O'X-p8.jpg"})
     assert sql == ("UPDATE assets SET cdn_url='https://assets.realufo.org/thumbs/wargov/O''X-p8.jpg' "
                    "WHERE record_id='O''X' AND role='thumb';")
+
+def test_dangling_repairs_missing_thumb_files_in_place_and_leaves_present_ones():
+    from ingest.thumbs import dangling
+    B = "https://assets.realufo.org"
+    rows = [{**_row("P1", "application/pdf", f"{B}/pdfs/wargov/P1.pdf"), "thumb_url": f"{B}/pdf-thumbs/wargov/P1 a.jpg"},
+            {**_row("P1", "application/pdf", "orig"), "thumb_url": f"{B}/pdf-thumbs/wargov/P1 a.jpg"},  # one row per record
+            {**_row("P2", "application/pdf"), "thumb_url": f"{B}/pdf-thumbs/wargov/P2.jpg"}]
+    gone = {f"{B}/pdf-thumbs/wargov/P1 a.jpg"}
+    got = dangling(rows, missing=lambda u: u in gone)
+    assert [(r["id"], r["key"], r["fix"]) for r in got] == [("P1", "pdf-thumbs/wargov/P1 a.jpg", True)]
+    assert got[0]["cdn_url"].endswith("/pdfs/wargov/P1.pdf")  # rendered from the record's PDF
+
+def test_dangling_select_only_reads_live_thumbs_on_our_cdn():
+    from ingest.thumbs import DANGLING_SELECT
+    from ingest.models import R2_BASE
+    assert "r.status='live'" in DANGLING_SELECT and f"LIKE '{R2_BASE}/%'" in DANGLING_SELECT
+    assert "t.role='thumb'" in DANGLING_SELECT and "thumb_url" in DANGLING_SELECT
+
+def test_head_missing_is_true_only_on_404(monkeypatch):
+    import urllib.error, urllib.request
+    from ingest import fetch
+    def opener(code):
+        def f(req, timeout):
+            if code == 200:
+                return object()
+            if code is None:
+                raise TimeoutError("slow")
+            raise urllib.error.HTTPError(req.full_url, code, "x", {}, None)
+        return f
+    for code, want in ((404, True), (410, True), (200, False), (503, False), (None, False)):
+        monkeypatch.setattr(urllib.request, "urlopen", opener(code))
+        assert fetch.head_missing("https://assets.realufo.org/a b.jpg") is want, code

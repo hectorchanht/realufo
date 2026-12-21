@@ -9,6 +9,11 @@ pdf -> pdftoppm, the first non-blank of the first PAGES pages (black/grey scanne
 skipped). Output: 640px-wide JPEG at thumbs/<archive>/<id>.jpg.
 Idempotent: only records without a thumb row are selected.
 
+Dangling thumbs: a source can write a thumb row whose file was never rendered (wargov
+derives pdf-thumbs/wargov/<pdf>.jpg from the PDF name; build-pdf-thumbs.py was a manual
+step). Each run HEADs every live thumb on our CDN and renders the 404s at that same key,
+so the existing row starts working with no SQL write.
+
     python3 -m ingest.thumbs --redo DOW-UAP-D084:8 NARA-...   # replace existing PDF thumbs
 
 --redo re-renders the given records' thumbs (page PAGE, else the first non-blank one) under a
@@ -81,6 +86,13 @@ REDO_SELECT = """SELECT r.id, r.archive, r.kind, a.cdn_url, a.mime FROM records 
 JOIN assets a ON a.record_id=r.id AND a.role IN ('full','original')
 WHERE r.id IN ({ids}) ORDER BY r.kind, r.id, a.role='full' DESC"""
 
+# Live records with a thumb row on our CDN, plus the source to render it from.
+DANGLING_SELECT = """SELECT r.id, r.archive, r.kind, a.cdn_url, a.mime, t.cdn_url AS thumb_url FROM records r
+JOIN assets t ON t.record_id=r.id AND t.role='thumb'
+JOIN assets a ON a.record_id=r.id AND a.role IN ('full','original')
+WHERE r.status='live' AND t.cdn_url LIKE '""" + R2_BASE + """/%'
+ORDER BY r.kind, r.id, a.role='full' DESC"""
+
 # Every image a card can show (thumbSql in worker/lib/db.ts): thumbs, plus
 # image `full` assets used when a record has no thumb.
 SMALL_SELECT = """SELECT DISTINCT a.cdn_url FROM assets a JOIN records r ON r.id=a.record_id
@@ -123,6 +135,15 @@ def todo(rows, limit=None):
             continue
         per_kind[k] = per_kind.get(k, 0) + 1
         out.append({**r, "media": k, "key": f"thumbs/{r['archive']}/{r['id']}.jpg"})
+    return out
+
+def dangling(rows, missing, limit=None):
+    """DANGLING_SELECT rows -> todo rows for thumbs whose CDN file is gone (missing(url) is
+    True only on a 404), keyed at that same file so rendering it repairs the row in place."""
+    out = []
+    for r in todo(rows, limit):
+        if missing(r["thumb_url"]):
+            out.append({**r, "key": r["thumb_url"][len(R2_BASE) + 1:], "fix": True})
     return out
 
 def crop_filter(cropdetect_log: str) -> str:
@@ -218,8 +239,11 @@ def main(argv=None):
         rows = [{**r, "page": redo[r["id"]]} for r in todo(d1._d1_json(" ".join(REDO_SELECT.format(ids=ids).split())))]
     else:
         rows = todo(d1._d1_json(" ".join(SELECT.split())), args.limit)
+        fix = dangling(d1._d1_json(" ".join(DANGLING_SELECT.split())), fetch.head_missing, args.limit)
+        print(f"dangling thumbs (row points at a missing file): {len(fix)}")
+        rows += fix
     os.makedirs(args.out, exist_ok=True)
-    done, failed = [], 0
+    done, failed, local = [], 0, {}
     with tempfile.TemporaryDirectory() as work:
         for i, row in enumerate(rows, 1):
             out = os.path.join(args.out, f"{row['id']}.jpg")
@@ -229,8 +253,11 @@ def main(argv=None):
                     row["key"] = f"thumbs/{row['archive']}/{row['id']}-p{page}.jpg"
                 if not args.dry_run:
                     r2.put(row["key"], out, "image/jpeg")
-                done.append(row)
-                print(f"[{i}/{len(rows)}] ok   {row['media']:5} {row['id']} -> {row['key']}")
+                if row.get("fix"):  # a repaired dangling thumb already has its row
+                    local[f"{R2_BASE}/{row['key']}"] = out  # small pass: skip a stale CDN 404
+                else:
+                    done.append(row)
+                print(f"[{i}/{len(rows)}] {'fix ' if row.get('fix') else 'ok  '} {row['media']:5} {row['id']} -> {row['key']}")
             except Exception as e:
                 failed += 1
                 print(f"[{i}/{len(rows)}] FAIL {row['media']:5} {row['id']}: {e}")
@@ -243,7 +270,10 @@ def main(argv=None):
     def make(url, key):
         with tempfile.TemporaryDirectory() as w:
             src, out = os.path.join(w, "src"), os.path.join(args.out, key.replace("/", "_"))
-            fetch.download(url, src)
+            if url in local:
+                src = local[url]
+            else:
+                fetch.download(url, src)
             render_small(src, out)
             if not args.dry_run:
                 r2.put(key, out, "image/webp")

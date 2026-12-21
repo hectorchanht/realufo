@@ -36,4 +36,6 @@ jobs:
           python -c "import torch, kokoro; print('torch', torch.__version__, 'kokoro', kokoro.__version__ if hasattr(kokoro,'__version__') else '?')"
       - name: smoke
         working-directory: crawler
+        # 'latest' is a canary (unpinned torch/kokoro): it shows when a bump is safe, never fails the gate
+        continue-on-error: ${{ matrix.torch == 'latest' }}
         run: python -m ingest.kokoro_voice --smoke
