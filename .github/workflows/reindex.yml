@@ -5,9 +5,14 @@ name: reindex
 # then runs: fulltext → summaries → textindex → tldr → cards, and IndexNows
 # the changed doc pages. fulltext only rebuilds records missing a record_text
 # row, so the requeue is what makes it pick the ids up again.
+# Push trigger: ids added to crawler/ingest/data/reindex-queue.txt on main run live
+# (python -m ingest.reindex_queue), so a fix needs a commit, not a dispatch token.
 permissions:
   contents: read
 on:
+  push:
+    branches: [main]
+    paths: [crawler/ingest/data/reindex-queue.txt]
   workflow_dispatch:
     inputs:
       ids:
@@ -28,6 +33,7 @@ jobs:
     timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }   # push trigger diffs the queue file against github.event.before
       - uses: actions/setup-python@v5
         with: { python-version: "3.11" }
       - run: pip install -r crawler/ingest/requirements.txt
@@ -39,6 +45,7 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           IDS: ${{ github.event.inputs.ids }}
+          BEFORE: ${{ github.event.before }}
           # dry_run arrives as boolean true from the UI default, or the string
           # "true"/"false" via the API: live unless it is true in either form.
           LIVE: ${{ github.event.inputs.dry_run != true && github.event.inputs.dry_run != 'true' }}
@@ -47,6 +54,10 @@ jobs:
           case "${{ github.event.inputs.detect_stale }}" in
             true|True|TRUE) DETECT=1;; *) DETECT=0;;
           esac
+          if [ "${{ github.event_name }}" = "push" ]; then
+            IDS="$(python -m ingest.reindex_queue --before "$BEFORE")"
+            echo "queued in this push: $IDS"
+          fi
           INPUT_IDS="$IDS"
           if [ "$DETECT" = "1" ]; then
             # Every live PDF with a record_ocr marker whose stored record_text

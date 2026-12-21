@@ -117,3 +117,43 @@ def test_truncated_file_never_overwrites_the_mirror(tmp_path, world):
     world["r2"]["pdfs/aaro/f0.pdf"] = PDF_OLD
     assert rs.run(per_run=5, day=0, data_dir=d, queue_path=str(tmp_path / "q")) == {"rejected": 1}
     assert world["puts"] == []
+
+
+def _derived_db():
+    """In-memory D1 stand-in built from the real migration DDL of every table requeue_sql touches."""
+    import os, re, sqlite3
+    mig = os.path.join(os.path.dirname(__file__), "..", "..", "..", "db", "migrations")
+    want = {"record_ocr", "record_text", "text_index", "record_tldr"}
+    db = sqlite3.connect(":memory:")
+    db.execute("CREATE TABLE records (id TEXT PRIMARY KEY)")
+    db.execute("CREATE TABLE assets (record_id TEXT, role TEXT, cdn_url TEXT)")
+    for f in sorted(os.listdir(mig)):
+        for stmt in re.sub(r"--[^\n]*", "", open(os.path.join(mig, f)).read()).split(";"):
+            body = stmt.strip()
+            m = re.match(r"CREATE TABLE (?:IF NOT EXISTS )?(\w+)", body)
+            if m and m.group(1) in want:
+                db.execute(body); want.discard(m.group(1))
+    assert not want, f"migrations no longer define {want}"
+    for rid, url in (("A-1", "https://assets.realufo.org/pdfs/aaro/a1.pdf"),
+                     ("B-2", "https://assets.realufo.org/pdfs/aaro/b2.pdf")):
+        db.execute("INSERT INTO records VALUES (?)", (rid,))
+        db.execute("INSERT INTO assets VALUES (?, 'full', ?)", (rid, url))
+        db.execute("INSERT INTO record_ocr(record_id,pages,ocr_pages,chars,engine) VALUES (?,2,0,9,'pdf')", (rid,))
+        db.execute("INSERT INTO record_text(record_id,pages,total_pages) VALUES (?,'[]',2)", (rid,))
+        db.execute("INSERT INTO text_index(record_id,status) VALUES (?,'indexed')", (rid,))
+        db.execute("INSERT INTO record_tldr(record_id,bullets,one_liner,input_hash) VALUES (?,'[]','x','h')", (rid,))
+    return db
+
+
+def test_requeue_drops_every_derived_text_row_of_that_record_only():
+    # 2026-12-21: 24-F-1426 was re-mirrored, but its old record_text + TL;DR (quoting a name
+    # AARO has since redacted) stayed live: ocr keeps record_text when no page needs OCR,
+    # and fulltext/tldr only fill records that have no row.
+    db = _derived_db()
+    db.executescript(rs.requeue_sql("https://assets.realufo.org/pdfs/aaro/a1.pdf"))
+    def rows(t, rid): return db.execute(f"SELECT count(*) FROM {t} WHERE record_id=?", (rid,)).fetchone()[0]
+    for t in ("record_ocr", "record_text", "record_tldr"):
+        assert rows(t, "A-1") == 0, f"{t} kept stale row"
+        assert rows(t, "B-2") == 1, f"{t} lost an unrelated row"
+    status = dict(db.execute("SELECT record_id, status FROM text_index"))
+    assert status == {"A-1": "failed", "B-2": "indexed"}
