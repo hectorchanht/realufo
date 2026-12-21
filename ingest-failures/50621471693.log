@@ -1,0 +1,305 @@
+run 2026-12-20T11:51:56Z failure sha 3958b2aa8cec4b40d19050d8f864d112b80a6327
+failed step: thumbs
+failed step: showcase
+
+===== UNKNOWN STEP (8207 lines, last 300) =====
+2026-12-20T13:49:48.7199996Z 🌀 Executing on remote database realufo-db (a8836cc9-9f49-42bd-ad99-4162b410bcd9):
+2026-12-20T13:49:48.7202505Z 🌀 To execute on your local development database, remove the --remote flag from your wrangler command.
+2026-12-20T13:49:48.7233861Z Note: if the execution fails to complete, your DB will return to its original state and you can safely retry.
+2026-12-20T13:49:48.7238759Z ├ Checking if file needs uploading
+2026-12-20T13:49:49.0068986Z │
+2026-12-20T13:49:49.0091349Z ├ 🌀 Uploading a8836cc9-9f49-42bd-ad99-4162b410bcd9.183a9a2003c51c3d.sql
+2026-12-20T13:49:49.2959551Z │ 🌀 Uploading complete.
+2026-12-20T13:49:49.2960151Z │
+2026-12-20T13:49:49.6004932Z 🌀 Starting import...
+2026-12-20T13:49:49.6009491Z 🌀 Processed 500 queries.
+2026-12-20T13:49:49.6010553Z 🚣 Executed 500 queries in 7.64ms (0 rows read, 1000 rows written)
+2026-12-20T13:49:49.6011874Z    Database is currently at bookmark 00005bc7-00000184-00005147-bb93e6b81762b784d29a89d48f9a56dd.
+2026-12-20T13:49:49.6013282Z [
+2026-12-20T13:49:49.6014083Z   {
+2026-12-20T13:49:49.6014529Z     "results": [
+2026-12-20T13:49:49.6014927Z       {
+2026-12-20T13:49:49.6015709Z         "Total queries executed": 500,
+2026-12-20T13:49:49.6016251Z         "Rows read": 0,
+2026-12-20T13:49:49.6016706Z         "Rows written": 1000,
+2026-12-20T13:49:49.6017232Z         "Database size (MB)": "81.43"
+2026-12-20T13:49:49.6017728Z       }
+2026-12-20T13:49:49.6018362Z     ],
+2026-12-20T13:49:49.6018793Z     "success": true,
+2026-12-20T13:49:49.6019549Z     "finalBookmark": "00005bc7-00000184-00005147-bb93e6b81762b784d29a89d48f9a56dd",
+2026-12-20T13:49:49.6020310Z     "meta": {
+2026-12-20T13:49:49.6020715Z       "served_by": "v3-prod",
+2026-12-20T13:49:49.6021242Z       "served_by_region": "ENAM",
+2026-12-20T13:49:49.6021789Z       "served_by_colo": "ORD",
+2026-12-20T13:49:49.6022421Z       "served_by_primary": true,
+2026-12-20T13:49:49.6023356Z       "timings": {
+2026-12-20T13:49:49.6023967Z         "sql_duration_ms": 7.6399
+2026-12-20T13:49:49.6024449Z       },
+2026-12-20T13:49:49.6024831Z       "duration": 7.6399,
+2026-12-20T13:49:49.6025281Z       "changes": 500,
+2026-12-20T13:49:49.6025716Z       "last_row_id": 1999,
+2026-12-20T13:49:49.6026075Z       "changed_db": true,
+2026-12-20T13:49:49.6026436Z       "size_after": 81428480,
+2026-12-20T13:49:49.6026801Z       "rows_read": 0,
+2026-12-20T13:49:49.6027142Z       "rows_written": 1000,
+2026-12-20T13:49:49.6027503Z       "num_tables": 55,
+2026-12-20T13:49:49.6027856Z       "total_attempts": 1
+2026-12-20T13:49:49.6028403Z     }
+2026-12-20T13:49:49.6028684Z   }
+2026-12-20T13:49:49.6028966Z ]
+2026-12-20T13:49:50.4710709Z 
+2026-12-20T13:49:50.4711920Z  ⛅️ wrangler 4.176.0
+2026-12-20T13:49:50.4713193Z ────────────────────
+2026-12-20T13:49:50.4717164Z Resource location: remote 
+2026-12-20T13:49:50.4717808Z 
+2026-12-20T13:49:50.5523545Z ^[[33m▲ ^[[43;33m[^[[43;30mWARNING^[[43;33m]^[[0m ^[[1m⚠️ This process may take some time, during which your D1 database will be unavailable to serve queries.^[[0m
+2026-12-20T13:49:50.5524306Z 
+2026-12-20T13:49:50.5524313Z 
+2026-12-20T13:49:50.5532063Z 🌀 Executing on remote database realufo-db (a8836cc9-9f49-42bd-ad99-4162b410bcd9):
+2026-12-20T13:49:50.5540145Z 🌀 To execute on your local development database, remove the --remote flag from your wrangler command.
+2026-12-20T13:49:50.5570445Z Note: if the execution fails to complete, your DB will return to its original state and you can safely retry.
+2026-12-20T13:49:50.5574051Z ├ Checking if file needs uploading
+2026-12-20T13:49:50.8298652Z │
+2026-12-20T13:49:50.8318443Z ├ 🌀 Uploading a8836cc9-9f49-42bd-ad99-4162b410bcd9.d0627c89ebead31f.sql
+2026-12-20T13:49:51.1312777Z │ 🌀 Uploading complete.
+2026-12-20T13:49:51.1313397Z │
+2026-12-20T13:49:51.4558265Z 🌀 Starting import...
+2026-12-20T13:49:51.4559475Z 🌀 Processed 500 queries.
+2026-12-20T13:49:51.4561327Z 🚣 Executed 500 queries in 11.93ms (0 rows read, 1000 rows written)
+2026-12-20T13:49:51.4563590Z    Database is currently at bookmark 00005bc7-0000018a-00005147-e92c0a91c1f24d8980037063adce2d55.
+2026-12-20T13:49:51.4565357Z [
+2026-12-20T13:49:51.4566067Z   {
+2026-12-20T13:49:51.4566784Z     "results": [
+2026-12-20T13:49:51.4567597Z       {
+2026-12-20T13:49:51.4568376Z         "Total queries executed": 500,
+2026-12-20T13:49:51.4569003Z         "Rows read": 0,
+2026-12-20T13:49:51.4569480Z         "Rows written": 1000,
+2026-12-20T13:49:51.4570013Z         "Database size (MB)": "81.47"
+2026-12-20T13:49:51.4570503Z       }
+2026-12-20T13:49:51.4570849Z     ],
+2026-12-20T13:49:51.4571229Z     "success": true,
+2026-12-20T13:49:51.4571985Z     "finalBookmark": "00005bc7-0000018a-00005147-e92c0a91c1f24d8980037063adce2d55",
+2026-12-20T13:49:51.4573462Z     "meta": {
+2026-12-20T13:49:51.4574094Z       "served_by": "v3-prod",
+2026-12-20T13:49:51.4574644Z       "served_by_region": "ENAM",
+2026-12-20T13:49:51.4575182Z       "served_by_colo": "ORD",
+2026-12-20T13:49:51.4575874Z       "served_by_primary": true,
+2026-12-20T13:49:51.4576462Z       "timings": {
+2026-12-20T13:49:51.4576929Z         "sql_duration_ms": 11.9348
+2026-12-20T13:49:51.4577414Z       },
+2026-12-20T13:49:51.4577794Z       "duration": 11.9348,
+2026-12-20T13:49:51.4578722Z       "changes": 500,
+2026-12-20T13:49:51.4579177Z       "last_row_id": 2499,
+2026-12-20T13:49:51.4579596Z       "changed_db": true,
+2026-12-20T13:49:51.4579998Z       "size_after": 81469440,
+2026-12-20T13:49:51.4580421Z       "rows_read": 0,
+2026-12-20T13:49:51.4580795Z       "rows_written": 1000,
+2026-12-20T13:49:51.4581199Z       "num_tables": 55,
+2026-12-20T13:49:51.4581588Z       "total_attempts": 1
+2026-12-20T13:49:51.4581961Z     }
+2026-12-20T13:49:51.4582262Z   }
+2026-12-20T13:49:51.4582565Z ]
+2026-12-20T13:49:52.3355121Z 
+2026-12-20T13:49:52.3356021Z  ⛅️ wrangler 4.176.0
+2026-12-20T13:49:52.3356516Z ────────────────────
+2026-12-20T13:49:52.3360624Z Resource location: remote 
+2026-12-20T13:49:52.3361035Z 
+2026-12-20T13:49:52.4116746Z ^[[33m▲ ^[[43;33m[^[[43;30mWARNING^[[43;33m]^[[0m ^[[1m⚠️ This process may take some time, during which your D1 database will be unavailable to serve queries.^[[0m
+2026-12-20T13:49:52.4117791Z 
+2026-12-20T13:49:52.4117801Z 
+2026-12-20T13:49:52.4125874Z 🌀 Executing on remote database realufo-db (a8836cc9-9f49-42bd-ad99-4162b410bcd9):
+2026-12-20T13:49:52.4134290Z 🌀 To execute on your local development database, remove the --remote flag from your wrangler command.
+2026-12-20T13:49:52.4164334Z Note: if the execution fails to complete, your DB will return to its original state and you can safely retry.
+2026-12-20T13:49:52.4167911Z ├ Checking if file needs uploading
+2026-12-20T13:49:52.6559114Z │
+2026-12-20T13:49:52.6586478Z ├ 🌀 Uploading a8836cc9-9f49-42bd-ad99-4162b410bcd9.b14fde7862c53cb9.sql
+2026-12-20T13:49:52.9965071Z │ 🌀 Uploading complete.
+2026-12-20T13:49:52.9966111Z │
+2026-12-20T13:49:53.4251772Z 🌀 Starting import...
+2026-12-20T13:49:53.4259509Z 🌀 Processed 500 queries.
+2026-12-20T13:49:53.4260596Z 🚣 Executed 500 queries in 7.11ms (0 rows read, 1000 rows written)
+2026-12-20T13:49:53.4261935Z    Database is currently at bookmark 00005bc7-00000190-00005147-46f617f88cf92bb024c17649bcd0c9c7.
+2026-12-20T13:49:53.4263013Z [
+2026-12-20T13:49:53.4263419Z   {
+2026-12-20T13:49:53.4263900Z     "results": [
+2026-12-20T13:49:53.4264306Z       {
+2026-12-20T13:49:53.4264889Z         "Total queries executed": 500,
+2026-12-20T13:49:53.4265618Z         "Rows read": 0,
+2026-12-20T13:49:53.4266128Z         "Rows written": 1000,
+2026-12-20T13:49:53.4266732Z         "Database size (MB)": "81.52"
+2026-12-20T13:49:53.4267332Z       }
+2026-12-20T13:49:53.4267786Z     ],
+2026-12-20T13:49:53.4268443Z     "success": true,
+2026-12-20T13:49:53.4269442Z     "finalBookmark": "00005bc7-00000190-00005147-46f617f88cf92bb024c17649bcd0c9c7",
+2026-12-20T13:49:53.4270419Z     "meta": {
+2026-12-20T13:49:53.4270956Z       "served_by": "v3-prod",
+2026-12-20T13:49:53.4271613Z       "served_by_region": "ENAM",
+2026-12-20T13:49:53.4272278Z       "served_by_colo": "ORD",
+2026-12-20T13:49:53.4272949Z       "served_by_primary": true,
+2026-12-20T13:49:53.4273475Z       "timings": {
+2026-12-20T13:49:53.4274035Z         "sql_duration_ms": 7.1099
+2026-12-20T13:49:53.4274564Z       },
+2026-12-20T13:49:53.4275393Z       "duration": 7.1099,
+2026-12-20T13:49:53.4275933Z       "changes": 500,
+2026-12-20T13:49:53.4276459Z       "last_row_id": 2999,
+2026-12-20T13:49:53.4276956Z       "changed_db": true,
+2026-12-20T13:49:53.4277487Z       "size_after": 81518592,
+2026-12-20T13:49:53.4278002Z       "rows_read": 0,
+2026-12-20T13:49:53.4278681Z       "rows_written": 1000,
+2026-12-20T13:49:53.4279175Z       "num_tables": 55,
+2026-12-20T13:49:53.4279635Z       "total_attempts": 1
+2026-12-20T13:49:53.4280139Z     }
+2026-12-20T13:49:53.4280501Z   }
+2026-12-20T13:49:53.4280855Z ]
+2026-12-20T13:49:54.2886860Z 
+2026-12-20T13:49:54.2887800Z  ⛅️ wrangler 4.176.0
+2026-12-20T13:49:54.2888890Z ────────────────────
+2026-12-20T13:49:54.2893488Z Resource location: remote 
+2026-12-20T13:49:54.2893800Z 
+2026-12-20T13:49:54.3635311Z ^[[33m▲ ^[[43;33m[^[[43;30mWARNING^[[43;33m]^[[0m ^[[1m⚠️ This process may take some time, during which your D1 database will be unavailable to serve queries.^[[0m
+2026-12-20T13:49:54.3637010Z 
+2026-12-20T13:49:54.3637102Z 
+2026-12-20T13:49:54.3645367Z 🌀 Executing on remote database realufo-db (a8836cc9-9f49-42bd-ad99-4162b410bcd9):
+2026-12-20T13:49:54.3649562Z 🌀 To execute on your local development database, remove the --remote flag from your wrangler command.
+2026-12-20T13:49:54.3678640Z Note: if the execution fails to complete, your DB will return to its original state and you can safely retry.
+2026-12-20T13:49:54.3682787Z ├ Checking if file needs uploading
+2026-12-20T13:49:54.6115295Z │
+2026-12-20T13:49:54.6137785Z ├ 🌀 Uploading a8836cc9-9f49-42bd-ad99-4162b410bcd9.3ef9d862fa986d83.sql
+2026-12-20T13:49:55.2161941Z │ 🌀 Uploading complete.
+2026-12-20T13:49:55.2162864Z │
+2026-12-20T13:49:55.5452147Z 🌀 Starting import...
+2026-12-20T13:49:55.5452990Z 🌀 Processed 88 queries.
+2026-12-20T13:49:55.5454208Z 🚣 Executed 88 queries in 2.91ms (0 rows read, 176 rows written)
+2026-12-20T13:49:55.5455546Z    Database is currently at bookmark 00005bc7-00000196-00005147-8aa4528734c1f41d647bedfc2ddaa707.
+2026-12-20T13:49:55.5456690Z [
+2026-12-20T13:49:55.5458385Z   {
+2026-12-20T13:49:55.5458905Z     "results": [
+2026-12-20T13:49:55.5459387Z       {
+2026-12-20T13:49:55.5459920Z         "Total queries executed": 88,
+2026-12-20T13:49:55.5460512Z         "Rows read": 0,
+2026-12-20T13:49:55.5461033Z         "Rows written": 176,
+2026-12-20T13:49:55.5461678Z         "Database size (MB)": "81.53"
+2026-12-20T13:49:55.5462284Z       }
+2026-12-20T13:49:55.5462716Z     ],
+2026-12-20T13:49:55.5463167Z     "success": true,
+2026-12-20T13:49:55.5464090Z     "finalBookmark": "00005bc7-00000196-00005147-8aa4528734c1f41d647bedfc2ddaa707",
+2026-12-20T13:49:55.5464999Z     "meta": {
+2026-12-20T13:49:55.5465447Z       "served_by": "v3-prod",
+2026-12-20T13:49:55.5466057Z       "served_by_region": "ENAM",
+2026-12-20T13:49:55.5466709Z       "served_by_colo": "ORD",
+2026-12-20T13:49:55.5467272Z       "served_by_primary": true,
+2026-12-20T13:49:55.5467785Z       "timings": {
+2026-12-20T13:49:55.5468484Z         "sql_duration_ms": 2.9072
+2026-12-20T13:49:55.5469026Z       },
+2026-12-20T13:49:55.5469853Z       "duration": 2.9072,
+2026-12-20T13:49:55.5470401Z       "changes": 88,
+2026-12-20T13:49:55.5470903Z       "last_row_id": 3087,
+2026-12-20T13:49:55.5471440Z       "changed_db": true,
+2026-12-20T13:49:55.5471976Z       "size_after": 81526784,
+2026-12-20T13:49:55.5472505Z       "rows_read": 0,
+2026-12-20T13:49:55.5473001Z       "rows_written": 176,
+2026-12-20T13:49:55.5473530Z       "num_tables": 55,
+2026-12-20T13:49:55.5474006Z       "total_attempts": 1
+2026-12-20T13:49:55.5474465Z     }
+2026-12-20T13:49:55.5474874Z   }
+2026-12-20T13:49:55.5475277Z ]
+2026-12-20T13:49:55.5897431Z links records=711 official=422 topic_linked=648 topic=2842 unresolved_codes=14 ['059UAP000010', '059UAP00009', 'DOW-UAP-PR160', 'DOW-UAP-PR171', 'DOW-UAP-PR172', 'DOW-UAP-PR173', 'FBI-UAP-024', 'FBI-UAP-026', 'FBI-UAP-027', 'NASA-UAP-D026', 'NASA-UAP-D027', 'NASA-UAP-D028', 'NASA-UAP-D029', 'TAG:AAWSAP']
+2026-12-20T13:49:55.6144907Z ##[group]Run set -o pipefail
+2026-12-20T13:49:55.6145354Z ^[[36;1mset -o pipefail^[[0m
+2026-12-20T13:49:55.6145744Z ^[[36;1mif [ "$LIVE" = "true" ]; then^[[0m
+2026-12-20T13:49:55.6146293Z ^[[36;1m  python -m ingest.showcase_auto | tee -a ingest-summary.txt^[[0m
+2026-12-20T13:49:55.6146842Z ^[[36;1melse^[[0m
+2026-12-20T13:49:55.6147330Z ^[[36;1m  python -m ingest.showcase_auto --dry-run | tee -a ingest-summary.txt^[[0m
+2026-12-20T13:49:55.6147880Z ^[[36;1mfi^[[0m
+2026-12-20T13:49:55.6185751Z shell: /usr/bin/bash -e {0}
+2026-12-20T13:49:55.6186119Z env:
+2026-12-20T13:49:55.6186505Z   pythonLocation: /opt/hostedtoolcache/Python/3.11.18/x64
+2026-12-20T13:49:55.6187211Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.11.18/x64/lib/pkgconfig
+2026-12-20T13:49:55.6187939Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+2026-12-20T13:49:55.6189183Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+2026-12-20T13:49:55.6189893Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+2026-12-20T13:49:55.6190561Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.11.18/x64/lib
+2026-12-20T13:49:55.6191467Z   CLOUDFLARE_API_TOKEN: ***
+2026-12-20T13:49:55.6191973Z   CLOUDFLARE_ACCOUNT_ID: ***
+2026-12-20T13:49:55.6192374Z   LIVE: true
+2026-12-20T13:49:55.6205019Z ##[endgroup]
+2026-12-20T13:50:07.6492809Z Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+2026-12-20T13:50:07.7167926Z /opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/torch/nn/modules/rnn.py:1012: UserWarning: dropout option adds dropout after all but last recurrent layer, so non-zero dropout expects num_layers greater than 1, but got dropout=0.2 and num_layers=1
+2026-12-20T13:50:07.7170894Z   super().__init__("LSTM", *args, **kwargs)
+2026-12-20T13:50:07.7744757Z /opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/torch/nn/utils/weight_norm.py:145: FutureWarning: `torch.nn.utils.weight_norm` is deprecated in favor of `torch.nn.utils.parametrizations.weight_norm`.
+2026-12-20T13:50:07.7746961Z   WeightNorm.apply(module, name, dim)
+2026-12-20T13:50:08.7365566Z showcase_auto: Kokoro narration failed for DOW-UAP-D277: nothing uploaded
+2026-12-20T13:50:08.7458583Z   p.1    This document, titled DOW-UAP-D277- Flying_Saucers_March_1948_to_July_1952, is a compilation of declassified government records including newspaper clippings, Air Force intelligence reports, FBI memoranda, and correspondence.
+2026-12-20T13:50:08.7462767Z   p.2    Washington Times-Herald article from August 20, 1952, reveals classified details of Captain Thomas Mantell’s January 7, 1948, death while chasing an unidentified flying saucer near Fort Knox.
+2026-12-20T13:50:08.7465536Z   p.181  Three Air Force intelligence reports from 1952 detail unidentified flying object sightings in Michigan, New Mexico, and Maryland.
+2026-12-20T13:50:08.7467393Z   p.403  A May 1948 newspaper reports multiple sightings of a cigar-shaped object in Australia.
+2026-12-20T13:50:08.7468698Z   p.1    Read the whole file at real U F O dot org.
+2026-12-20T13:50:08.7471506Z   text: This document, titled DOW-UAP-D277- Flying_Saucers_March_1948_to_July_1952, is a compilation of declassified government records including newspaper clippings, Air Force intelligence reports, FBI memoranda, and correspondence.
+2026-12-20T13:50:08.7473965Z kokoro voice SKIP: module 'torch.jit' has no attribute 'script'
+2026-12-20T13:50:09.7097570Z ##[error]Process completed with exit code 1.
+2026-12-20T13:50:09.7147100Z ##[group]Run set -o pipefail
+2026-12-20T13:50:09.7147482Z ^[[36;1mset -o pipefail^[[0m
+2026-12-20T13:50:09.7147771Z ^[[36;1mif [ "$LIVE" = "true" ]; then^[[0m
+2026-12-20T13:50:09.7148490Z ^[[36;1m  python indexnow.py --since-hours 26 | tee -a ingest-summary.txt^[[0m
+2026-12-20T13:50:09.7148929Z ^[[36;1melse^[[0m
+2026-12-20T13:50:09.7149313Z ^[[36;1m  python indexnow.py --since-hours 26 --dry-run | tee -a ingest-summary.txt^[[0m
+2026-12-20T13:50:09.7149773Z ^[[36;1mfi^[[0m
+2026-12-20T13:50:09.7187887Z shell: /usr/bin/bash -e {0}
+2026-12-20T13:50:09.7188430Z env:
+2026-12-20T13:50:09.7188769Z   pythonLocation: /opt/hostedtoolcache/Python/3.11.18/x64
+2026-12-20T13:50:09.7189302Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.11.18/x64/lib/pkgconfig
+2026-12-20T13:50:09.7189817Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+2026-12-20T13:50:09.7190276Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+2026-12-20T13:50:09.7190780Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+2026-12-20T13:50:09.7191248Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.11.18/x64/lib
+2026-12-20T13:50:09.7191887Z   CLOUDFLARE_API_TOKEN: ***
+2026-12-20T13:50:09.7192259Z   CLOUDFLARE_ACCOUNT_ID: ***
+2026-12-20T13:50:09.7192567Z   LIVE: true
+2026-12-20T13:50:09.7192825Z ##[endgroup]
+2026-12-20T13:50:13.7840052Z indexnow: nothing changed
+2026-12-20T13:50:13.8017972Z ##[group]Run actions/upload-artifact@v4
+2026-12-20T13:50:13.8018553Z with:
+2026-12-20T13:50:13.8018783Z   name: ingest-summary
+2026-12-20T13:50:13.8019060Z   path: crawler/ingest-summary.txt
+2026-12-20T13:50:13.8019366Z   if-no-files-found: warn
+2026-12-20T13:50:13.8019658Z   compression-level: 6
+2026-12-20T13:50:13.8019920Z   overwrite: false
+2026-12-20T13:50:13.8020167Z   include-hidden-files: false
+2026-12-20T13:50:13.8020435Z env:
+2026-12-20T13:50:13.8020726Z   pythonLocation: /opt/hostedtoolcache/Python/3.11.18/x64
+2026-12-20T13:50:13.8021213Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.11.18/x64/lib/pkgconfig
+2026-12-20T13:50:13.8021691Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+2026-12-20T13:50:13.8022124Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+2026-12-20T13:50:13.8022564Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+2026-12-20T13:50:13.8023015Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.11.18/x64/lib
+2026-12-20T13:50:13.8023415Z ##[endgroup]
+2026-12-20T13:50:13.9819353Z (node:42125) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-20T13:50:13.9821136Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-20T13:50:13.9872966Z With the provided path, there will be 1 file uploaded
+2026-12-20T13:50:13.9894115Z Artifact name is valid!
+2026-12-20T13:50:13.9919168Z Root directory input is valid!
+2026-12-20T13:50:14.3638485Z Beginning upload of artifact content to blob storage
+2026-12-20T13:50:14.3866986Z (node:42125) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-20T13:50:14.7209917Z Uploaded bytes 13504
+2026-12-20T13:50:14.7984957Z Finished uploading artifact content to blob storage!
+2026-12-20T13:50:14.7987211Z SHA256 digest of uploaded artifact zip is 133ff9b7da88e447e94ed9dce9026ced2a7afd36a6559b6c1b5b1fa6ebd8a3f0
+2026-12-20T13:50:14.7988905Z Finalizing artifact upload
+2026-12-20T13:50:15.1543490Z Artifact ingest-summary.zip successfully finalized. Artifact ID 17369226968
+2026-12-20T13:50:15.1547086Z Artifact ingest-summary has been successfully uploaded! Final size is 13504 bytes. Artifact ID is 17369226968
+2026-12-20T13:50:15.1552936Z Artifact download URL: https://github.com/hectorchanht/realufo/actions/runs/50621471693/artifacts/17369226968
+2026-12-20T13:50:15.1792346Z Post job cleanup.
+2026-12-20T13:50:15.2687649Z [command]/usr/bin/git version
+2026-12-20T13:50:15.2738808Z git version 2.56.1
+2026-12-20T13:50:15.2789383Z Temporarily overriding HOME='/home/runner/work/_temp/0cc1dacb-7a72-4885-bfc3-392d1c9c2846' before making global git config changes
+2026-12-20T13:50:15.2792876Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-20T13:50:15.2796049Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/realufo/realufo
+2026-12-20T13:50:15.2849873Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-20T13:50:15.2894301Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-20T13:50:15.3238455Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-20T13:50:15.3265876Z http.https://github.com/.extraheader
+2026-12-20T13:50:15.3278452Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-20T13:50:15.3324737Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-20T13:50:15.3686612Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-20T13:50:15.3761827Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-20T13:50:15.4247782Z Cleaning up orphan processes
+2026-12-20T13:50:15.4715303Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/cache@v4, actions/checkout@v4, actions/setup-node@v4, actions/setup-python@v5, actions/upload-artifact@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
