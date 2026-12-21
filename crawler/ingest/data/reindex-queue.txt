@@ -1,0 +1,6 @@
+# Record ids whose derived text (record_text, summary, TL;DR, Ask vectors) must be rebuilt.
+# Adding an id and pushing to main runs .github/workflows/reindex.yml live for the ids added
+# in that push (python -m ingest.reindex_queue). Keep old lines: they are the history.
+# 2026-12-21 fidelity realufo-aaro: 24-F-1426 re-mirrored on 2026-12-1x, but its old text and
+# TL;DR (quoting a name AARO has since redacted) stayed live; resync now requeues text itself.
+AARO-24-F-1426

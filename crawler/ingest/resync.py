@@ -16,8 +16,11 @@ each daily run checks a rotating slice (--per-run, ordered by R2 key, offset by
 day), so every file is re-read every ceil(N / per-run) days, plus every key listed
 in data/resync-queue.txt (drift already found by the fidelity eval) on every run.
 
-A re-mirrored PDF also drops its D1 record_ocr row, so the ocr step later in the
-same job rebuilds its page text from the new bytes (no stale text left behind).
+A re-mirrored PDF also requeues everything derived from its old bytes (requeue_sql):
+the record_ocr marker (ocr re-reads the new file), the record_text row (fulltext +
+summaries rebuild it; ocr alone keeps it when no page needed OCR), text_index (Ask
+vectors) and record_tldr (an old TL;DR can quote what the agency has since redacted;
+none is better than a stale one). Same requeue as .github/workflows/reindex.yml.
 
 Safety gate before any write: the official bytes must be a real file of the
 record's kind (magic bytes, not an HTML error page) and at least MIN_BYTES long.
@@ -82,9 +85,16 @@ def sha256(path):
     return h.hexdigest()
 
 
-def requeue_ocr(cdn_url):
-    d1.execute("DELETE FROM record_ocr WHERE record_id IN (SELECT record_id FROM assets "
-               f"WHERE role='full' AND cdn_url={d1.sql_q(cdn_url)});")
+def requeue_sql(cdn_url):
+    ids = f"(SELECT record_id FROM assets WHERE role='full' AND cdn_url={d1.sql_q(cdn_url)})"
+    return (f"DELETE FROM record_ocr WHERE record_id IN {ids};\n"
+            f"DELETE FROM record_text WHERE record_id IN {ids};\n"
+            f"UPDATE text_index SET status='failed' WHERE record_id IN {ids};\n"
+            f"DELETE FROM record_tldr WHERE record_id IN {ids};")
+
+
+def requeue_text(cdn_url):
+    d1.execute(requeue_sql(cdn_url))
 
 
 def check(c, work, dry_run):
@@ -117,7 +127,7 @@ def check(c, work, dry_run):
             if sha256(mir) != want:
                 return "failed"
             if c.kind == "pdf":
-                requeue_ocr(c.cdn_url)
+                requeue_text(c.cdn_url)
         except Exception as e:
             print(f"  write failed {c.r2_key}: {e}")
             return "failed"

@@ -31,8 +31,14 @@ Runs right after ingest. Agencies re-publish files under the same URL; ingest mi
 once, so the R2 copy would keep the old bytes. Each run sha256-compares the official file with the
 R2 copy for a rotating slice (15/day, so every file within ~9 days) plus every key in
 `data/resync-queue.txt`, re-mirrors on a difference (only a real PDF/image of at least 1 KB, never
-an HTML error page) and deletes that PDF's `record_ocr` row so the ocr step rebuilds its text.
+an HTML error page) and requeues everything derived from the old bytes (`record_ocr`, `record_text`,
+`text_index`, `record_tldr`) so ocr → fulltext → summaries → textindex rebuild it.
 `python -m ingest.resync --dry-run` reports drift; `--only <key part>` checks one file.
+
+## Rebuild a live record's text (`data/reindex-queue.txt`)
+Add the record id to `crawler/ingest/data/reindex-queue.txt` and push to `main`: the `reindex`
+workflow runs live for the ids added in that push (requeue → fulltext → summaries → textindex →
+tldr → cards → IndexNow). No dispatch token needed; old lines stay as history.
 
 ## Ask index (`ingest.textindex`)
 Runs after thumbs. Embeds each live record (card + PDF page text) into the
