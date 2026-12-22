@@ -1,0 +1,47 @@
+name: db-fixes
+# Applies db/fixes/*.sql files ADDED by a push to main to live D1, then rebuilds what is
+# derived from the changed values (Ask vectors, TL;DR, share card, IndexNow).
+# The gate (plain UPDATE records ... WHERE id only, scratch-sqlite run, old values printed,
+# read-back check) is crawler/ingest/db_fixes.py; its tests run first.
+permissions:
+  contents: read
+on:
+  push:
+    branches: [main]
+    paths: ["db/fixes/*.sql"]
+concurrency: { group: db-fixes, cancel-in-progress: false }
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults: { run: { working-directory: crawler } }
+    env:
+      BEFORE: ${{ github.event.before }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }   # the added files are diffed against github.event.before
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: pip install -r ingest/requirements.txt pytest
+      - name: test gate
+        run: python -m pytest ingest/tests/test_db_fixes.py -q
+      - run: npm i -g wrangler
+      - name: apply + verify
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: python -m ingest.db_fixes --before "$BEFORE" --apply --ids-out /tmp/ids
+      - name: rebuild derived text
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          IDS="$(cat /tmp/ids)"
+          if [ -z "$IDS" ]; then echo "nothing changed"; exit 0; fi
+          sudo apt-get update -q && sudo apt-get install -yq poppler-utils fonts-dejavu-core
+          python -m ingest.textindex
+          # tldr's check() rejects some records (they keep their old TL;DR), as in reindex.yml
+          python -m ingest.tldr --ids $IDS || echo "::warning::tldr: some records kept their old TL;DR (see log)"
+          python -m ingest.cards --ids $IDS
+          for id in $IDS; do python3 indexnow.py "https://realufo.org/doc/$id"; done
