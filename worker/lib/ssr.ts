@@ -14,7 +14,7 @@ import { smallThumb } from "../../web/src/lib/recordMedia";
 import { DATASET_URL } from "./profiles";
 import { PLACES, placeSlug } from "./places";
 import { yearOf } from "./facets";
-import { HOME_ARE_REAL, HOME_CASES, HOME_INTRO, HOME_STATS_SLOT, type Seg } from "./home";
+import { HOME_ARE_REAL, HOME_CASES, HOME_INTRO, HOME_START_HERE, HOME_STATS_SLOT, type Seg } from "./home";
 
 // Same copy as the default block in web/index.html.
 export const DEFAULT_DESCRIPTION =
@@ -319,6 +319,11 @@ export const homeIntroHtml = (stats: string) => HOME_INTRO.map((p) => `<p>${segs
 export const homeAreRealHtml = () =>
   `<section><h2>Are UFOs real?</h2><p>${segsHtml(HOME_ARE_REAL, "")}</p></section>`;
 
+export const homeStartHereHtml = () =>
+  `<section><h2>Start here</h2><p>New to the files? Three cases, one tap each — no account needed.</p><ol>${HOME_START_HERE.map(
+    (c) => `<li><a href="/case/${c.slug}">${esc(c.name)}</a> — ${esc(c.hook)}</li>`
+  ).join("")}</ol></section>`;
+
 export const homeCasesHtml = () =>
   `<section><h2>Strongest cases</h2><ul>${HOME_CASES.map(
     (c) => `<li><a href="/case/${c.slug}">${esc(c.name)}</a> — ${esc(c.blurb)}</li>`
@@ -345,7 +350,7 @@ export const homeBody = (
       `<section><h2>Are UFOs real?</h2><p>What the declassified government files actually show — the strongest cases, the official verdicts, and how to judge a UFO claim: <a href="/real-ufo">Real UFO files: are UFOs real?</a></p></section>`,
       ...tail
     );
-  return `<h1>RealUFO — Declassified UAP Archive</h1>${home.introHtml}${homeAreRealHtml()}${home.casesHtml}${tail.join("")}`;
+  return `<h1>RealUFO — Declassified UAP Archive</h1>${homeStartHereHtml()}${home.introHtml}${homeAreRealHtml()}${home.casesHtml}${tail.join("")}`;
 };
 
 // Shorts are just videos with static metadata, so the pre-render carries the

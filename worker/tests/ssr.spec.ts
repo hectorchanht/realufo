@@ -173,6 +173,15 @@ describe("threadBody / caseBody / homeBody", () => {
     expect(out).toContain('<a href="/case/kaikoura">Full story, timeline and sources: Kaikoura</a>');
     expect(out).toContain('<h2>More cold cases</h2><ul><li><a href="/case/socorro">Socorro</a>');
   });
+  it("home pre-render carries the Start here guide with the three case links", () => {
+    const out = homeBody([], [], "", { introHtml: "<p>intro</p>", casesHtml: "<section>cases</section>" });
+    expect(out).toContain("<h2>Start here</h2>");
+    expect(out).toContain('<a href="/case/tic-tac">Tic Tac, 2004</a>');
+    expect(out).toContain('<a href="/case/phoenix-lights">Phoenix Lights, 1997</a>');
+    expect(out).toContain('<a href="/case/roswell">Roswell, 1947</a>');
+    // Guide is the first thing on the page, before intro and cases.
+    expect(out.indexOf("Start here")).toBeLessThan(out.indexOf("<p>intro</p>"));
+  });
   it("home lists latest files", () => {
     expect(homeBody([{ id: "X-1", title: "One" }])).toContain('<a href="/doc/X-1">X-1 — One</a>');
   });

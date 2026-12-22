@@ -6,7 +6,7 @@
 // the real router/AppShell tree is exercised, including navigation to the
 // (still-placeholder) Doc screen when a DocCard is clicked.
 import { describe, it, expect, vi } from "vitest";
-import { screen, fireEvent } from "@testing-library/react";
+import { screen, fireEvent, within } from "@testing-library/react";
 import type { Bootstrap, Feed as FeedResponse } from "../api/types";
 import { renderAppAt } from "./util";
 
@@ -113,6 +113,15 @@ describe("Feed", () => {
     renderAppAt("/");
     expect(await screen.findByText(/CIA-UAP-017/)).toBeInTheDocument();
     expect(screen.getByText(/Roswell debris field recovery memo/)).toBeInTheDocument();
+  });
+
+  it("shows the Start here guide: three case links, one tap each", async () => {
+    renderAppAt("/");
+    const heading = await screen.findByRole("heading", { name: /start here/i });
+    const guide = within(heading.closest("section") as HTMLElement);
+    expect(guide.getByRole("link", { name: /Tic Tac, 2004/ })).toHaveAttribute("href", "/case/tic-tac");
+    expect(guide.getByRole("link", { name: /Phoenix Lights, 1997/ })).toHaveAttribute("href", "/case/phoenix-lights");
+    expect(guide.getByRole("link", { name: /Roswell, 1947/ })).toHaveAttribute("href", "/case/roswell");
   });
 
   it("renders the hot ThreadRow", async () => {

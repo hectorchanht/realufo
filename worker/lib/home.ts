@@ -83,6 +83,29 @@ export const HOME_CASES: { slug: string; name: string; blurb: string }[] = [
   },
 ];
 
+// "Start here" light-guide for first-time visitors (Dawn 入門容易):
+// three of the HOME_CASES above, in reading order, each with a one-line
+// hook condensed from its own blurb — no claim past what the case page
+// says. Rendered at the top of the SPA feed and in the SSR pre-render;
+// guidance only, nothing is gated behind it.
+export const HOME_START_HERE: { slug: string; name: string; hook: string }[] = [
+  {
+    slug: "tic-tac",
+    name: "Tic Tac, 2004",
+    hook: "Start with the Navy encounter the Pentagon confirmed on video.",
+  },
+  {
+    slug: "phoenix-lights",
+    name: "Phoenix Lights, 1997",
+    hook: "Then the night thousands of people watched lights cross Arizona.",
+  },
+  {
+    slug: "roswell",
+    name: "Roswell, 1947",
+    hook: "Finish where the legend began — the 'flying disc' announced, then retracted.",
+  },
+];
+
 export const HOME_AGENCY_LEAD =
   "Every file grouped by the agency that produced it — the CIA's released holdings, the FBI's Vault records, NASA's files, the National Archives and more.";
 

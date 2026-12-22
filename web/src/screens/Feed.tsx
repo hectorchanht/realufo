@@ -27,7 +27,7 @@
 // classes at the same 900px breakpoint AppShell itself uses, with the
 // `data-grid` attribute kept for markup parity.
 import { Link } from "react-router-dom";
-import { HOME_ARE_REAL, HOME_CASES, HOME_INTRO, HOME_STATS_FALLBACK, HOME_STATS_SLOT, type Seg } from "../../../worker/lib/home";
+import { HOME_ARE_REAL, HOME_CASES, HOME_INTRO, HOME_START_HERE, HOME_STATS_FALLBACK, HOME_STATS_SLOT, type Seg } from "../../../worker/lib/home";
 import { useBootstrap, useFeed, useHubs } from "../api/queries";
 import type { HubSummary, Short } from "../api/types";
 import { DocCard } from "../components/DocCard";
@@ -77,6 +77,46 @@ function HomeIntro({ stats }: { stats?: string }) {
           </p>
         ))}
       </div>
+    </section>
+  );
+}
+
+// "Start here" light-guide (Dawn 入門容易，光點引導唔強制): three
+// representative cases at the very top so a first-time visitor
+// knows where to begin. A pulsing signal dot marks the path; every card
+// is one tap into the case, and nothing else on the page is gated or
+// moved behind it. Copy is shared with the SSR pre-render (lib/home.ts).
+function StartHere() {
+  return (
+    <section aria-labelledby="feed-start-here" className="mb-6">
+      <h2 id="feed-start-here" className="mx-0.5 mb-1 font-pixel text-[9px] font-normal uppercase tracking-[1px] text-faint">
+        ◆ Start here
+      </h2>
+      <p className="mx-0.5 mb-3 text-[13px] leading-[1.5] text-dim">
+        New to the files? Three cases, one tap each — no account needed.
+      </p>
+      <ol className="grid gap-2 min-[900px]:grid-cols-3 min-[900px]:gap-3">
+        {HOME_START_HERE.map((c, i) => (
+          <li key={c.slug} className="min-w-0">
+            <Link
+              to={`/case/${c.slug}`}
+              className="flex min-h-[44px] items-start gap-2.5 rounded-[14px] border border-line bg-surface p-3.5 hover:border-signal active:scale-[.99]"
+            >
+              <span aria-hidden="true" className="relative mt-1 flex h-2.5 w-2.5 flex-none">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-signal opacity-60" />
+                <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-signal" />
+              </span>
+              <span className="min-w-0">
+                <span className="block break-words text-[14px] font-bold leading-[1.35] text-ink">
+                  {i + 1}. {c.name}
+                </span>
+                <span className="mt-1 block break-words text-[13px] leading-[1.5] text-dim">{c.hook}</span>
+                <span className="mt-1.5 block font-mono text-[11px] text-signal">Read the case →</span>
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ol>
     </section>
   );
 }
@@ -211,6 +251,8 @@ export function Feed() {
 
   return (
     <div data-screen="feed" className="animate-[fadeup_.4s_ease_both]">
+      <StartHere />
+
       <HomeIntro stats={introStats} />
 
       {feedFailed ? null : <ClipCarousel clips={feed?.clips ?? []} loading={feedLoading} />}
