@@ -43,7 +43,7 @@ tldr → cards → IndexNow). No dispatch token needed; old lines stay as histor
 ## Fix a live record's value (`db/fixes/*.sql`)
 Ingest is INSERT OR IGNORE, so an official source's later edit never reaches a live row by itself.
 Add a new `db/fixes/<date>-<what>.sql` holding only `UPDATE records SET <text column>='…' WHERE id IN (…);`
-(plus commented reverts) and push to `main`: the `db-fixes` workflow checks it, prints the old values,
+(plus commented reverts; a wrong TL;DR: `UPDATE record_tldr SET bullets='[…]' WHERE record_id IN (…);`) and push to `main`: the `db-fixes` workflow checks it, prints the old values,
 applies it to D1, reads the values back, then rebuilds Ask vectors → tldr → cards → IndexNow for the
 changed ids. Only files added in that push run; to change or undo a fix, add another file.
 Restoring the source's own text: put the value on the line after `SET summary=`, so the fidelity eval

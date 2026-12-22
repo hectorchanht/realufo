@@ -13,9 +13,11 @@ def live(monkeypatch):
     db.row_factory = sqlite3.Row
     db.execute(f"CREATE TABLE records (id TEXT PRIMARY KEY, {', '.join(fx.COLUMNS)})")
     db.execute("CREATE TABLE text_index (record_id TEXT, status TEXT)")
+    db.execute("CREATE TABLE record_tldr (record_id TEXT, lang TEXT, bullets TEXT, one_liner TEXT, card_url TEXT)")
     for i in ("A-1", "B-2"):
         db.execute("INSERT INTO records(id,title,summary) VALUES (?,'t','old')", (i,))
         db.execute("INSERT INTO text_index VALUES (?,'indexed')", (i,))
+        db.execute("INSERT INTO record_tldr VALUES (?,'en','[\"a\",\"b\",\"c\"]','joke','card')", (i,))
     monkeypatch.setattr(fx.d1, "_d1_json", lambda s: [dict(r) for r in db.execute(s)])
     monkeypatch.setattr(fx.d1, "apply_sql", lambda p: db.executescript(open(p).read()))
     monkeypatch.setattr(fx.d1, "execute", lambda s: db.executescript(s))
@@ -38,6 +40,14 @@ def test_fix_is_applied_and_only_that_record_is_requeued(tmp_path, live):
     assert dict(live.execute("SELECT * FROM text_index").fetchall()) == {"A-1": "failed", "B-2": "indexed"}
 
 
+def test_tldr_fix_drops_only_that_card_and_keeps_the_ask_index(tmp_path, live):
+    sql = """UPDATE record_tldr SET bullets='["a","it''s 300 ft up","c"]' WHERE record_id IN ('A-1');"""
+    assert fx.run([_file(tmp_path, sql)], apply=True) == ["A-1"]
+    rows = {r["record_id"]: (r["bullets"], r["one_liner"], r["card_url"]) for r in live.execute("SELECT * FROM record_tldr")}
+    assert rows == {"A-1": ('["a","it\'s 300 ft up","c"]', "joke", None), "B-2": ('["a","b","c"]', "joke", "card")}
+    assert {r["status"] for r in live.execute("SELECT * FROM text_index")} == {"indexed"}
+
+
 def test_without_apply_nothing_is_written(tmp_path, live):
     assert fx.run([_file(tmp_path, FIX)]) == []
     assert _summaries(live)["A-1"] == "old"
@@ -58,6 +68,9 @@ def test_already_live_value_is_a_no_op(tmp_path, live):
     "UPDATE records SET summary='x' WHERE id='A-1; rm';",
     "UPDATE records SET summary='x WHERE id=A-1;",
     "-- nothing\n",
+    "UPDATE record_tldr SET bullets='[\"a\"]' WHERE record_id='A-1';",
+    "UPDATE record_tldr SET bullets='not json' WHERE record_id='A-1';",
+    "UPDATE record_tldr SET input_hash='x' WHERE record_id='A-1';",
 ])
 def test_anything_but_a_plain_fix_is_refused_before_any_write(tmp_path, live, sql):
     good, bad = _file(tmp_path, FIX), _file(tmp_path, sql, "bad.sql")
