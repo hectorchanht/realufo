@@ -40,6 +40,15 @@ Add the record id to `crawler/ingest/data/reindex-queue.txt` and push to `main`:
 workflow runs live for the ids added in that push (requeue → fulltext → summaries → textindex →
 tldr → cards → IndexNow). No dispatch token needed; old lines stay as history.
 
+## Fix a live record's value (`db/fixes/*.sql`)
+Ingest is INSERT OR IGNORE, so an official source's later edit never reaches a live row by itself.
+Add a new `db/fixes/<date>-<what>.sql` holding only `UPDATE records SET <text column>='…' WHERE id IN (…);`
+(plus commented reverts) and push to `main`: the `db-fixes` workflow checks it, prints the old values,
+applies it to D1, reads the values back, then rebuilds Ask vectors → tldr → cards → IndexNow for the
+changed ids. Only files added in that push run; to change or undo a fix, add another file.
+Restoring the source's own text: put the value on the line after `SET summary=`, so the fidelity eval
+does not read it as a deliberate correction of ours and still reports the next drift.
+
 ## Ask index (`ingest.textindex`)
 Runs after thumbs. Embeds each live record (card + PDF page text) into the
 `realufo-chunks` Vectorize index; progress in D1 `text_index`.
