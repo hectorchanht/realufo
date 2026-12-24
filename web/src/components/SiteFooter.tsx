@@ -108,6 +108,7 @@ export default function SiteFooter() {
           )),
           <li key="shelf"><Link className={linkCls} to="/shelf">{t("footer.shelf")}</Link></li>,
           <li key="newsletter"><Link className={linkCls} to="/newsletter">{t("footer.newsletter")}</Link></li>,
+          <li key="clips"><Link className={linkCls} to="/clips">{t("nav.clips")}</Link></li>,
           <li key="podcast"><Link className={linkCls} to="/podcast">{t("footer.podcast")}</Link></li>,
           // SDK packages (proper nouns — no translation needed)
           <li key="npm"><a className={linkCls} href="https://www.npmjs.com/package/realufo" target="_blank" rel="noopener">npm package ↗</a></li>,

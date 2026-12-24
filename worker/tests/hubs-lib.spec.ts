@@ -10,8 +10,15 @@ describe("hub registry", () => {
       const vals = hubs.flatMap((h) => h.values);
       expect(new Set(vals).size).toBe(vals.length);
     }
-    expect(AGENCY_HUBS.length).toBe(9);
+    expect(AGENCY_HUBS.length).toBe(11);
     expect(LOCATION_HUBS.length).toBe(19);
+  });
+
+  it("FAA and USAF are their own agencies, never National Archives (Release 09 bug)", () => {
+    const byValue = (v: string) => AGENCY_HUBS.find((h) => h.values.includes(v))?.label;
+    expect(byValue("Federal Aviation Administration")).toBe("Federal Aviation Administration");
+    expect(byValue("U.S. Air Force (Project Blue Book)")).toBe("U.S. Air Force");
+    expect(byValue("National Archives and Records Administration")).toBe("National Archives");
   });
 
   it("hubsFor maps aliases and only links live hubs", () => {

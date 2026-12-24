@@ -44,6 +44,7 @@ export async function llms(req: Request, env: Env) {
     link("Release tracker", "/releases", "every Pentagon UFO file release, the gaps between them and the next-release estimate"),
     link("Sighting map", "/map"),
     link("Cold cases", "/cases", "famous cases and their records"),
+    link("Clips", "/clips", "UFO clips from the archive and external sources, each labelled Official, News or Community unverified"),
     link("Boards", "/boards", "anonymous discussion; user posts, not official records"),
     link("About", "/about", "what RealUFO is and isn't"),
     link("FAQ", "/faq", "frequently asked questions about the archive"),

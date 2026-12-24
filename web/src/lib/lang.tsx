@@ -11,6 +11,7 @@ const STRINGS = {
   "nav.feed": ["Home", "首頁"],
   "nav.archive": ["Archive", "檔案庫"],
   "nav.shorts": ["Shorts", "短片"],
+  "nav.clips": ["Clips", "影片"],
   "nav.boards": ["Boards", "討論區"],
   "nav.ask": ["Ask", "問檔案"],
   "nav.map": ["Map", "地圖"],

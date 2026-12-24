@@ -51,6 +51,37 @@ describe("sitemap", () => {
     expect(xml).toMatch(/<pubDate>\w{3}, \d\d \w{3} \d{4}/);
   });
 
+  it("lists /clips and every external clip page (archive clips canonicalise to /doc)", async () => {
+    const xml = await (await worker.fetch(new Request("https://realufo.org/sitemap.xml"), env as any, {} as any)).text();
+    expect(xml).toContain("<loc>https://realufo.org/clips</loc>");
+    expect(xml).toContain("<loc>https://realufo.org/clips/nasa-uap-report-briefing-2023</loc><lastmod>2023-09-14</lastmod>");
+    expect(xml).toContain("<loc>https://realufo.org/clips/senate-aaro-hearing-2023-blackvault</loc>");
+  });
+
+  it("/clips and /clips/:id pre-render with tier labels and share meta", async () => {
+    // Same fake-assets shell label.spec.ts uses: no built web/dist in tests.
+    const fakeAssets = {
+      fetch: async () =>
+        new Response("<html><head><!--META--></head><body><div id=\"root\"></div></body></html>", {
+          headers: { "content-type": "text/html" },
+        }),
+    };
+    const testEnv = { ...env, ASSETS: fakeAssets } as any;
+    const list = await (await worker.fetch(new Request("https://realufo.org/clips"), testEnv, {} as any)).text();
+    expect(list).toContain("UFO Clips");
+    expect(list).toContain("Community · unverified");
+    expect(list).toContain('href="/clips/nasa-uap-report-briefing-2023"');
+    const oneRes = await worker.fetch(new Request("https://realufo.org/clips/nasa-uap-report-briefing-2023"), testEnv, {} as any);
+    expect(oneRes.status).toBe(200);
+    const one = await oneRes.text();
+    expect(one).toContain('property="og:title"');
+    expect(one).toContain("Official · NASA Science · 2023-09-14");
+    expect(one).toContain("https://www.youtube-nocookie.com/embed/eoY2sGo7ZiY");
+    expect(one).toContain('"@type":"VideoObject"');
+    const missing = await worker.fetch(new Request("https://realufo.org/clips/no-such-clip"), testEnv, {} as any);
+    expect(missing.status).toBe(404);
+  });
+
   it("lists the bare /ask landing (its ?q= answers stay out)", async () => {
     const xml = await (await worker.fetch(new Request("https://realufo.org/sitemap.xml"), env as any, {} as any)).text();
     expect(xml).toContain("<loc>https://realufo.org/ask</loc>");

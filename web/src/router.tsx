@@ -39,6 +39,8 @@ export const routes: RouteObject[] = [
           { path: "/ask/:id", lazy: screen(() => import("./screens/AskShared")) },
           { path: "/doc/:id", element: <Doc /> },
           { path: "/shorts/:id", lazy: screen(() => import("./screens/Shorts")) },
+          { path: "/clips", lazy: screen(() => import("./screens/Clips")) },
+          { path: "/clips/:id", lazy: screen(() => import("./screens/Clips")) },
           { path: "/boards", lazy: screen(() => import("./screens/Boards")) },
           { path: "/board/:slug", lazy: screen(() => import("./screens/Board")) },
           { path: "/thread/:id", lazy: screen(() => import("./screens/Thread")) },

@@ -53,7 +53,7 @@ function asKeyboardFocus() {
 }
 
 describe("AppShell", () => {
-  it("phone bar: four icon tabs + More; no tab shows a visible label (§8 icon-only)", async () => {
+  it("phone bar: five icon tabs + More; no tab shows a visible label (§8 icon-only)", async () => {
     renderAppAt("/archive?type=shorts");
     await screen.findByPlaceholderText(/search .*shorts/i);
     const bar = within(document.querySelector("[data-bottomtab]") as HTMLElement);
@@ -62,7 +62,7 @@ describe("AppShell", () => {
     expect(shorts).toHaveAttribute("href", "/archive?type=shorts");
     expect(within(shorts).getByText("Shorts")).toHaveClass("sr-only");
     expect(within(bar.getByRole("link", { name: "Archive" })).getByText("Archive")).toHaveClass("sr-only");
-    expect(bar.getAllByRole("link").map((a) => a.textContent)).toEqual(["Home", "Archive", "Shorts", "Boards"]);
+    expect(bar.getAllByRole("link").map((a) => a.textContent)).toEqual(["Home", "Archive", "Shorts", "Clips", "Boards"]);
   });
 
   it("More opens a sheet with the other places, closes on Escape, and lights on a More page", async () => {

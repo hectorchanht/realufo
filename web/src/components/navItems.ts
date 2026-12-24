@@ -13,13 +13,13 @@
 // detail screen's actually-loaded data).
 
 import type { NavigateFunction } from "react-router-dom";
-import { Archive, Bell, Clapperboard, Compass, Ellipsis, FileSearch, History, House, ListChecks, MapPinned, MessagesSquare, Sparkles, type LucideIcon } from "lucide-react";
+import { Archive, Bell, Clapperboard, Compass, Film, Ellipsis, FileSearch, History, House, ListChecks, MapPinned, MessagesSquare, Sparkles, type LucideIcon } from "lucide-react";
 import { useBootstrap } from "../api/queries";
 import { useLang, type StringKey } from "../lib/lang";
 import { forgetScroll, scrollKey } from "../lib/useScrollMemory";
 import { scrollBehavior } from "../lib/motion";
 
-export type NavTab = "feed" | "archive" | "shorts" | "boards" | "ask" | "map" | "timeline" | "cases" | "browse" | "releases" | "notifications";
+export type NavTab = "feed" | "archive" | "shorts" | "clips" | "boards" | "ask" | "map" | "timeline" | "cases" | "browse" | "releases" | "notifications";
 
 export interface NavItem {
   tab: NavTab;
@@ -28,12 +28,15 @@ export interface NavItem {
   path: string;
 }
 
-// Four tabs (icon-only but the active one, on both TopNav and BottomTab)…
+// Primary tabs (icon-only but the active one, on both TopNav and BottomTab)…
 const NAV_DEFS: { tab: NavTab; icon: LucideIcon; key: StringKey; path: string }[] = [
   { tab: "feed", icon: House, key: "nav.feed", path: "/" },
   { tab: "archive", icon: Archive, key: "nav.archive", path: "/archive" },
   // The Archive's Shorts grid (its "Shorts" type chip), as a tab of its own.
   { tab: "shorts", icon: Clapperboard, key: "nav.shorts", path: "/archive?type=shorts" },
+  // Clips (Hector 2026-12-24): archive videos + curated external sources,
+  // a tab of its own — Shorts stays the 9:16 social player.
+  { tab: "clips", icon: Film, key: "nav.clips", path: "/clips" },
   { tab: "boards", icon: MessagesSquare, key: "nav.boards", path: "/boards" },
 ];
 
@@ -86,7 +89,7 @@ export const isMoreTab = (tab: NavTab) => MORE_ITEMS.some((i) => i.tab === tab);
 // Everywhere else the shell's page title (AppBar on phones, TopNav on desktop)
 // is the page's one <h1>.
 const OWN_H1 =
-  /^\/(doc|case|thread|browse|releases?|agency|location|decade|topic|compare|developers|leaderboard|newsletter|podcast|shelf|privacy|terms|about|contact|faq|glossary|pursue|foia|sites)(\/|$)/;
+  /^\/(clips|doc|case|thread|browse|releases?|agency|location|decade|topic|compare|developers|leaderboard|newsletter|podcast|shelf|privacy|terms|about|contact|faq|glossary|pursue|foia|sites)(\/|$)/;
 export const ownsH1 = (pathname: string) => OWN_H1.test(pathname);
 
 export function canBackForPath(pathname: string): boolean {
@@ -95,6 +98,7 @@ export function canBackForPath(pathname: string): boolean {
 
 /** Where "back" goes when this page was the first one opened in the tab. */
 export function parentPath(pathname: string): string {
+  if (pathname.startsWith("/clips/")) return "/clips";
   if (pathname.startsWith("/doc/")) return "/archive";
   if (pathname.startsWith("/thread/") || pathname.startsWith("/board/")) return "/boards";
   if (pathname.startsWith("/case/")) return "/cases";
@@ -117,6 +121,7 @@ export function goBack(navigate: NavigateFunction, pathname: string): void {
  * the More tab (isMoreTab).
  */
 export function activeTabForPath(pathname: string, search = ""): NavTab {
+  if (pathname.startsWith("/clips")) return "clips";
   if (pathname.startsWith("/shorts/")) return "shorts";
   if (pathname === "/archive" && new URLSearchParams(search).get("type") === "shorts") return "shorts";
   if (pathname.startsWith("/doc")) return "archive";

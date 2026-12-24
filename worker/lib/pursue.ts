@@ -16,7 +16,7 @@ export const PURSUE_HTML = `
 <p><b>PURSUE</b> stands for the <b>Presidential Unsealing and Reporting System for UAP Encounters</b>. It began with President Trump's directive of February 19, 2026, ordering federal departments and agencies to identify and release government files on UAP. Under that directive, the Department of War (DOW), with support from the Office of the Director of National Intelligence (ODNI), oversees a government-wide effort to find, review, identify, declassify and publicly release unresolved UAP records held across the federal government. The department describes the scale plainly: coordination between dozens of agencies, and tens of millions of records — many existing only on paper — spanning many decades.</p>
 <p>Secretary of War Pete Hegseth, in the statement published with the releases: “The Department of War is in lockstep with President Trump to bring unprecedented transparency regarding our government's understanding of Unidentified Anomalous Phenomena.”</p>
 <h2>Released in tranches</h2>
-<p>Because the review is still running, records come out on a rolling basis — a new tranche every few weeks as files are discovered and declassified. The first tranche was released on May 8, 2026; the seventh (Release 07) followed on October 23, 2026. RealUFO's <a href="/releases">release tracker</a> follows every tranche, with per-release file counts and agency breakdowns.</p>
+<p>Because the review is still running, records come out on a rolling basis — a new tranche every few weeks as files are discovered and declassified. The first tranche was released on May 8, 2026; the ninth (Release 09) followed on December 11, 2026. RealUFO's <a href="/releases">release tracker</a> follows every tranche, with per-release file counts and agency breakdowns.</p>
 <h2>“Unresolved” is the point</h2>
 <p>The materials published under PURSUE are <b>unresolved</b> cases: ones where the government cannot make a definitive determination about what was observed — for example, because the data is insufficient. Publishing them is an invitation, not a verdict: the Department of War explicitly welcomes private-sector analysis of the files. Cases the government has resolved are reported separately, as mandated by statute, and are not part of these tranches. A file appearing here means “we could not determine this one” — nothing more, and nothing less.</p>
 <h2>Where RealUFO fits</h2>
@@ -41,8 +41,8 @@ export const PURSUE_SECTIONS: PursueSection[] = [
   },
   {
     id: "tranches",
-    keys: ["tranche", "tranches", "first", "released", "release", "releases", "rolling", "latest", "seventh"],
-    text: "PURSUE records are released in rolling tranches every few weeks, as files are discovered and declassified. The first tranche was released on May 8, 2026; the seventh tranche (Release 07) came out on October 23, 2026.",
+    keys: ["tranche", "tranches", "first", "released", "release", "releases", "rolling", "latest", "ninth"],
+    text: "PURSUE records are released in rolling tranches every few weeks, as files are discovered and declassified. The first tranche was released on May 8, 2026; the ninth tranche (Release 09) came out on December 11, 2026.",
   },
   {
     id: "unresolved",
