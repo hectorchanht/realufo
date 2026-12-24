@@ -113,6 +113,9 @@ describe("serveWithMeta (via worker.fetch)", () => {
       ctx
     );
     await waitOnExecutionContext(ctx);
+    // Surge: pre-rendered 200 pages are edge-cacheable, browsers revalidate.
+    expect(res.headers.get("cache-control")).toContain("s-maxage=300");
+    expect(res.headers.get("cache-control")).toContain("stale-while-revalidate");
     const html = await res.text();
     expect(html).not.toContain("<!--META-->");
     expect(html).toMatch(/property="og:/);

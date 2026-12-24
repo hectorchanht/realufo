@@ -99,8 +99,22 @@ export function injectMeta(html: string, m: MetaInput): string {
 // Site share card (web/public/og.png) for pages without their own image.
 // Served from the canonical origin so share previews never point at a mirror.
 const shareCard = () => `${CANONICAL_ORIGIN}/og.png`;
+// Surge readiness (GOAT audit 2026-12-23): pre-rendered pages are identical
+// for every visitor, so let the edge serve them for 5 min (stale-while-
+// revalidate a day) instead of invoking the Worker per navigation on event
+// day. Browsers still revalidate (max-age=0), deploys purge the zone, and
+// page data itself is already colo-cached for an hour — 5 min of edge
+// staleness on related lists is the same trade PAGE_TTL already makes.
+// 404s are never edge-cached: a just-ingested doc must not 404 from cache.
 const htmlResponse = (body: string, status = 200) =>
-  new Response(body, { status, headers: { "content-type": "text/html;charset=utf-8" } });
+  new Response(body, {
+    status,
+    headers: {
+      "content-type": "text/html;charset=utf-8",
+      "cache-control":
+        status === 200 ? "public, max-age=0, s-maxage=300, stale-while-revalidate=86400" : "no-store",
+    },
+  });
 
 // page.boot: JSON the SPA takes as first-render data (e.g. useFeed's
 // initialData). `<` is unicode-escaped so no `</script>` can break out.

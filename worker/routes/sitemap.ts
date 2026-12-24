@@ -38,9 +38,14 @@ function media(r: Rec): string {
 // Order inside the full set is deliberate: core pages, hubs and cases first
 // (the pages that must be crawled first), then docs, then UGC/AI last.
 const CORE_PAGES = ["/", "/real-ufo", "/disclosure", "/archive", ...COUNTRY_SLUGS.map((s) => `/archive/${s}`), "/boards", "/cases", "/map", "/timeline", "/browse", "/releases", "/shelf", "/newsletter", "/podcast", "/ask", "/privacy", "/terms", "/about", "/contact", "/faq", "/glossary", "/pursue", "/foia", "/sites", "/leaderboard", "/developers"];
-// Pages whose content changed in the 2026-11-05 SEO pass; honest lastmod so
-// Google re-crawls them first. Bump when their content next changes.
-const CORE_LASTMOD: Record<string, string> = { "/": "2026-11-05", "/real-ufo": "2026-11-05", "/disclosure": "2026-11-05", ...Object.fromEntries(COUNTRY_SLUGS.map((s) => [`/archive/${s}`, "2026-12-16"])) };
+// Pages whose content tracks the newest ingest; lastmod = latest live
+// record date, computed per request (GOAT surge audit 2026-12-23: the old
+// hardcoded 2026-11-05 told Google the homepage hadn't changed in 7 weeks,
+// through two PURSUE releases — on event day that stale signal is exactly
+// wrong). Falls back to the SEO-pass date when the archive is empty.
+// Country archives keep their own per-country lastmod (countryLastmod).
+const CORE_DYNAMIC_LASTMOD = new Set(["/", "/real-ufo", "/disclosure", "/archive", "/releases"]);
+const CORE_LASTMOD_FALLBACK = "2026-11-05";
 export type SitemapSection = "pages" | "hubs" | "docs" | "cases" | "threads";
 export const SITEMAP_SECTIONS: SitemapSection[] = ["pages", "hubs", "docs", "cases", "threads"];
 
@@ -85,8 +90,9 @@ async function sitemapSections(req: Request, env: Env): Promise<Record<SitemapSe
   const loc = (path: string, d?: string, extra = "") =>
     `<url><loc>${origin}${path}</loc>${d ? `<lastmod>${d}</lastmod>` : ""}${extra}</url>`;
   const e = encodeURIComponent; // also encodes & < > so no XML escaping needed
+  const latestRecord = records.results.reduce((m, r) => (r.d > m ? r.d : m), "");
   return {
-    pages: CORE_PAGES.map((p) => loc(p, countryLastmod.get(p) ?? CORE_LASTMOD[p])),
+    pages: CORE_PAGES.map((p) => loc(p, countryLastmod.get(p) ?? (CORE_DYNAMIC_LASTMOD.has(p) ? latestRecord || CORE_LASTMOD_FALLBACK : undefined))),
     hubs: [
       ...hubs.map((h) => loc(hubHref(h.kind, h.slug))),
       ...boards.results.map((b) => loc(boardHref(b.id))), // slug is "/uap/"; the URL is /board/uap
@@ -105,7 +111,7 @@ async function sitemapSections(req: Request, env: Env): Promise<Record<SitemapSe
 const urlset = (urls: string[]) =>
   new Response(
     `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:video="http://www.google.com/schemas/sitemap-video/1.1" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">${urls.join("")}</urlset>`,
-    { headers: { "content-type": "application/xml; charset=utf-8", "cache-control": "public, max-age=3600" } },
+    { headers: { "content-type": "application/xml; charset=utf-8", "cache-control": "public, max-age=3600, s-maxage=3600, stale-while-revalidate=86400" } },
   );
 
 export async function sitemap(req: Request, env: Env) {
@@ -123,6 +129,6 @@ export async function sitemapIndex(req: Request, env: Env) {
   const items = SITEMAP_SECTIONS.map((s) => `<sitemap><loc>${origin}/sitemap-${s}.xml</loc></sitemap>`).join("");
   return new Response(
     `<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${items}</sitemapindex>`,
-    { headers: { "content-type": "application/xml; charset=utf-8", "cache-control": "public, max-age=3600" } },
+    { headers: { "content-type": "application/xml; charset=utf-8", "cache-control": "public, max-age=3600, s-maxage=3600, stale-while-revalidate=86400" } },
   );
 }

@@ -21,6 +21,19 @@ describe("sitemap", () => {
     expect(xml).toContain("/cases</loc>");
   });
 
+  it("core pages carry the latest ingest date as lastmod, never a hardcoded stale date", async () => {
+    const res = await worker.fetch(new Request("https://realufo.org/sitemap.xml"), env as any, {} as any);
+    expect(res.headers.get("cache-control")).toContain("s-maxage=3600");
+    const xml = await res.text();
+    const latest = [...xml.matchAll(/<loc>https:\/\/realufo\.org\/doc\/[^<]+<\/loc><lastmod>(\d{4}-\d\d-\d\d)<\/lastmod>/g)]
+      .map((m) => m[1])
+      .sort()
+      .at(-1);
+    expect(latest).toBeTruthy();
+    for (const p of ["/", "/disclosure", "/archive", "/releases"])
+      expect(xml).toContain(`<loc>https://realufo.org${p}</loc><lastmod>${latest}</lastmod>`);
+  });
+
   it("lists topic hubs once they have enough files", async () => {
     const ins = env.DB.prepare("INSERT INTO records(id,archive,agency,title,summary,kind,status) VALUES (?,?,?,?,?,?,?)");
     await env.DB.batch([1, 2, 3, 4, 5].map((n) => ins.bind(`SM-${n}`, "wargov", "DoW", `SM-${n}, AAWSAP DIRD, Sitemap test ${n}`, "x", "pdf", "live")));
