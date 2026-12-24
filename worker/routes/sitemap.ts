@@ -37,7 +37,7 @@ function media(r: Rec): string {
 // entiated dump gives Google no priority signal and us no per-type view).
 // Order inside the full set is deliberate: core pages, hubs and cases first
 // (the pages that must be crawled first), then docs, then UGC/AI last.
-const CORE_PAGES = ["/", "/real-ufo", "/disclosure", "/archive", ...COUNTRY_SLUGS.map((s) => `/archive/${s}`), "/boards", "/cases", "/map", "/timeline", "/browse", "/releases", "/shelf", "/newsletter", "/podcast", "/ask", "/privacy", "/terms", "/about", "/contact", "/faq", "/glossary", "/pursue", "/foia", "/sites", "/leaderboard", "/developers"];
+const CORE_PAGES = ["/", "/real-ufo", "/disclosure", "/archive", ...COUNTRY_SLUGS.map((s) => `/archive/${s}`), "/boards", "/cases", "/map", "/timeline", "/browse", "/releases", "/shelf", "/newsletter", "/podcast", "/ask", "/privacy", "/terms", "/about", "/contact", "/faq", "/glossary", "/pursue", "/foia", "/sites", "/strange", "/leaderboard", "/developers"];
 // Pages whose content tracks the newest ingest; lastmod = latest live
 // record date, computed per request (GOAT surge audit 2026-12-23: the old
 // hardcoded 2026-11-05 told Google the homepage hadn't changed in 7 weeks,

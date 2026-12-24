@@ -18,6 +18,7 @@ import { TERMS_HTML, imageRights } from "./terms";
 import { ABOUT_HTML } from "./about";
 import { FOIA_HTML } from "./foia";
 import { SITES_HTML } from "./sites";
+import strangeSnapshot from "../../web/src/lib/strangedocs-snapshot.json";
 import { GLOSSARY_HTML } from "./glossary";
 import { PURSUE_HTML } from "./pursue";
 import { REAL_UFO_HTML, REAL_UFO_FAQ } from "./realUfo";
@@ -823,6 +824,25 @@ const sitesPage: Loader = async () => ({
   body: `<h1>UFO Field Guide</h1>${SITES_HTML}`,
 });
 
+// /strange — StrangeDocs sister-archive showcase (Hector 2026-12-24).
+// Crawler body lists the same verified+reviewed snapshot the SPA renders
+// (scripts/strangedocs-snapshot.mjs guardrail); cards link to the
+// strangedocs.com canonicals, no full-text copying.
+const strangePage: Loader = async () => {
+  const items = (strangeSnapshot.items as { id: string; title: string; link: string; date: string; summary: string }[]).filter(
+    (i) => !i.id.startsWith("watch-") && !i.id.startsWith("claim-") && i.link.startsWith("https://strangedocs.com/doc/"),
+  );
+  const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  return {
+    meta: {
+      title: "Strange Docs — declassified files",
+      description: "From Strange Docs, our sister archive of declassified files: verified court records, FOIA releases and declassified documents — Epstein, JFK, CIA programmes and the rest of the record, each confirmed by primary sources.",
+      type: "website",
+    },
+    body: `<h1>Strange Docs — declassified files</h1><p>From Strange Docs — our sister archive of declassified files. Verified records only; disputed and unreviewed material never appears here. Full files at <a href="https://strangedocs.com/">strangedocs.com</a>.</p><ul>${items.map((i) => `<li><a href="${esc(i.link)}">${esc(i.title)}</a> (${esc(i.date)}) — ${esc(i.summary)}</li>`).join("")}</ul>`,
+  };
+};
+
 const comparePage: Loader = async () => ({
   meta: { title: "Compare", description: "Two RealUFO records side by side — spot redactions, renames and new summaries between releases.", type: "website", robots: "noindex" },
   body: "<h1>Compare</h1>",
@@ -939,6 +959,7 @@ export const ROUTES: { pattern: URLPattern; load: Loader; cacheKey?: (url: URL) 
   { pattern: new URLPattern({ pathname: "/disclosure" }), load: disclosurePage },
   { pattern: new URLPattern({ pathname: "/foia" }), load: foiaPage },
   { pattern: new URLPattern({ pathname: "/sites" }), load: sitesPage },
+  { pattern: new URLPattern({ pathname: "/strange" }), load: strangePage },
   { pattern: new URLPattern({ pathname: "/compare" }), load: comparePage },
   { pattern: new URLPattern({ pathname: "/shelf" }), load: shelfPage },
   { pattern: new URLPattern({ pathname: "/leaderboard" }), load: leaderboardPage },

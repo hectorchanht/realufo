@@ -33,6 +33,7 @@ import type { HubSummary, Short } from "../api/types";
 import { DocCard } from "../components/DocCard";
 import { LoadError } from "../components/LoadError";
 import { ShortsRow, shortHref } from "../components/ShortsRow";
+import { StrangeDocsSection } from "../components/StrangeDocs";
 import { ThreadRow } from "../components/ThreadRow";
 import { useLang } from "../lib/lang";
 import { useSetPageTitle } from "../lib/pageTitle";
@@ -354,6 +355,10 @@ export function Feed() {
           </Link>
         </div>
       </div>
+
+      {/* StrangeDocs sister archive (Hector 2026-12-24): verified records
+          only, below the archive content, never in main nav. */}
+      <StrangeDocsSection />
 
       {/* Funnel: own-site link to the citizen skywatch gear guide
           (watchthenight.com). Tasteful closer for the home page — the
