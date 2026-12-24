@@ -50,6 +50,8 @@ import { webhookTick } from "./lib/webhooks";
 import { badge, card } from "./routes/embed";
 import { hashAssets, hashBackfillTick } from "./routes/hashbackfill";
 import { getCountry } from "./routes/country";
+import { eventStatus, eventFlip, eventSocial } from "./routes/event";
+import { getEventState, eventBannerHtml, lightweightHomeHtml, eventCacheControl } from "./lib/eventMode";
 
 on("GET", "/api/health", health);
 on("GET", "/api/shelf/queue", shelfQueueApi);
@@ -57,6 +59,7 @@ on("GET", "/api/bootstrap", bootstrap);
 on("GET", "/api/feed", feed);
 on("GET", "/api/shorts", shorts);
 on("GET", "/api/ask", ask);
+on("GET", "/api/event", eventStatus);
 on("GET", "/api/ask/recent", recentAsks);
 on("POST", "/api/ask/:id/public", setAskPublic);
 on("GET", "/api/asks/:id", getSharedAsk);
@@ -305,6 +308,8 @@ async function handleFetch(req: Request, env: Env, ctx: ExecutionContext): Promi
       return res ?? error(404, "not found");
     }
     if (url.pathname === "/__tick") return manualTick(req, env);
+    if (url.pathname === "/__event" && req.method === "POST") return eventFlip(req, env);
+    if (url.pathname === "/__event/social" && req.method === "POST") return eventSocial(req, env);
     if (url.pathname === "/__hash-assets") return hashAssets(req, env);
     if (url.pathname === "/__tg") return tgWebhook(req, env);
     if (url.pathname === "/__job") return jobRoute(req, env);
@@ -322,5 +327,24 @@ async function handleFetch(req: Request, env: Env, ctx: ExecutionContext): Promi
     if (embedCard) return card(req, env, { id: decodeURIComponent(embedCard[1]) });
     const docText = url.pathname.match(/^\/doc\/([^/]+)\/text$/);
     if (docText) return recordText(req, env, { id: decodeURIComponent(docText[1]) });
+    // Event mode (plan §3.2/§3.3): L3 swaps in the lightweight homepage,
+// L2/L3 inject the banner + longer edge cache profile. Flag off = untouched.
+    if (req.method === "GET") {
+      const event = await getEventState(env);
+      if (event.active) {
+        if (url.pathname === "/" && event.level === "L3")
+          return new Response(lightweightHomeHtml(event), {
+            headers: { "content-type": "text/html;charset=utf-8", "cache-control": eventCacheControl(event) },
+          });
+        const res = await serveWithMeta(req, env);
+        if (res.headers.get("content-type")?.startsWith("text/html")) {
+          const html = (await res.text()).replace(/<body[^>]*>/, (m) => m + eventBannerHtml(event));
+          const h = new Headers(res.headers);
+          if (res.status === 200) h.set("cache-control", eventCacheControl(event));
+          return new Response(html, { status: res.status, headers: h });
+        }
+        return res;
+      }
+    }
     return serveWithMeta(req, env); // SPA + assets, with per-route meta/OG injection for deep links
 }

@@ -13,6 +13,7 @@ import {
 } from "../lib/ask";
 import { GLOSSARY_HTML } from "../lib/glossary";
 import { PURSUE_SECTIONS } from "../lib/pursue";
+import { getEventState, degradeLevel, recordAskSpend, usageNeurons, hotAnswerFor, HOT_QUESTIONS } from "../lib/eventMode";
 
 type Hydrated = { id: string; title: string; kind: string; thumb: string | null };
 const notCovered = () => ({ answer: NOT_COVERED, sources: [] as unknown[] });
@@ -45,6 +46,23 @@ export async function ask(req: Request, env: Env) {
     return json({ ...b, sources: await withHubs(env, req, b.sources ?? []), cached: true, log_id });
   }
 
+  // Event mode (plan §3.5): cache above is always free. Hot-question
+  // verified answers next (free), then the budget degrade ladder gates any
+  // new paid call. Normal days: state inactive, path below unchanged.
+  const event = await getEventState(env);
+  if (event.active) {
+    const hot = hotAnswerFor(q);
+    if (hot) return json({ question: q, answer: hot.answer, sources: [], cached: true, hot: true, log_id: null });
+    const degrade = degradeLevel(event.spendUsd);
+    if (degrade === "resting" || degrade === "cached-only")
+      return json(
+        { error: "High demand — showing verified answers only right now.", degrade, hot: HOT_QUESTIONS.map((h) => h.q) },
+        { status: 503 }
+      );
+    if (degrade === "tight" && !(await allowWrite({ ...env, RATE_MAX: "5" }, req, "ask_tight")))
+      return error(429, "slow down — too many questions");
+  }
+
   // allowWrite records a browser row AND an `ip:` row per request; count browser rows only.
   const used = await env.DB.prepare(
     "SELECT count(*) c FROM rate_events WHERE action='ask' AND actor_id NOT LIKE 'ip:%' AND created_at >= date('now')"
@@ -54,7 +72,7 @@ export async function ask(req: Request, env: Env) {
 
   let body: { question: string; answer: string; sources: unknown[] };
   try {
-    body = { question: q, ...(await answer(env, q, min)) };
+    body = { question: q, ...(await answer(env, q, min, event.active ? (m, n) => recordAskSpend(env, m, n) : undefined)) };
   } catch {
     return error(503, RESTING);
   }
@@ -132,8 +150,10 @@ export async function setAskPublic(req: Request, env: Env, params: Record<string
   return json({ public: b.public, url: askHref(r.id, r.question) });
 }
 
-async function answer(env: Env, q: string, min: number) {
-  const emb = (await env.AI.run(ASK_EMBED_MODEL as any, { text: [q] } as any)) as unknown as { data: number[][] };
+async function answer(env: Env, q: string, min: number, spend?: (model: string, neurons: number) => Promise<unknown>) {
+  const embOut = await env.AI.run(ASK_EMBED_MODEL as any, { text: [q] } as any);
+  await spend?.(ASK_EMBED_MODEL, usageNeurons(embOut));
+  const emb = embOut as unknown as { data: number[][] };
   const res = await env.VECTORIZE.query(emb.data[0], { topK: ASK_POOL, returnMetadata: "all" });
   const strong = res.matches.filter((m) => m.score >= min && m.metadata?.record_id);
   // Dense retrieval can miss (or weakly rank) a term the archive names outright
@@ -186,7 +206,7 @@ async function answer(env: Env, q: string, min: number) {
   // (the question's own keywords hit the glossary/explainer keys), so pin
   // that chunk as source [1] and rerank only the rest.
   const grounded = pool.find((c) => c.text.includes("Site glossary:") || c.text.includes("Site explainer (source:"));
-  const ranked = await rerank(env, q, grounded ? pool.filter((c) => c !== grounded) : pool);
+  const ranked = await rerank(env, q, grounded ? pool.filter((c) => c !== grounded) : pool, spend);
   const ordered = grounded ? [grounded, ...ranked] : ranked;
 
   const perRecord = new Map<string, number>();
@@ -205,6 +225,7 @@ async function answer(env: Env, q: string, min: number) {
     temperature: 0.2,
     chat_template_kwargs: { enable_thinking: false },
   } as any);
+  await spend?.(ASK_LLM_MODEL, usageNeurons(out));
   const { text, cited } = cleanCitations(answerText(out), chunks.length);
   if (!text || text === NOT_COVERED) return notCovered();
   const shown = cited.length ? chunks.filter((c) => cited.includes(c.n)) : chunks;
@@ -309,11 +330,12 @@ async function keywordChunks(env: Env, q: string): Promise<{ record_id: string; 
 }
 
 // Pool in reranker order; any reranker failure keeps the vector order.
-async function rerank<T extends { text: string }>(env: Env, q: string, pool: T[]): Promise<T[]> {
+async function rerank<T extends { text: string }>(env: Env, q: string, pool: T[], spend?: (model: string, neurons: number) => Promise<unknown>): Promise<T[]> {
   try {
     const out = (await env.AI.run(ASK_RERANK_MODEL as any, { query: q, contexts: pool.map((c) => ({ text: c.text })) } as any)) as {
       response?: { id: number; score: number }[];
     };
+    await spend?.(ASK_RERANK_MODEL, usageNeurons(out));
     const ranked = (out.response ?? []).toSorted((a, b) => b.score - a.score).map((r) => pool[r.id]).filter(Boolean);
     return ranked.length === pool.length ? ranked : pool;
   } catch (e) {
