@@ -37,6 +37,7 @@ import { TOPIC_RULES, firstSentence } from "./topics";
 import { CASE_STORY_TEXT } from "./caseStoryText";
 import { COUNTRY_ARCHIVES, countryArchiveHtml } from "./countryArchives";
 import { loadCountryLive } from "../routes/country";
+import { EXTERNAL_CLIPS, TIER_LABEL, clipEmbedUrl } from "../../web/src/lib/clips";
 
 // One SPA route's pre-render: <head> meta (url is filled in by serveWithMeta)
 // and the HTML that goes inside #root. A loader returns null when the entity
@@ -905,6 +906,102 @@ const shortPage: Loader = async (env, g, url) => {
   return p && { ...p, canonicalPath: docHref(g.id) };
 };
 
+
+// /clips + /clips/:id (Hector 2026-12-24) — pre-rendered so the tab and each
+// external clip are indexable/shareable (OG + VideoObject), following the
+// podcastPage pattern. The catalog is the SPA's own lib/clips.ts (one source
+// of truth, oEmbed-verified seed); archive videos come live from D1. An
+// archive clip's deep link canonicalises to its /doc page, like /shorts/:id.
+const CLIPS_TITLE = "UFO Clips — official, news and community video, labelled";
+const CLIPS_DESC =
+  "UFO/UAP clips from more sources: officially released archive videos, congressional hearings, NASA briefings and news coverage — every clip labelled Official, News or Community unverified, embedded from its publisher, never re-hosted.";
+const clipsPage: Loader = async (env) => {
+  let archive: { id: string; title: string; kind: string }[] = [];
+  let archiveCount = 0;
+  try {
+    const [rows, count] = await Promise.all([
+      env.DB.prepare("SELECT id,title,kind FROM records WHERE status='live' AND kind='video' ORDER BY created_at DESC, id LIMIT 30").all<{ id: string; title: string; kind: string }>(),
+      env.DB.prepare("SELECT count(*) c FROM records WHERE status='live' AND kind='video'").first<{ c: number }>(),
+    ]);
+    archive = rows.results ?? [];
+    archiveCount = count?.c ?? archive.length;
+  } catch { /* D1 trouble: external list still renders */ }
+  const ext = EXTERNAL_CLIPS.map(
+    (c) => `<li><a href="/clips/${escAttr(c.id)}">${escAttr(c.title)}</a> <span>— ${escAttr(TIER_LABEL[c.tier])} · ${escAttr(c.source)} · ${escAttr(c.date)}</span><br><span>${escAttr(c.note)}</span></li>`,
+  ).join("");
+  const arc = archive
+    .map((r) => `<li><a href="/doc/${encodeURIComponent(r.id)}">${escAttr(docTitle(r.title, r.id, r.kind))}</a> <span>— Official · archive video</span></li>`)
+    .join("");
+  return {
+    meta: {
+      title: CLIPS_TITLE,
+      description: CLIPS_DESC,
+      type: "website",
+      jsonLd: {
+        "@type": "CollectionPage",
+        name: CLIPS_TITLE,
+        mainEntity: {
+          "@type": "ItemList",
+          itemListElement: EXTERNAL_CLIPS.map((c, i) => ({
+            "@type": "ListItem", position: i + 1,
+            url: `https://realufo.org/clips/${c.id}`, name: c.title,
+          })),
+        },
+      },
+    },
+    body:
+      `<h1>UFO Clips</h1><p>${escAttr(CLIPS_DESC)}</p>` +
+      `<p>Credibility labels: Official = the government body itself; News = a news outlet's cut; Community · unverified = a re-upload we have not verified.</p>` +
+      `<h2>External clips (${EXTERNAL_CLIPS.length})</h2><ul>${ext}</ul>` +
+      `<h2>Archive videos (${archiveCount})</h2><p>Officially released sensor and archival footage mirrored in the archive. Latest:</p><ul>${arc}</ul>` +
+      `<p><a href="/archive?type=video">All archive videos →</a></p>`,
+  };
+};
+
+const clipPage: Loader = async (env, g, url) => {
+  const clip = EXTERNAL_CLIPS.find((c) => c.id === g.id);
+  if (!clip) {
+    // Archive clip deep link: same page as the doc, canonical = the doc.
+    const p = await docPage(env, g, url);
+    return p && { ...p, canonicalPath: docHref(g.id) };
+  }
+  const embed = clipEmbedUrl(clip);
+  const thumb = clip.youtubeId ? `https://i.ytimg.com/vi/${clip.youtubeId}/hqdefault.jpg` : null;
+  return {
+    meta: {
+      title: `${clip.title} — ${TIER_LABEL[clip.tier]} clip`,
+      description: `${TIER_LABEL[clip.tier]} · ${clip.source} · ${clip.date}. ${clip.note}`,
+      type: "website",
+      image: thumb,
+      breadcrumbs: [
+        { name: "Home", href: "/" },
+        { name: "Clips", href: "/clips" },
+        { name: clip.title, href: `/clips/${clip.id}` },
+      ],
+      jsonLd: {
+        "@type": "VideoObject",
+        name: clip.title,
+        description: clip.note,
+        uploadDate: clip.date.length === 10 ? clip.date : undefined,
+        thumbnailUrl: thumb ?? undefined,
+        embedUrl: embed ?? undefined,
+        publisher: { "@type": "Organization", name: clip.source },
+      },
+    },
+    body:
+      `<h1>${escAttr(clip.title)}</h1>` +
+      `<p>${escAttr(TIER_LABEL[clip.tier])} · ${escAttr(clip.source)} · ${escAttr(clip.date)}</p>` +
+      `<p>${escAttr(clip.note)}</p>` +
+      (clip.tier === "community"
+        ? `<p>Community copy — unverified. Prefer the publisher's own upload where one exists.</p>`
+        : "") +
+      (embed
+        ? `<iframe src="${escAttr(embed)}" title="${escAttr(clip.title)}" loading="lazy" allow="accelerometer; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" sandbox="allow-scripts allow-same-origin allow-presentation"></iframe>`
+        : "") +
+      `<p><a href="/clips">All clips →</a></p>`,
+  };
+};
+
 // /archive/<country> — country archives migrated from the original static
 // edition in the 2026-12-16 phased 301-merge (lib/countryArchives.ts).
 // Editorial text is static; the record catalog self-updates from D1
@@ -965,6 +1062,8 @@ export const ROUTES: { pattern: URLPattern; load: Loader; cacheKey?: (url: URL) 
   { pattern: new URLPattern({ pathname: "/leaderboard" }), load: leaderboardPage },
   { pattern: new URLPattern({ pathname: "/newsletter" }), load: newsletterPage },
   { pattern: new URLPattern({ pathname: "/podcast" }), load: podcastPage },
+  { pattern: new URLPattern({ pathname: "/clips" }), load: clipsPage },
+  { pattern: new URLPattern({ pathname: "/clips/:id" }), load: clipPage },
   { pattern: new URLPattern({ pathname: "/release/:slug" }), load: hubPage("release"), cacheKey: (url) => `page=${pageOf(url)}` },
   { pattern: new URLPattern({ pathname: "/topic/:slug" }), load: hubPage("topic"), cacheKey: (url) => `page=${pageOf(url)}` },
   { pattern: new URLPattern({ pathname: "/agency/:slug" }), load: hubPage("agency"), cacheKey: (url) => `page=${pageOf(url)}` },
