@@ -4,7 +4,7 @@
 Why: the Workers Builds GitHub check only links to the Cloudflare dashboard,
 so a red check could not be read machine-way (no dashboard, no local token on
 every host). This runs in Actions with the repo's CLOUDFLARE_API_TOKEN, waits
-for the commit's Workers Builds check, then records the build, its trigger
+for all of the commit's Workers Builds builds, then records each build, its trigger
 config and the log tail as one JSON line (the workflow appends it to the
 ops/metrics branch, cf-builds.jsonl). Stdlib only. Never prints the token.
 
@@ -97,41 +97,86 @@ def http_json(url, headers):
             return e.code, {"raw": body[:500]}
 
 
-def find_check(sha, repo, gh_token, wait_s):
-    """Wait until the commit's Workers Builds check completes; return it (or the last seen)."""
-    url = f"https://api.github.com/repos/{repo}/commits/{sha}/check-runs?per_page=100"
-    hdr = {"Accept": "application/vnd.github+json", "Authorization": f"Bearer {gh_token}",
-           "User-Agent": "realufo-cf-builds-watch"}
+def per_build(check_runs):
+    """One row per CF build. Cloudflare posts several check runs per build (queued, then done), and
+    one push can start several builds: all share one check name, so GitHub's default "latest" filter
+    hides all but one of them. Keyed on build uuid; a completed run wins. Oldest first."""
+    best = {}
+    for r in check_runs:
+        if not (r.get("name") or "").startswith(CHECK_PREFIX):
+            continue
+        key = build_uuid(r.get("details_url")) or f"run-{r.get('id')}"
+        rank = (r.get("status") == "completed", r.get("completed_at") or r.get("started_at") or "")
+        if key not in best or rank > best[key][0]:
+            best[key] = (rank, r)
+    return sorted((r for _, r in best.values()), key=lambda r: r.get("completed_at") or "~")
+
+
+def overall(checks):
+    """The check to report for the commit: an unfinished or failed build outranks a green one."""
+    for bad in (lambda r: r.get("status") != "completed", lambda r: r.get("conclusion") != "success"):
+        for r in checks:
+            if bad(r):
+                return r
+    return checks[-1] if checks else None
+
+
+def gh_headers(gh_token):
+    return {"Accept": "application/vnd.github+json", "Authorization": f"Bearer {gh_token}",
+            "User-Agent": "realufo-cf-builds-watch"}
+
+
+def check_runs_url(repo, sha):
+    return f"https://api.github.com/repos/{repo}/commits/{sha}/check-runs?filter=all&per_page=100"
+
+
+def find_checks(sha, repo, gh_token, wait_s, settle_s=60, poll_s=30):
+    """Wait until every Workers Builds build of the commit completes and no new one has appeared for
+    settle_s (the builds of one push can start ~30s apart). Returns all of them."""
     deadline = time.time() + wait_s
-    last = None
+    checks, seen, since = [], None, time.time()
     while True:
-        status, data = http_json(url, hdr)
+        status, data = http_json(check_runs_url(repo, sha), gh_headers(gh_token))
         if status == 200:
-            runs = [r for r in data.get("check_runs", []) if r.get("name", "").startswith(CHECK_PREFIX)]
-            if runs:
-                last = max(runs, key=lambda r: r.get("started_at") or "")
-                if last.get("status") == "completed":
-                    return last
+            checks = per_build(data.get("check_runs", []))
+            state = [(build_uuid(r.get("details_url")), r.get("status")) for r in checks]
+            if state != seen:
+                seen, since = state, time.time()
+            done = checks and all(r.get("status") == "completed" for r in checks)
+            if done and time.time() - since >= settle_s:
+                return checks
         if time.time() >= deadline:
-            return last
-        time.sleep(30)
+            return checks
+        time.sleep(poll_s)
 
 
 def history(repo, gh_token, n=40):
-    """Workers Builds conclusion for the last n main commits (oldest first): when did red start?"""
-    hdr = {"Accept": "application/vnd.github+json", "Authorization": f"Bearer {gh_token}",
-           "User-Agent": "realufo-cf-builds-watch"}
+    """Every Workers Builds build for the last n main commits (oldest first)."""
+    hdr = gh_headers(gh_token)
     st, commits = http_json(f"https://api.github.com/repos/{repo}/commits?sha=main&per_page={n}", hdr)
     if st != 200:
         return [{"error": st}]
     rows = []
     for c in commits:
-        st, data = http_json(f"https://api.github.com/repos/{repo}/commits/{c['sha']}/check-runs?per_page=100", hdr)
-        runs = [r for r in (data.get("check_runs") or []) if r.get("name", "").startswith(CHECK_PREFIX)] if st == 200 else []
+        st, data = http_json(check_runs_url(repo, c["sha"]), hdr)
+        runs = per_build(data.get("check_runs") or []) if st == 200 else []
         rows.append({"sha": c["sha"][:7], "date": c["commit"]["committer"]["date"],
                      "wb": [(r.get("conclusion"), build_uuid(r.get("details_url")),
-                                            r.get("started_at"), r.get("completed_at")) for r in runs]})
+                             r.get("started_at"), r.get("completed_at")) for r in runs]})
     return rows[::-1]
+
+
+def token_kind(acct, token):
+    """"user", "account" or "unknown". The Workers Builds API only accepts user-owned tokens: an
+    account-owned one gets 401 "Invalid token" whatever its permissions.
+    https://developers.cloudflare.com/workers/ci-cd/builds/api-reference/"""
+    hdr = {"Authorization": f"Bearer {token}", "User-Agent": "realufo-cf-builds-watch"}
+    base = "https://api.cloudflare.com/client/v4"
+    for kind, path in (("user", "/user/tokens/verify"), ("account", f"/accounts/{acct}/tokens/verify")):
+        status, data = http_json(base + path, hdr)
+        if status == 200 and data.get("success"):
+            return kind
+    return "unknown"
 
 
 def cf_get(path, acct, token):
@@ -197,14 +242,14 @@ def main(argv=None):
     a = ap.parse_args(argv)
     acct, token = os.environ["CLOUDFLARE_ACCOUNT_ID"], os.environ["CLOUDFLARE_API_TOKEN"]
     out = {"sha": a.sha, "collected_at_utc": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
-           "check": None, "builds": []}
-    check = find_check(a.sha, os.environ["GITHUB_REPOSITORY"], os.environ["GITHUB_TOKEN"], a.wait)
+           "token_kind": token_kind(acct, token), "check": None, "checks": [], "builds": []}
+    checks = find_checks(a.sha, os.environ["GITHUB_REPOSITORY"], os.environ["GITHUB_TOKEN"], a.wait)
     uuids = []
-    if check:
-        out["check"] = {k: check.get(k) for k in ("name", "status", "conclusion", "details_url", "completed_at")}
-        u = build_uuid(check.get("details_url"))
-        if u:
-            uuids.append(u)
+    if checks:
+        out["checks"] = [{k: c.get(k) for k in ("name", "status", "conclusion", "details_url", "started_at", "completed_at")}
+                         for c in checks]
+        out["check"] = overall(out["checks"])
+        uuids = [u for u in (build_uuid(c.get("details_url")) for c in checks) if u]
     uuids += [u.strip() for u in a.extra_builds.split(",") if u.strip() and u.strip() not in uuids]
     for u in uuids:
         out["builds"].append(record_for(u, acct, token))
@@ -215,8 +260,11 @@ def main(argv=None):
     print(json.dumps(out, ensure_ascii=False, indent=1)[:20000])
     ok, auth_gaps = verdict(out)
     for g in auth_gaps:
-        # Known gap, not a broken watcher: the repo token lacks the Workers Builds read scope.
-        print(f"::warning::cf-builds-watch: CF {g['path']} API {g['status']} - CLOUDFLARE_API_TOKEN lacks Workers Builds read; log not recorded")
+        # Known gap, not a broken watcher: see token_kind().
+        print(f"::warning::cf-builds-watch: CF {g['path']} API {g['status']} - log not recorded. CLOUDFLARE_API_TOKEN is {out['token_kind']}-owned; the Workers Builds API needs a user-owned token with Workers Builds Configuration")
+    if len(out["checks"]) > 1:
+        print(f"::warning::cf-builds-watch: one commit ran {len(out['checks'])} Workers Builds builds "
+              f"({', '.join(str(c['conclusion']) for c in out['checks'])}) - more than one build trigger, or a retry")
     if not ok:
         print("cf-builds-watch: could not record the Workers Builds result (see api_errors / missing check)", file=sys.stderr)
     return 0 if ok else 1

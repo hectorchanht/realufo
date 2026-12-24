@@ -5,6 +5,7 @@ ops/metrics branch. Run: python3 -B .github/scripts/test_cf_builds_watch.py
 """
 import os
 import sys
+import types
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -82,6 +83,63 @@ class Verdict(unittest.TestCase):
 
     def test_server_error_fails(self):
         self.assertFalse(w.verdict({"builds": [{"api_errors": [{"path": "logs", "status": 500}]}]})[0])
+
+
+def run(uuid, conclusion, start, end, status="completed", rid=1):
+    return {"name": "Workers Builds: realufo", "id": rid, "status": status, "conclusion": conclusion,
+            "started_at": start, "completed_at": end, "details_url": URL.rsplit("/", 1)[0] + "/" + uuid}
+
+
+RED, GREEN = "aa796865-1035-4a35-a3a6-10f4d564e668", "c13c0bfb-1090-4dd1-875d-f174654ffd00"
+
+
+class EveryBuild(unittest.TestCase):
+    """Seen on 0acb191: one push, two builds under one check name, one red and one green."""
+    RUNS = [run(RED, None, "T06:44:30", None, "queued"), run(GREEN, None, "T06:44:30", None, "queued"),
+            run(RED, "failure", "T06:44:38", "T06:44:55"), run(GREEN, "success", "T06:44:38", "T06:45:20"),
+            {"name": "dawn-gate", "status": "completed", "conclusion": "failure"}]
+
+    def test_both_builds_kept_once(self):
+        for runs in (self.RUNS, self.RUNS[::-1]):
+            self.assertEqual([r["conclusion"] for r in w.per_build(runs)], ["failure", "success"])
+
+    def test_red_is_not_hidden_by_green(self):
+        self.assertEqual(w.overall(w.per_build(self.RUNS))["conclusion"], "failure")
+
+    def test_none_and_green(self):
+        self.assertIsNone(w.overall([]))
+        self.assertEqual(w.overall(w.per_build(self.RUNS[3:]))["conclusion"], "success")
+
+    def test_waits_for_a_late_second_build(self):
+        first, both = self.RUNS[2:3], self.RUNS[2:4]
+        clock, urls = [0.0], []
+        def fake_http(url, headers):
+            urls.append(url)
+            return 200, {"check_runs": first if clock[0] < 30 else both}
+        saved = w.http_json, w.time
+        w.http_json = fake_http
+        w.time = types.SimpleNamespace(time=lambda: clock[0], sleep=lambda s: clock.__setitem__(0, clock[0] + s))
+        try:
+            got = w.find_checks("sha", "o/r", "t", 900)
+        finally:
+            w.http_json, w.time = saved
+        self.assertEqual(len(got), 2)
+        self.assertIn("filter=all", urls[0])  # GitHub's default hides all but one
+
+
+class TokenKind(unittest.TestCase):
+    def kind(self, ok_path):
+        saved = w.http_json
+        w.http_json = lambda url, h: (200, {"success": True}) if ok_path and ok_path in url else (401, {"success": False})
+        try:
+            return w.token_kind("acct", TOKEN)
+        finally:
+            w.http_json = saved
+
+    def test_kinds(self):
+        self.assertEqual(self.kind("/user/tokens/verify"), "user")
+        self.assertEqual(self.kind("/accounts/acct/tokens/verify"), "account")
+        self.assertEqual(self.kind(None), "unknown")
 
 
 if __name__ == "__main__":
