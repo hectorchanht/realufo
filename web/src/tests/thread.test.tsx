@@ -33,6 +33,7 @@ vi.mock("../api/queries", () => ({
   usePoll: () => ({ data: undefined }),
   useCastPoll: () => ({ mutate: vi.fn(), isPending: false }),
   useVote: () => ({ mutate: mockVoteMutate, isPending: false }),
+  useReportPost: () => ({ mutate: vi.fn(), isPending: false }),
   useRecord: (id: string) => ({
     data:
       id === "NASA-UAP-D030"

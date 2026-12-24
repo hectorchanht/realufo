@@ -28,7 +28,7 @@ export class QueuedError extends ApiError {
   }
 }
 
-function send(method: string, path: string, body?: unknown): Promise<Response> {
+function send(method: string, path: string, body?: unknown, bearer?: string): Promise<Response> {
   // FormData (image uploads) goes as-is so the browser sets the multipart boundary.
   const isForm = body instanceof FormData;
   return fetch(base(path), {
@@ -36,6 +36,9 @@ function send(method: string, path: string, body?: unknown): Promise<Response> {
     headers: {
       ...(isForm ? {} : { "content-type": "application/json" }),
       "X-Anon-Id": getAnonId(),
+      // Admin endpoints (/api/mod/*): the token lives in memory only at the
+      // call site (screens/ModQueue.tsx) — never persisted anywhere here.
+      ...(bearer ? { Authorization: `Bearer ${bearer}` } : {}),
     },
     body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
   });
@@ -44,10 +47,10 @@ function send(method: string, path: string, body?: unknown): Promise<Response> {
 // Outbox replay (lib/outbox.ts startOutbox): raw response, no queueing.
 export const sendRaw = (path: string, body: unknown) => send("POST", path, body);
 
-async function req<T>(method: string, path: string, body?: unknown): Promise<T> {
+async function req<T>(method: string, path: string, body?: unknown, bearer?: string): Promise<T> {
   let res: Response;
   try {
-    res = await send(method, path, body);
+    res = await send(method, path, body, bearer);
   } catch (err) {
     // fetch only rejects on network failure: offline writes wait in the outbox.
     if (method === "POST" && canQueue(path)) {
@@ -96,4 +99,10 @@ export const api = {
     return hit !== undefined ? hit : req<T>("GET", path);
   },
   post: <T>(path: string, body?: unknown) => req<T>("POST", path, body),
+  /** Bearer-token variants for the admin mod endpoints. The token is passed
+   * per call from in-memory state and is never stored by this client. */
+  authed: {
+    get: <T>(path: string, bearer: string) => req<T>("GET", path, undefined, bearer),
+    post: <T>(path: string, bearer: string, body?: unknown) => req<T>("POST", path, body, bearer),
+  },
 };

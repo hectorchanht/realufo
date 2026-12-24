@@ -17,9 +17,9 @@ export async function feedData(env: Env) {
   const featured = await env.DB.prepare(
     `SELECT r.id,r.archive,r.agency,r.title,r.summary,r.kind,r.redacted,
       ${thumbSql("r.id")} thumb, ${durationSql("r.id")} duration, ${cropSql("r.id")} crop, ${oneLinerSql("r.id")} oneLiner,
-      (SELECT count(*) FROM comments c WHERE c.record_id=r.id) commentN,
+      (SELECT count(*) FROM comments c WHERE c.record_id=r.id AND c.mod_state='visible') commentN,
       (SELECT count(*) FROM record_verdicts v WHERE v.record_id=r.id) verdictN,
-      max(COALESCE((SELECT max(created_at) FROM comments c WHERE c.record_id=r.id),''),
+      max(COALESCE((SELECT max(created_at) FROM comments c WHERE c.record_id=r.id AND c.mod_state='visible'),''),
           COALESCE((SELECT max(updated_at) FROM record_verdicts v WHERE v.record_id=r.id),'')) lastActive
     FROM records r
     ORDER BY lastActive DESC, r.featured DESC, r.created_at DESC
@@ -28,9 +28,10 @@ export async function feedData(env: Env) {
 
   const hot = await env.DB.prepare(
     `SELECT t.*, b.slug boardSlug, b.accent accent, ${THREAD_THUMB_COLS},
-      (SELECT max(created_at) FROM posts p WHERE p.thread_id=t.id) lastPost
+      (SELECT max(created_at) FROM posts p WHERE p.thread_id=t.id AND p.mod_state='visible') lastPost
     FROM threads t JOIN boards b ON b.id=t.board_id
-    ORDER BY COALESCE((SELECT max(created_at) FROM posts p WHERE p.thread_id=t.id), t.created_at) DESC,
+    WHERE t.mod_state='visible'
+    ORDER BY COALESCE((SELECT max(created_at) FROM posts p WHERE p.thread_id=t.id AND p.mod_state='visible'), t.created_at) DESC,
              t.votes DESC
     LIMIT 50`
   ).all<any>();

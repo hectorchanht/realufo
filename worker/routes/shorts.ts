@@ -89,7 +89,7 @@ export async function queryShorts(env: Env, { q = "", limit = MAX, offset = 0, a
        SELECT r.id, r.archive, r.title, ${thumbSql("r.id")} thumb, count(*) OVER () total,
          (SELECT count(*) FROM short_likes l WHERE l.record_id=r.id) likes,
          EXISTS (SELECT 1 FROM short_likes l WHERE l.record_id=r.id AND l.actor_id=?) liked,
-         (SELECT count(*) FROM comments c WHERE c.record_id=r.id) comments,
+         (SELECT count(*) FROM comments c WHERE c.record_id=r.id AND c.mod_state='visible') comments,
          r.id IN (SELECT id FROM sc) showcase,
          CASE WHEN r.id IN (SELECT id FROM sc) THEN (SELECT max(x.created_at) FROM x_posts x WHERE x.stream='showcase' AND x.ref=r.id) END posted,
          (SELECT CAST(substr(a.crop, 1, instr(a.crop, ':') - 1) AS INT) < CAST(substr(a.crop, instr(a.crop, ':') + 1) AS INT)

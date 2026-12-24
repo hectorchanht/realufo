@@ -20,9 +20,9 @@ import { ImagePlus, BellRing, X, Send, Minus, Heart, HelpCircle, Microscope, Che
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import AstryxScope from "../components/AstryxScope";
 import { useNavigate } from "react-router-dom";
-import { useAddComment, useAddCaseComment, useCreateThread, useReply } from "../api/queries";
+import { appealModeration, useAddComment, useAddCaseComment, useCreateThread, useReply } from "../api/queries";
 import { ApiError, QueuedError } from "../api/client";
-import type { Stance } from "../api/types";
+import { moderationReasonOf, moderationStateOf, type ModTargetType, type ModerationNotice, type Stance } from "../api/types";
 import { useOverlay, type ComposerMode } from "./OverlayProvider";
 import { useLang } from "../lib/lang";
 import { useModal } from "../lib/useModal";
@@ -175,6 +175,32 @@ export function Composer() {
     }
   }
 
+  // Moderation may hold/remove a create (modState + reason on the response):
+  // say so plainly instead of a false "Posted". Absent modState = live.
+  function postedMessage(
+    data?: { moderation?: ModerationNotice; modState?: string; reason?: string | null } | null,
+  ): string {
+    const state = moderationStateOf(data);
+    const reason = moderationReasonOf(data);
+    if (state === "held") {
+      return `Posted — held for review${reason ? `: ${reason}` : ""}. A moderator checks the evidence.`;
+    }
+    if (state === "removed") {
+      return `Not published — removed${reason ? `: ${reason}` : ""}.`;
+    }
+    return "Posted";
+  }
+
+  function toastPosted(data: { moderation?: ModerationNotice; modState?: string; reason?: string | null } | null | undefined, targetType: ModTargetType, targetId?: string) {
+    const st = moderationStateOf(data);
+    if ((st === "held" || st === "removed") && targetId) {
+      toast(postedMessage(data), {
+        label: "Appeal",
+        onClick: () => { void appealModeration(targetType, targetId).then(() => toast("Appeal sent — a moderator re-checks the evidence.")).catch(() => toast("Appeal failed — try again")); },
+      });
+    } else toast(postedMessage(data));
+  }
+
   function handleSubmit() {
     // Belt-and-suspenders: the POST button is already `disabled={busy}`, but
     // guard here too in case a keyboard Enter-to-submit path bypasses that.
@@ -193,8 +219,8 @@ export function Composer() {
       mutation.mutate(
         { body: trimmedBody, stance, handle: trimmedHandle, images: imgs.length ? imgs : undefined },
         {
-          onSuccess: () => {
-            toast("Posted");
+          onSuccess: (data) => {
+            toastPosted(data, "comment", data.comment?.id);
             closeComposer();
           },
           onError: handleMutationError,
@@ -207,8 +233,8 @@ export function Composer() {
       reply.mutate(
         { body: trimmedBody, stance, handle: trimmedHandle, images: imgs.length ? imgs : undefined, notify_email: notifyEmail.trim() || undefined },
         {
-          onSuccess: () => {
-            toast("Posted");
+          onSuccess: (data) => {
+            toastPosted(data, "post", data.post?.id);
             closeComposer();
           },
           onError: handleMutationError,
@@ -235,7 +261,12 @@ export function Composer() {
       },
       {
         onSuccess: async (data) => {
-          toast("Posted");
+          toastPosted(data, "thread", data.thread?.id);
+          // Removed on arrival: there is no live thread to land on.
+          if (moderationStateOf(data) === "removed") {
+            closeComposer();
+            return;
+          }
           // Replace the composer's history entry (see OverlayProvider) and close
           // only after the router has written it, so closeComposer finds no
           // overlay entry left to pop.

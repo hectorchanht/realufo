@@ -32,16 +32,18 @@
 // sourceRecord?.id`) rather than assumed, so an unmatched id degrades to "no
 // image" instead of a wrong thumb.
 import { IconButton } from "@astryxdesign/core";
-import { Reply, Pencil } from "lucide-react";
-import { Fragment } from "react";
+import { Reply, Pencil, ChevronDown } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import AstryxScope from "../components/AstryxScope";
 import type { ReactNode } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useLocation, useParams } from "react-router-dom";
 import { RecordEmbed } from "../components/RecordEmbed";
 import { InlineMedia } from "../components/InlineMedia";
 import { classifyInlineMedia, MAX_INLINE_MEDIA_PER_POST } from "../lib/inlineMedia";
 import { MOMENT_SUFFIX, RECORD_ID_RE, parseMoment } from "../lib/recordMedia";
 import { QUOTE_SOURCE, backlinks } from "../lib/quoteLinks";
+import { ancestorsOf, buildCommentTree, type CommentNode } from "../lib/commentTree";
+import { ReportButton, ReportPanel } from "../components/ReportButton";
 import { useThread } from "../api/queries";
 import type { Post, ThreadSourceRecord } from "../api/types";
 import { VoteButton } from "../components/VoteButton";
@@ -102,10 +104,16 @@ const BODY_TOKEN_RE = new RegExp(
 );
 
 function scrollToPost(no: number | string) {
-  document.getElementById(`p${no}`)?.scrollIntoView({ behavior: scrollBehavior(), block: "center" });
+  const el = document.getElementById(`p${no}`);
+  if (el && typeof el.scrollIntoView === "function") {
+    el.scrollIntoView({ behavior: scrollBehavior(), block: "center" });
+  }
 }
 
-function linkifyBody(body: string, nos: Set<number>): ReactNode[] {
+// `onJump` reveals a quoted post inside the expandable tree (expands its
+// ancestors first, then scrolls + highlights) — a bare scrollToPost would
+// land nowhere when the target is inside a collapsed subtree.
+function linkifyBody(body: string, nos: Set<number>, onJump: (no: number) => void = scrollToPost): ReactNode[] {
   const out: ReactNode[] = [];
   const seen = new Set<string>();
   let mediaCount = 0;
@@ -152,7 +160,7 @@ function linkifyBody(body: string, nos: Set<number>): ReactNode[] {
             className="text-cyan"
             onClick={(e) => {
               e.preventDefault();
-              scrollToPost(n);
+              onJump(Number(n));
             }}
           >
             &gt;&gt;{n}
@@ -181,12 +189,18 @@ interface PostRowProps {
   /** Nos of posts that quote this one. */
   replies: number[];
   onQuote: (no: number) => void;
+  /** Reveal + scroll to a post in the tree (quote links / backlinks). */
+  onJump: (no: number) => void;
+  /** Deep-link / quote-jump target: ring-highlighted until it fades. */
+  highlighted?: boolean;
 }
 
 // One post row — prototype lines 264-280.
-function PostRow({ post, sourceRecord, thread, nos, replies, onQuote }: PostRowProps) {
+function PostRow({ post, sourceRecord, thread, nos, replies, onQuote, onJump, highlighted }: PostRowProps) {
   const { openViewer } = useOverlay();
   const img = postImage(post, sourceRecord);
+  const [reportOpen, setReportOpen] = useState(false);
+  const [reported, setReported] = useState(false);
 
   function handleOpenImage() {
     if (!img) return;
@@ -202,11 +216,13 @@ function PostRow({ post, sourceRecord, thread, nos, replies, onQuote }: PostRowP
   return (
     <div
       data-post
+      data-highlighted={highlighted || undefined}
       id={`p${post.no}`}
-      className="rounded-[14px] border px-4 py-3"
+      className="min-w-0 rounded-[14px] border px-4 py-3 transition-shadow duration-500"
       style={{
         borderColor: post.isOp ? "var(--line2)" : "var(--line)",
         background: post.isOp ? "var(--surface2)" : "var(--surface)",
+        boxShadow: highlighted ? "0 0 0 2px var(--signal)" : undefined,
       }}
     >
       {/* meta row — prototype lines 265-271 */}
@@ -276,21 +292,37 @@ function PostRow({ post, sourceRecord, thread, nos, replies, onQuote }: PostRowP
         className="text-[13.5px] leading-[1.55] text-ink"
         style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}
       >
-        {linkifyBody(post.body, nos)}
+        {linkifyBody(post.body, nos, onJump)}
       </div>
 
-      {/* footer — VoteButton("credible") + "↩ reply" (opens the composer quoting this post) */}
-      <div className="mt-2 flex items-center gap-4 font-mono text-[11px]" style={{ clear: "both" }}>
+      {/* footer — VoteButton("credible") + Report + "↩ reply" (composer quoting this post) */}
+      <div className="mt-2 flex min-w-0 items-center gap-2 font-mono text-[11px]" style={{ clear: "both" }}>
         {thread ? (
           <VoteButton targetType="thread" targetId={thread.id} votes={thread.votes} />
         ) : (
           <VoteButton targetType="post" targetId={post.id} votes={post.votes} />
         )}
 
-        <AstryxScope className="ml-auto flex-none">
-          <IconButton label={`Reply to No.${post.no}`} tooltip="Reply" variant="secondary" size="sm" onClick={() => onQuote(post.no)} icon={<Reply size={16} strokeWidth={1.75} aria-hidden="true" />} />
-        </AstryxScope>
+        <div className="ml-auto flex flex-none items-center gap-1">
+          <ReportButton
+            label={`No.${post.no}`}
+            open={reportOpen}
+            reported={reported}
+            onToggle={() => setReportOpen((o) => !o)}
+          />
+          <AstryxScope className="flex-none">
+            <IconButton label={`Reply to No.${post.no}`} tooltip="Reply" variant="secondary" size="sm" onClick={() => onQuote(post.no)} icon={<Reply size={16} strokeWidth={1.75} aria-hidden="true" />} />
+          </AstryxScope>
+        </div>
       </div>
+      {reportOpen && (
+        <ReportPanel
+          targetType={thread ? "thread" : "post"}
+          targetId={thread ? thread.id : post.id}
+          onReported={() => setReported(true)}
+          onClose={() => setReportOpen(false)}
+        />
+      )}
       {replies.length > 0 && (
         <div className="mt-2 font-mono text-[10px] text-faint">
           ↳{" "}
@@ -300,7 +332,7 @@ function PostRow({ post, sourceRecord, thread, nos, replies, onQuote }: PostRowP
               href={`#p${n}`}
               onClick={(e) => {
                 e.preventDefault();
-                scrollToPost(n);
+                onJump(n);
               }}
               className="mr-2 text-cyan"
             >
@@ -313,14 +345,101 @@ function PostRow({ post, sourceRecord, thread, nos, replies, onQuote }: PostRowP
   );
 }
 
+// Expandable comments (Hector 2026-12-24, X/YouTube style): reply structure
+// comes from >>N quotes (lib/commentTree). Default view = roots + the OP's
+// first level, like YouTube top-level comments; deeper replies sit behind
+// "View N replies". Each expanded node shows its first CHILD_PAGE children,
+// then "Show N more replies". Indent is capped so a deep quote chain never
+// squeezes the card on a phone (no-stretch).
+const CHILD_PAGE = 3;
+const MAX_INDENT_DEPTH = 4;
+const replyWord = (n: number) => (n === 1 ? "reply" : "replies");
+
 export function Thread() {
   const { id = "" } = useParams();
+  const location = useLocation();
   const { openComposer } = useOverlay();
   const { data, isLoading, error, refetch } = useThread(id);
 
   const thread = data?.thread;
   const sourceRecord = data?.sourceRecord ?? null;
-  const posts = data?.posts ?? [];
+  const posts = useMemo(() => data?.posts ?? [], [data]);
+  const tree = useMemo(() => buildCommentTree(posts), [posts]);
+
+  // Expansion state. `toggled` records only explicit user choices (and
+  // deep-link reveals); the default — OP expanded, everything else
+  // collapsed — is derived, so it is right the moment posts arrive and a
+  // refetch never resets what the reader opened.
+  const [toggled, setToggled] = useState<Map<number, boolean>>(new Map());
+  const [shown, setShown] = useState<Map<number, number>>(new Map());
+  const [highlightNo, setHighlightNo] = useState<number | null>(null);
+  const pendingScroll = useRef<number | null>(null);
+  const highlightTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const revealedKey = useRef<string>("");
+
+  const isExpanded = (node: CommentNode<Post>) => toggled.get(node.no) ?? !!node.post.isOp;
+
+  // Reveal a post wherever it sits in the tree: expand every ancestor, make
+  // sure each ancestor's shown-children window includes the next hop, then
+  // scroll + ring-highlight once the expanded DOM has committed.
+  function revealPost(no: number) {
+    if (!tree.byNo.has(no)) return;
+    const chain = [...ancestorsOf(tree, no), no];
+    setToggled((prev) => {
+      const next = new Map(prev);
+      for (const a of chain.slice(0, -1)) next.set(a, true);
+      return next;
+    });
+    setShown((prev) => {
+      const next = new Map(prev);
+      for (let i = 0; i < chain.length - 1; i++) {
+        const parent = tree.byNo.get(chain[i])!;
+        const idx = parent.children.findIndex((c) => c.no === chain[i + 1]);
+        if (idx >= 0) next.set(chain[i], Math.max(next.get(chain[i]) ?? CHILD_PAGE, idx + 1));
+      }
+      return next;
+    });
+    setHighlightNo(no);
+    pendingScroll.current = no;
+    if (highlightTimer.current) clearTimeout(highlightTimer.current);
+    highlightTimer.current = setTimeout(() => setHighlightNo(null), 2600);
+    try {
+      window.history.replaceState(null, "", `#p${no}`);
+    } catch {
+      /* sandboxed frame: the reveal still works, only the URL doesn't update */
+    }
+  }
+
+  // Scroll after the render that expanded the ancestors (pendingScroll is
+  // set in the same batch as the expansion state).
+  useEffect(() => {
+    if (pendingScroll.current !== null) {
+      const no = pendingScroll.current;
+      pendingScroll.current = null;
+      scrollToPost(no);
+    }
+  });
+
+  // Deep link #p<no>: once posts are in, expand ancestors + scroll +
+  // highlight. Keyed by history entry so back/forward to the same hash
+  // reveals again, but a background refetch doesn't yank the scroll.
+  useEffect(() => {
+    const m = /^#p(\d+)$/.exec(location.hash);
+    if (!m || posts.length === 0) return;
+    const key = `${location.key}:${location.hash}`;
+    if (revealedKey.current === key) return;
+    revealedKey.current = key;
+    revealPost(Number(m[1]));
+    // revealPost reads the current tree; posts/tree identity is the trigger.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.hash, location.key, tree]);
+
+  useEffect(
+    () => () => {
+      if (highlightTimer.current) clearTimeout(highlightTimer.current);
+    },
+    [],
+  );
 
   // AppBar title — prototype's thread branch (RealUFO.dc.html:569): called
   // unconditionally (before the loading/not-found returns below) so hook
@@ -352,6 +471,75 @@ export function Thread() {
   const replyMap = backlinks(posts);
   function handleQuote(no: number) {
     openComposer({ mode: "reply", threadId: id, presetBody: `>>${no}\n` });
+  }
+
+  function renderNode(node: CommentNode<Post>): ReactNode {
+    const p = node.post;
+    const expanded = isExpanded(node);
+    const shownCount = Math.min(shown.get(node.no) ?? CHILD_PAGE, node.children.length);
+    const remaining = node.children.length - shownCount;
+    return (
+      <div key={p.id} className="min-w-0" data-depth={node.depth}>
+        <PostRow
+          post={p}
+          sourceRecord={sourceRecord}
+          thread={p.isOp ? thread : undefined}
+          nos={nos}
+          replies={replyMap.get(p.no) ?? []}
+          onQuote={handleQuote}
+          onJump={revealPost}
+          highlighted={highlightNo === p.no}
+        />
+        {/* story threads (ar_<slug>) carry the story's crowd poll right under the story */}
+        {p.isOp && id.startsWith("ar_") && (
+          <div className="mt-3">
+            <PollCard slug={id.slice(3)} />
+          </div>
+        )}
+        {node.children.length > 0 && (
+          <button
+            type="button"
+            data-replies-toggle={p.no}
+            aria-expanded={expanded}
+            aria-controls={`replies-${p.no}`}
+            onClick={() =>
+              setToggled((prev) => new Map(prev).set(p.no, !expanded))
+            }
+            className="mt-1 flex min-h-[44px] min-w-[44px] items-center gap-1.5 rounded-[10px] px-2 font-mono text-[11.5px] font-medium text-cyan transition hover:bg-surface active:scale-[.98]"
+          >
+            <ChevronDown
+              size={16}
+              strokeWidth={2}
+              aria-hidden="true"
+              className={`flex-none transition-transform duration-200 motion-reduce:transition-none ${expanded ? "rotate-180" : ""}`}
+            />
+            {expanded ? "Hide replies" : `View ${node.descendantCount} ${replyWord(node.descendantCount)}`}
+          </button>
+        )}
+        {expanded && node.children.length > 0 && (
+          <div
+            id={`replies-${p.no}`}
+            className={
+              node.depth < MAX_INDENT_DEPTH
+                ? "ml-3 flex min-w-0 flex-col gap-3 border-l border-line pl-3 min-[420px]:ml-4 min-[420px]:pl-4"
+                : "flex min-w-0 flex-col gap-3"
+            }
+          >
+            {node.children.slice(0, shownCount).map(renderNode)}
+            {remaining > 0 && (
+              <button
+                type="button"
+                data-show-more={p.no}
+                onClick={() => setShown((prev) => new Map(prev).set(p.no, node.children.length))}
+                className="flex min-h-[44px] min-w-[44px] items-center self-start rounded-[10px] px-2 font-mono text-[11.5px] font-medium text-cyan transition hover:bg-surface active:scale-[.98]"
+              >
+                Show {remaining} more {replyWord(remaining)}
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+    );
   }
 
   return (
@@ -406,23 +594,9 @@ export function Thread() {
         </Link>
       )}
 
-      {/* post list — prototype lines 262-282 (OP-first ordering from the API) */}
-      <div className="flex flex-col gap-3">
-        {posts.map((p) => (
-          <Fragment key={p.id}>
-            <PostRow
-              post={p}
-              sourceRecord={sourceRecord}
-              thread={p.isOp ? thread : undefined}
-              nos={nos}
-              replies={replyMap.get(p.no) ?? []}
-              onQuote={handleQuote}
-            />
-            {/* story threads (ar_<slug>) carry the story's crowd poll right under the story */}
-            {p.isOp && id.startsWith("ar_") && <PollCard slug={id.slice(3)} />}
-          </Fragment>
-        ))}
-      </div>
+      {/* expandable comment tree — roots (OP + unquoted) in thread order,
+          replies nested under the post they quote (lib/commentTree) */}
+      <div className="flex min-w-0 flex-col gap-3">{tree.roots.map(renderNode)}</div>
 
       {/* sticky bottom reply bar — prototype lines 284-286. Sits above the
           mobile BottomTab overlay via --bnav-y (AppShell; 0 when it's hidden). */}

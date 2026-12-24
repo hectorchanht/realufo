@@ -39,7 +39,7 @@ export async function getCase(_req: Request, env: Env, p: Record<string, string>
   if (!c) return error(404, "case not found");
   const { results } = await env.DB.prepare(
     `SELECT t.id,t.title,b.slug boardSlug,b.accent accent,t.reply_count replies,t.created_at
-     FROM threads t JOIN boards b ON b.id=t.board_id WHERE t.case_slug=? ORDER BY t.created_at DESC LIMIT 20`
+     FROM threads t JOIN boards b ON b.id=t.board_id WHERE t.case_slug=? AND t.mod_state='visible' ORDER BY t.created_at DESC LIMIT 20`
   )
     .bind(p.slug)
     .all<any>();

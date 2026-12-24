@@ -16,7 +16,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Composer } from "./Composer";
 import { MediaViewer } from "./MediaViewer";
-import { Toast } from "./Toast";
+import { Toast, type ToastAction } from "./Toast";
 import { outboxMessage, type OutboxEvent } from "../lib/outbox";
 
 export type ComposerMode = "comment" | "reply" | "newThread";
@@ -67,6 +67,7 @@ interface OverlayState {
   composer: ComposerOpts | null;
   viewer: ViewerOpts | null;
   toastMsg: string | null;
+  toastAction: ToastAction | null;
 }
 
 export interface OverlayContextValue extends OverlayState {
@@ -74,7 +75,7 @@ export interface OverlayContextValue extends OverlayState {
   closeComposer: () => void;
   openViewer: (opts: ViewerOpts) => void;
   closeViewer: () => void;
-  toast: (message: string) => void;
+  toast: (message: string, action?: ToastAction) => void;
   drafts: Map<string, ComposerDraft>;
 }
 
@@ -100,6 +101,7 @@ export function OverlayProvider({ children }: { children: ReactNode }) {
     composer: null,
     viewer: null,
     toastMsg: null,
+    toastAction: null,
   });
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const drafts = useRef(new Map<string, ComposerDraft>()).current;
@@ -128,12 +130,12 @@ export function OverlayProvider({ children }: { children: ReactNode }) {
     popOverlayEntry();
     setState((s) => ({ ...s, viewer: null }));
   }, []);
-  const toast = useCallback((message: string) => {
-    setState((s) => ({ ...s, toastMsg: message }));
+  const toast = useCallback((message: string, action?: ToastAction) => {
+    setState((s) => ({ ...s, toastMsg: message, toastAction: action ?? null }));
     if (toastTimer.current) clearTimeout(toastTimer.current);
     toastTimer.current = setTimeout(() => {
-      setState((s) => ({ ...s, toastMsg: null }));
-    }, TOAST_MS);
+      setState((s) => ({ ...s, toastMsg: null, toastAction: null }));
+    }, action ? 8000 : TOAST_MS);
   }, []);
 
   const value = useMemo<OverlayContextValue>(
@@ -167,7 +169,7 @@ export function useOverlay(): OverlayContextValue {
  * tree (AppShell) so the Composer's useNavigate() has a <Router> ancestor.
  */
 export function OverlayHost() {
-  const { composer, viewer, toastMsg, closeViewer, toast } = useOverlay();
+  const { composer, viewer, toastMsg, toastAction, closeViewer, toast } = useOverlay();
 
   // Offline outbox (lib/outbox.ts): "saved offline" and "N sent / couldn't post" toasts.
   useEffect(() => {
@@ -191,7 +193,7 @@ export function OverlayHost() {
     <>
       {composer && <Composer />}
       {viewer && <MediaViewer />}
-      <Toast message={toastMsg} />
+      <Toast message={toastMsg} action={toastAction} />
     </>
   );
 }

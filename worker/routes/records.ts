@@ -197,7 +197,7 @@ export async function listRecords(req: Request, env: Env) {
   } else if (sort === "discussed") {
     // Most discussed: record-comment count descending (same metric as the
     // commentN shown on cards), then newest added. Zero-comment records last.
-    order = "(SELECT count(*) FROM comments c WHERE c.record_id=r.id) DESC, r.created_at DESC";
+    order = "(SELECT count(*) FROM comments c WHERE c.record_id=r.id AND c.mod_state='visible') DESC, r.created_at DESC";
   } else if (sort === "wtf_week" || sort === "wtf_month") {
     // Most WTF this week/month: unexplained-verdict activity inside the window.
     // updated_at moves when a vote is (re)cast, so this measures recent heat,
@@ -417,7 +417,7 @@ export async function loadRecord(env: Env, id: string, origin: string) {
     soft(env.DB.prepare("SELECT role,cdn_url,mime,width,height,duration,crop,sha256 FROM assets WHERE record_id=?").bind(id).all(), "assets", id, { results: [] as Record<string, unknown>[] }),
     env.DB.prepare(
       `SELECT t.id,t.no,t.title,t.stance,t.votes,t.source_record_id,b.slug boardSlug,b.accent accent
-                    FROM threads t JOIN boards b ON b.id=t.board_id WHERE t.source_record_id=?`
+                    FROM threads t JOIN boards b ON b.id=t.board_id WHERE t.source_record_id=? AND t.mod_state='visible'`
     )
       .bind(id)
       .all(),

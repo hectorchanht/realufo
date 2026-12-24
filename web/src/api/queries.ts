@@ -7,6 +7,7 @@ import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClie
 import { useMemo } from "react";
 import type { QueryKey } from "@tanstack/react-query";
 import { api, QueuedError } from "./client";
+import { moderationStateOf } from "./types";
 import type {
   TopPicks,
   SpaceNewsItem,
@@ -38,6 +39,12 @@ import type {
   Verdict,
   VerdictState,
   PollState,
+  ModActionVars,
+  ModAppeal,
+  ModQueueItem,
+  ModQueueResponse,
+  ModReportVars,
+  ModTargetType,
   CountryArchiveLive,
 } from "./types";
 
@@ -340,6 +347,9 @@ export function useAddComment(recordId: string) {
     mutationFn: (vars: { body: string; stance?: Stance; handle?: string; images?: File[] }) =>
       api.post<AddCommentResponse>(`/api/records/${recordId}/comments`, withImages(vars)),
     onSuccess: (data) => {
+      // Held/removed by moderation: don't paint it as live — the composer
+      // toast explains, and the refetch below shows whatever is public.
+      const st = moderationStateOf(data); if (st === "held" || st === "removed") return;
       queryClient.setQueryData<CommentsResponse>(qk.comments(recordId), (old) => ({
         comments: [data.comment, ...(old?.comments ?? [])],
       }));
@@ -401,6 +411,7 @@ export function useAddCaseComment(slug: string) {
     mutationFn: (vars: { body: string; stance?: Stance; handle?: string; images?: File[] }) =>
       api.post<AddCommentResponse>(`/api/cases/${slug}/comments`, withImages(vars)),
     onSuccess: (data) => {
+      const st = moderationStateOf(data); if (st === "held" || st === "removed") return; // see useAddComment
       queryClient.setQueryData<CommentsResponse>(qk.caseComments(slug), (old) => ({
         comments: [data.comment, ...(old?.comments ?? [])],
       }));
@@ -467,6 +478,7 @@ export function useReply(threadId: string) {
       notify_email?: string;
     }) => api.post<CreatePostResponse>(`/api/threads/${threadId}/posts`, withImages(vars)),
     onSuccess: (data) => {
+      const st = moderationStateOf(data); if (st === "held" || st === "removed") return; // see useAddComment
       queryClient.setQueryData<ThreadDetail>(qk.thread(threadId), (old) =>
         old
           ? {
@@ -675,5 +687,105 @@ export function useHub(kind: string, slug: string, page = 1) {
     queryFn: () => api.get<Hub>(`/api/hubs/${kind}/${encodeURIComponent(slug)}${page > 1 ? `?page=${page}` : ""}`),
     enabled: !!slug,
     retry: false,
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Moderation (report signal + admin queue)
+//
+// A report is a signal, never a verdict: POST /api/mod/report only queues
+// the target for evidence-based re-judging — report count alone removes
+// nothing. The queue/action endpoints take the admin Bearer token, which
+// the mod screen holds in memory only; these plain functions (not cached
+// queries) keep admin data and the token out of the query cache entirely.
+// Wire shapes are snake_case (worker/routes/moderation.ts); normalization
+// to the camelCase screen types happens here and nowhere else.
+// ---------------------------------------------------------------------------
+
+export async function appealModeration(targetType: ModTargetType, targetId: string): Promise<void> {
+  await api.post("/api/mod/appeal", { target_type: targetType, target_id: targetId, message: "Please re-check the evidence — this should be restored." });
+}
+
+export function useReportPost() {
+  return useMutation({
+    mutationFn: (vars: ModReportVars) =>
+      api.post<{ ok?: boolean; reported?: boolean; state?: string }>("/api/mod/report", {
+        target_type: vars.targetType,
+        target_id: vars.targetId,
+        reason: vars.reason,
+      }),
+  });
+}
+
+interface ModQueueWire {
+  items?: Array<Record<string, unknown>>;
+  queue?: Array<Record<string, unknown>>;
+  appeals?: Array<Record<string, unknown>>;
+  metrics?: Record<string, unknown>;
+}
+
+const str = (v: unknown): string | null => (typeof v === "string" && v ? v : null);
+const num = (v: unknown): number | null => (typeof v === "number" ? v : null);
+
+function normalizeQueueItem(r: Record<string, unknown>): ModQueueItem {
+  const targetType = (str(r.target_type) ?? str(r.targetType) ?? "post") as ModTargetType;
+  const targetId = str(r.target_id) ?? str(r.targetId) ?? str(r.id) ?? "";
+  return {
+    targetType,
+    targetId,
+    state: (str(r.mod_state) ?? str(r.modState) ?? str(r.state) ?? str(r.status) ?? "reported").toLowerCase(),
+    reason: str(r.mod_reason) ?? str(r.reason),
+    evidence: str(r.evidence) ?? str(r.body) ?? str(r.excerpt) ?? str(r.title),
+    reportCount: num(r.reports) ?? num(r.reportCount) ?? num(r.report_count),
+    openAppeals: num(r.open_appeals) ?? num(r.openAppeals),
+    author: str(r.actor_id) ?? str(r.author) ?? str(r.handle),
+    threadId: str(r.thread_id) ?? str(r.threadId) ?? (targetType === "thread" ? targetId : null),
+    no: num(r.no),
+    ago: str(r.ago),
+    created_at: str(r.created_at),
+  };
+}
+
+function normalizeAppeal(r: Record<string, unknown>): ModAppeal {
+  return {
+    id: str(r.id) ?? undefined,
+    targetType: (str(r.target_type) ?? str(r.targetType) ?? "post") as ModTargetType,
+    targetId: str(r.target_id) ?? str(r.targetId) ?? "",
+    message: str(r.message),
+    created_at: str(r.created_at),
+  };
+}
+
+export async function fetchModQueue(token: string): Promise<ModQueueResponse> {
+  const wire = await api.authed.get<ModQueueWire>("/api/mod/queue", token);
+  const metrics: Record<string, number | string> = {};
+  let byStateReason: ModQueueResponse["byStateReason"];
+  for (const [k, v] of Object.entries(wire.metrics ?? {})) {
+    if (k === "by_state_reason" && Array.isArray(v)) {
+      byStateReason = v.map((row) => {
+        const r = row as Record<string, unknown>;
+        return {
+          state: str(r.mod_state) ?? str(r.state) ?? "",
+          reason: str(r.reason) ?? "(none)",
+          count: num(r.c) ?? num(r.count) ?? 0,
+        };
+      });
+    } else if (typeof v === "number" || typeof v === "string") {
+      metrics[k] = v;
+    }
+  }
+  return {
+    queue: (wire.items ?? wire.queue ?? []).map(normalizeQueueItem),
+    appeals: (wire.appeals ?? []).map(normalizeAppeal),
+    metrics,
+    byStateReason,
+  };
+}
+
+export function postModAction(token: string, vars: ModActionVars): Promise<{ ok?: boolean }> {
+  return api.authed.post<{ ok?: boolean }>("/api/mod/action", token, {
+    action: vars.action,
+    target_type: vars.targetType,
+    target_id: vars.targetId,
   });
 }

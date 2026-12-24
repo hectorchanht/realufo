@@ -383,6 +383,10 @@ export interface CommentsResponse {
 
 export interface AddCommentResponse {
   comment: Comment;
+  /** Present when moderation held/removed the new comment (see Moderation). */
+  moderation?: ModerationNotice;
+  modState?: ModState;
+  reason?: string | null;
 }
 
 // ---------------------------------------------------------------------------
@@ -465,6 +469,9 @@ export interface Post {
   created_at: string;
   ago: string;
   handleShow?: string | null;
+  /** Moderation state when the create echo carries it on the post itself. */
+  modState?: ModState;
+  reason?: string | null;
 }
 
 export interface ThreadDetail {
@@ -500,10 +507,112 @@ export interface NewThread {
 
 export interface CreateThreadResponse {
   thread: NewThread;
+  /** Present when moderation held/removed the new thread (see Moderation). */
+  moderation?: ModerationNotice;
+  modState?: ModState;
+  reason?: string | null;
 }
 
 export interface CreatePostResponse {
   post: Post;
+  /** Present when moderation held/removed the new post (see Moderation). */
+  moderation?: ModerationNotice;
+  modState?: ModState;
+  reason?: string | null;
+}
+
+// ---------------------------------------------------------------------------
+// Moderation (AI mod + report signal + admin queue)
+//
+// Wire contract (worker/routes/moderation.ts, snake_case like the rest of
+// the API):
+//   POST /api/mod/report {target_type, target_id, reason} — a signal only;
+//     report count alone never removes anything, decisions rest on evidence.
+//   GET  /api/mod/queue  (Bearer ADMIN_TOKEN; wrong/unset token → 404)
+//     → {items, appeals, metrics} — normalized to ModQueueResponse in
+//     api/queries fetchModQueue, so screens see one stable shape.
+//   POST /api/mod/action {action, target_type, target_id} (Bearer)
+// Held/removed creates carry `moderation: {state, reason, appeal?}` on the
+// create response (modState/reason kept as tolerated aliases).
+// ---------------------------------------------------------------------------
+
+export type ModTargetType = "post" | "comment" | "thread";
+export type ModReportReason = "spam" | "harassment" | "doxxing" | "other";
+export type ModState = "visible" | "held" | "removed" | (string & {});
+export type ModAction = "restore" | "remove" | "ban" | "unban";
+
+/** The `moderation` notice on a create response. */
+export interface ModerationNotice {
+  state: ModState;
+  reason?: string | null;
+  /** How to appeal, present when state !== "visible". */
+  appeal?: string;
+}
+
+type CreateModFields = {
+  moderation?: ModerationNotice;
+  modState?: ModState;
+  reason?: string | null;
+};
+
+/** Held/removed state of a create response, whichever alias it arrived as. */
+export function moderationStateOf(data?: CreateModFields | null): ModState | undefined {
+  return data?.moderation?.state ?? data?.modState;
+}
+export function moderationReasonOf(data?: CreateModFields | null): string | null | undefined {
+  return data?.moderation?.reason ?? data?.reason;
+}
+
+export interface ModReportVars {
+  targetType: ModTargetType;
+  targetId: string;
+  reason: ModReportReason;
+}
+
+/** One held/removed/reported row of the mod queue (normalized in queries.ts). */
+export interface ModQueueItem {
+  targetType: ModTargetType;
+  targetId: string;
+  /** held | removed | reported … */
+  state: string;
+  /** Why it was held/removed, when the backend records one. */
+  reason?: string | null;
+  /** The content itself — the evidence the decision rests on. */
+  evidence?: string | null;
+  /** Report signal volume — context for the reviewer, never the verdict. */
+  reportCount?: number | null;
+  openAppeals?: number | null;
+  /** Hashed author id, when known (ban/unban resolve through the target). */
+  author?: string | null;
+  /** Where to read it in context, when known (thread targets). */
+  threadId?: string | null;
+  no?: number | null;
+  ago?: string | null;
+  created_at?: string | null;
+}
+
+/** One open appeal against a held/removed target. */
+export interface ModAppeal {
+  id?: string;
+  targetType: ModTargetType;
+  targetId: string;
+  message?: string | null;
+  created_at?: string | null;
+}
+
+export interface ModQueueResponse {
+  queue: ModQueueItem[];
+  appeals: ModAppeal[];
+  /** Scalar counters for the summary strip; values rendered as-is. */
+  metrics: Record<string, number | string>;
+  /** Held/removed breakdown by state + reason, when the backend sends it. */
+  byStateReason?: { state: string; reason: string; count: number }[];
+}
+
+export interface ModActionVars {
+  action: ModAction;
+  targetType: ModTargetType;
+  targetId: string;
 }
 
 // ---------------------------------------------------------------------------

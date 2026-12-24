@@ -311,7 +311,7 @@ async function highlightCandidate(env: Env, now: Date): Promise<Candidate | null
   const t = await env.DB.prepare(
     `SELECT t.id, t.title, t.op_body, t.votes, t.source_record_id, r.archive, r.kind FROM threads t
      LEFT JOIN records r ON r.id=t.source_record_id
-     WHERE t.votes>=? AND t.created_at>=datetime(?,'-7 days')
+     WHERE t.mod_state='visible' AND t.votes>=? AND t.created_at>=datetime(?,'-7 days')
        AND NOT EXISTS (SELECT 1 FROM x_posts p WHERE p.stream='highlight' AND p.ref=t.id)
        AND ${NO_JOB("t.id")}
      ORDER BY t.votes DESC LIMIT 1`

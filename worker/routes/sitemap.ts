@@ -8,7 +8,6 @@ import { askHref } from "../lib/ask";
 import { timelineYears } from "./timeline";
 import { PLACES, placeSlug, mapPlaces } from "../lib/places";
 import { COUNTRY_SLUGS } from "../lib/countryArchives";
-import { EXTERNAL_CLIPS } from "../../web/src/lib/clips";
 
 type Rec = {
   id: string; d: string; kind: string; title: string; summary: string | null; doc_date: string | null;
@@ -38,14 +37,14 @@ function media(r: Rec): string {
 // entiated dump gives Google no priority signal and us no per-type view).
 // Order inside the full set is deliberate: core pages, hubs and cases first
 // (the pages that must be crawled first), then docs, then UGC/AI last.
-const CORE_PAGES = ["/", "/real-ufo", "/disclosure", "/archive", ...COUNTRY_SLUGS.map((s) => `/archive/${s}`), "/boards", "/clips", "/cases", "/map", "/timeline", "/browse", "/releases", "/shelf", "/newsletter", "/podcast", "/ask", "/privacy", "/terms", "/about", "/contact", "/faq", "/glossary", "/pursue", "/foia", "/sites", "/strange", "/leaderboard", "/developers"];
+const CORE_PAGES = ["/", "/real-ufo", "/disclosure", "/archive", ...COUNTRY_SLUGS.map((s) => `/archive/${s}`), "/boards", "/cases", "/map", "/timeline", "/browse", "/releases", "/shelf", "/newsletter", "/podcast", "/ask", "/privacy", "/terms", "/about", "/contact", "/faq", "/glossary", "/pursue", "/foia", "/sites", "/strange", "/leaderboard", "/developers"];
 // Pages whose content tracks the newest ingest; lastmod = latest live
 // record date, computed per request (GOAT surge audit 2026-12-23: the old
 // hardcoded 2026-11-05 told Google the homepage hadn't changed in 7 weeks,
 // through two PURSUE releases — on event day that stale signal is exactly
 // wrong). Falls back to the SEO-pass date when the archive is empty.
 // Country archives keep their own per-country lastmod (countryLastmod).
-const CORE_DYNAMIC_LASTMOD = new Set(["/", "/real-ufo", "/disclosure", "/archive", "/releases", "/clips"]);
+const CORE_DYNAMIC_LASTMOD = new Set(["/", "/real-ufo", "/disclosure", "/archive", "/releases"]);
 const CORE_LASTMOD_FALLBACK = "2026-11-05";
 export type SitemapSection = "pages" | "hubs" | "docs" | "cases" | "threads";
 export const SITEMAP_SECTIONS: SitemapSection[] = ["pages", "hubs", "docs", "cases", "threads"];
@@ -59,7 +58,7 @@ async function sitemapSections(req: Request, env: Env): Promise<Record<SitemapSe
        FROM records r WHERE r.status='live'`,
     ).all<Rec>(),
     env.DB.prepare(
-      "SELECT t.id, date(COALESCE((SELECT max(created_at) FROM posts p WHERE p.thread_id=t.id), t.created_at)) d FROM threads t",
+      "SELECT t.id, date(COALESCE((SELECT max(created_at) FROM posts p WHERE p.thread_id=t.id AND p.mod_state='visible'), t.created_at)) d FROM threads t WHERE t.mod_state='visible'",
     ).all<{ id: string; d: string }>(),
     env.DB.prepare("SELECT slug id FROM boards").all<{ id: string }>(),
     env.DB.prepare("SELECT slug id FROM cases").all<{ id: string }>(),
@@ -93,11 +92,7 @@ async function sitemapSections(req: Request, env: Env): Promise<Record<SitemapSe
   const e = encodeURIComponent; // also encodes & < > so no XML escaping needed
   const latestRecord = records.results.reduce((m, r) => (r.d > m ? r.d : m), "");
   return {
-    pages: [
-      ...CORE_PAGES.map((p) => loc(p, countryLastmod.get(p) ?? (CORE_DYNAMIC_LASTMOD.has(p) ? latestRecord || CORE_LASTMOD_FALLBACK : undefined))),
-      // Per-clip pages (external seed; archive clips canonicalise to /doc).
-      ...EXTERNAL_CLIPS.map((c) => loc(`/clips/${e(c.id)}`, /^\d{4}-\d{2}-\d{2}$/.test(c.date) ? c.date : undefined)),
-    ],
+    pages: CORE_PAGES.map((p) => loc(p, countryLastmod.get(p) ?? (CORE_DYNAMIC_LASTMOD.has(p) ? latestRecord || CORE_LASTMOD_FALLBACK : undefined))),
     hubs: [
       ...hubs.map((h) => loc(hubHref(h.kind, h.slug))),
       ...boards.results.map((b) => loc(boardHref(b.id))), // slug is "/uap/"; the URL is /board/uap

@@ -15,6 +15,7 @@ export interface Env {
   VECTORIZE: Vectorize;
   FEATURE_ASK?: string; // off | hidden | on
   ASK_DAILY_MAX?: string;
+  MOD_AI_DAILY_MAX?: string; // AI moderation classifications/day (default 500); spent = borderline holds
   ASK_MIN_SCORE?: string;
   FEATURE_X?: string; // off | dry | on (Spec 4)
   X_DAILY_MAX?: string;

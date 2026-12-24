@@ -35,7 +35,7 @@ export async function bootstrap(req: Request, env: Env) {
     env.DB
       .prepare(
         `SELECT b.id, b.slug, b.name, b.desc, b.accent, b.icon, 0 AS online,
-                (SELECT count(*) FROM threads t WHERE t.board_id = b.id) AS thread_count
+                (SELECT count(*) FROM threads t WHERE t.board_id = b.id AND t.mod_state='visible') AS thread_count
          FROM boards b`,
       )
       .all(),
@@ -49,8 +49,8 @@ export async function bootstrap(req: Request, env: Env) {
         `SELECT (SELECT count(*) FROM records) records,
                 (SELECT count(DISTINCT archive) FROM records) archives,
                 (SELECT count(*) FROM records WHERE kind='video') videos,
-                (SELECT count(*) FROM threads) threads,
-                (SELECT count(*) FROM posts WHERE created_at >= date('now')) postsToday`,
+                (SELECT count(*) FROM threads WHERE mod_state='visible') threads,
+                (SELECT count(*) FROM posts WHERE mod_state='visible' AND created_at >= date('now')) postsToday`,
       )
       .first<{ records: number; archives: number; videos: number; threads: number; postsToday: number }>(),
     env.DB

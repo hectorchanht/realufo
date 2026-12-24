@@ -38,3 +38,10 @@ CREATE TABLE users (id TEXT PRIMARY KEY, handle TEXT, email TEXT, google_sub TEX
 CREATE TABLE votes (id INTEGER PRIMARY KEY AUTOINCREMENT, actor_id TEXT, target_type TEXT CHECK(target_type IN ('thread','post','comment')), target_id TEXT, created_at TEXT DEFAULT (datetime('now')), UNIQUE(actor_id, target_type, target_id));
 CREATE TABLE stats (id INTEGER PRIMARY KEY CHECK(id=1), json TEXT);
 CREATE TABLE ticker (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT, board TEXT, text TEXT, ago TEXT, sort INTEGER);
+-- Moderation (0058): mod_state/mod_reason on posts/comments/threads (default
+-- 'visible', reads filter it), actor_id on comments/threads; evidence tables:
+CREATE TABLE mod_reports (id INTEGER PRIMARY KEY AUTOINCREMENT, reporter_actor TEXT NOT NULL, target_type TEXT NOT NULL CHECK(target_type IN ('post','comment','thread')), target_id TEXT NOT NULL, reason TEXT, created_at TEXT DEFAULT (datetime('now')), UNIQUE(reporter_actor, target_type, target_id));
+CREATE TABLE mod_actions (id INTEGER PRIMARY KEY AUTOINCREMENT, target_type TEXT, target_id TEXT, actor_id TEXT, action TEXT NOT NULL, reason TEXT, score INTEGER, signals TEXT, evidence TEXT, body_hash TEXT, link_hash TEXT, created_at TEXT DEFAULT (datetime('now')));
+CREATE TABLE mod_actors (actor_id TEXT PRIMARY KEY, strikes INTEGER NOT NULL DEFAULT 0, severe_strikes INTEGER NOT NULL DEFAULT 0, good_count INTEGER NOT NULL DEFAULT 0, banned_until TEXT, first_seen TEXT DEFAULT (datetime('now')), last_seen TEXT DEFAULT (datetime('now')));
+CREATE TABLE mod_appeals (id INTEGER PRIMARY KEY AUTOINCREMENT, target_type TEXT NOT NULL, target_id TEXT NOT NULL, actor_id TEXT, message TEXT, status TEXT NOT NULL DEFAULT 'open', created_at TEXT DEFAULT (datetime('now')), resolved_at TEXT);
+CREATE TABLE mod_verdict_cache (body_hash TEXT PRIMARY KEY, verdict TEXT NOT NULL, reason TEXT, model TEXT, created_at TEXT DEFAULT (datetime('now')));
