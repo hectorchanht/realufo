@@ -31,7 +31,8 @@
 // id, or "" until resolved — its `enabled: !!boardId` guard skips the fetch)
 // so hook-call order never varies between renders (rules-of-hooks).
 import { MessageSquarePlus } from "lucide-react";
-import { useParams } from "react-router-dom";
+import { useParams, useSearchParams } from "react-router-dom";
+import { BOARD_SORTS, parseBoardSort, sortThreads } from "../lib/inlineMedia";
 import { useBoardThreads, useBootstrap } from "../api/queries";
 import { ThreadRow } from "../components/ThreadRow";
 import { useOverlay } from "../overlays/OverlayProvider";
@@ -52,7 +53,10 @@ export function Board() {
   const board = boot?.boards.find((b) => stripSlashes(b.slug) === stripSlashes(slug));
 
   const { data: threadsData, isLoading: threadsLoading } = useBoardThreads(board?.id ?? "");
-  const threads = threadsData?.threads ?? [];
+  // Reddit-style hot/new/top, URL=state (?sort=new) so a sorted board is shareable.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const sort = parseBoardSort(searchParams.get("sort"));
+  const threads = sortThreads(threadsData?.threads ?? [], sort);
 
   // AppBar title — prototype's board branch (RealUFO.dc.html:570): called
   // unconditionally (before the loading/not-found returns below) so hook
@@ -108,6 +112,28 @@ export function Board() {
           <MessageSquarePlus size={15} strokeWidth={2} aria-hidden="true" />
           START A NEW THREAD
         </button>
+      </div>
+
+      {/* sort pills — hot/new/top (URL=state) */}
+      <div className="mb-3 flex gap-2" role="tablist" aria-label="sort threads">
+        {BOARD_SORTS.map((s) => (
+          <button
+            key={s}
+            type="button"
+            role="tab"
+            aria-selected={sort === s}
+            data-sort={s}
+            onClick={() => setSearchParams(s === "hot" ? {} : { sort: s }, { replace: true })}
+            className="rounded-full border px-3 py-1 font-mono text-[11px] font-bold uppercase tracking-[.5px] active:scale-[.97]"
+            style={
+              sort === s
+                ? { borderColor: "var(--signal)", color: "var(--signal)", background: "var(--surface2)" }
+                : { borderColor: "var(--line)", color: "var(--dim)" }
+            }
+          >
+            {s}
+          </button>
+        ))}
       </div>
 
       {/* thread list — prototype lines 243-253 */}

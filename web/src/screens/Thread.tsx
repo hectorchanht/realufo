@@ -38,6 +38,8 @@ import AstryxScope from "../components/AstryxScope";
 import type { ReactNode } from "react";
 import { Link, useParams } from "react-router-dom";
 import { RecordEmbed } from "../components/RecordEmbed";
+import { InlineMedia } from "../components/InlineMedia";
+import { classifyInlineMedia, MAX_INLINE_MEDIA_PER_POST } from "../lib/inlineMedia";
 import { MOMENT_SUFFIX, RECORD_ID_RE, parseMoment } from "../lib/recordMedia";
 import { QUOTE_SOURCE, backlinks } from "../lib/quoteLinks";
 import { useThread } from "../api/queries";
@@ -106,6 +108,7 @@ function scrollToPost(no: number | string) {
 function linkifyBody(body: string, nos: Set<number>): ReactNode[] {
   const out: ReactNode[] = [];
   const seen = new Set<string>();
+  let mediaCount = 0;
   let last = 0;
   for (const m of body.matchAll(BODY_TOKEN_RE)) {
     out.push(body.slice(last, m.index));
@@ -129,6 +132,15 @@ function linkifyBody(body: string, nos: Set<number>): ReactNode[] {
             {tok}
           </a>,
         );
+        // Hector 2026-12-23: mentioned picture/PDF/video/audio/YouTube shows
+        // up inline right there. Allowlisted + deduped + capped per post
+        // (lib/inlineMedia); anything else stays a plain link above.
+        const media = classifyInlineMedia(tok);
+        if (media && !seen.has(tok) && mediaCount < MAX_INLINE_MEDIA_PER_POST) {
+          seen.add(tok);
+          mediaCount++;
+          out.push(<InlineMedia key={`${m.index}-media`} media={media} />);
+        }
       }
     } else if (m[4]) {
       if (nos.has(Number(m[4]))) {
