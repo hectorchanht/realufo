@@ -3,8 +3,7 @@
 -- catalog title verbatim and keep only the additive "JAL 1628: " context prefix. Source of truth:
 -- catalog.archives.gov/id/<naId> (naIds 40587003, 40587480, 40587486, 40587497). Same change made in
 -- crawler/ingest/data/nara-shard-2.json (ingest is INSERT OR IGNORE, so live rows need this UPDATE).
--- Applied 2026-12-08:
---   npx wrangler d1 execute realufo-db --remote --file db/fixes/2026-12-08-nara-jal1628-catalog-titles.sql
+-- NEVER APPLIED from this file (no token at the time); 2026-12-24-nara-jal1628-catalog-titles.sql applies it.
 -- Revert: run the commented UPDATEs at the bottom.
 
 UPDATE records SET title='JAL 1628: Transcript: Interview with Capt. Terauchi by Dick Gordon, 1/2/87' WHERE id IN ('NARA-JAL1628-733667-001-008');

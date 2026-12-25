@@ -1,4 +1,4 @@
-import glob, os, sqlite3, subprocess
+import glob, json, os, sqlite3, subprocess
 import pytest
 import ingest.db_fixes as fx
 
@@ -119,3 +119,14 @@ def test_wargov_2026_12_22_restores_the_two_rewritten_blurbs():
     want = fx.expected(open(p, encoding="utf-8").read())
     assert set(want) == {("FBI-UAP-D043", "summary"), ("LLE-UAP-D001", "summary")}
     assert want[("FBI-UAP-D043", "summary")].endswith("as confirmed by the Special Agents in their eyewitness account.")
+
+
+def test_nara_2026_12_24_titles_equal_the_ingest_shard():
+    """The live fix and the ingest data must name the same titles, or a re-ingest would differ."""
+    p = os.path.join(fx.ROOT, "db", "fixes", "2026-12-24-nara-jal1628-catalog-titles.sql")
+    want = fx.expected(open(p, encoding="utf-8").read())
+    shard = open(os.path.join(fx.ROOT, "crawler", "ingest", "data", "nara-shard-2.json"), encoding="utf-8").read()
+    assert {i[-3:] for i, _ in want} == {"008", "023", "024", "025"}
+    for (i, col), title in want.items():
+        assert col == "title"
+        assert json.dumps(title, ensure_ascii=False) in shard, i
