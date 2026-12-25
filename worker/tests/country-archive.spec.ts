@@ -40,7 +40,11 @@ beforeAll(async () => {
   ]);
 });
 
-const get = (path: string) => worker.fetch(new Request(`https://realufo.org${path}`), env as any, {} as any);
+// Fake SPA shell: web/dist is gitignored, so on a clean checkout the real ASSETS binding serves
+// an empty body and every SSR assertion below would see "".
+const SHELL = '<html><head><!--META--></head><body><div id="root"></div></body></html>';
+const testEnv = { ...env, ASSETS: { fetch: async () => new Response(SHELL) } } as any;
+const get = (path: string) => worker.fetch(new Request(`https://realufo.org${path}`), testEnv, {} as any);
 
 describe("country archive live catalog", () => {
   it("all 11 archives are editorial-only (no static records)", () => {
@@ -106,9 +110,9 @@ describe("country archive live catalog", () => {
     expect((await get("/api/country/atlantis")).status).toBe(404);
   });
 
-  it("sitemap lastmod follows country_sources.last_changed, fallback otherwise", async () => {
+  it("sitemap lastmod follows country_sources.last_changed, omitted while unsynced", async () => {
     const xml = await (await get("/sitemap.xml")).text();
     expect(xml).toContain("<loc>https://realufo.org/archive/geipan</loc><lastmod>2026-12-15</lastmod>");
-    expect(xml).toContain("<loc>https://realufo.org/archive/argentina</loc><lastmod>2026-12-16</lastmod>");
+    expect(xml).toContain("<loc>https://realufo.org/archive/argentina</loc></url>"); // no sync yet = no date claimed
   });
 });

@@ -76,7 +76,7 @@ async function sitemapSections(req: Request, env: Env): Promise<Record<SitemapSe
       "SELECT location, count(*) n FROM records WHERE status='live' AND location IS NOT NULL AND trim(location)<>'' GROUP BY location",
     ).all<{ location: string; n: number }>(),
     // Country archives self-update: lastmod = the catalog's last change.
-    // Pre-migration the table doesn't exist — fall back to CORE_LASTMOD.
+    // An unsynced country (or a missing table) gets no lastmod.
     env.DB.prepare("SELECT country, last_changed FROM country_sources")
       .all<{ country: string; last_changed: string | null }>()
       .catch(() => ({ results: [] as { country: string; last_changed: string | null }[] })),
