@@ -1,12 +1,12 @@
 import type { Env } from "../env";
 import { json, error } from "../lib/json";
 import { relAgo, stanceOK } from "../lib/db";
-import { newId, newNo, postActor } from "../lib/anon";
+import { admitWrite } from "../lib/admit";
+import { newId, newNo } from "../lib/anon";
 import { autoFollow, later } from "../lib/follows";
 import { pushActivity } from "../lib/push";
-import { allowWrite } from "../lib/ratelimit";
 import { readBody, putImages, splitKeys, uploadUrl, uploadUrls } from "../lib/upload";
-import { bannedUntil, judgeContent, moderationNotice, recordJudgement } from "../lib/moderation";
+import { judgeContent, moderationNotice, recordJudgement } from "../lib/moderation";
 
 // A comment targets either a record (record_id) or a cold case (case_slug);
 // both surfaces share one shape. Column names are fixed literals, never input.
@@ -38,10 +38,8 @@ async function create(req: Request, env: Env, t: Target, ctx?: ExecutionContext)
   const { b, images } = await readBody(req);
   const body = typeof b.body === "string" ? b.body.trim() : "";
   if (!body) return error(400, "empty body");
-  const actor = await postActor(req, env);
-  const banned = await bannedUntil(env, actor);
-  if (banned) return json({ error: "posting is paused for this browser after repeat severe violations", moderation: { state: "banned", banned_until: banned, appeal: "POST /api/mod/appeal" } }, { status: 403 });
-  if (!(await allowWrite(env, req, "comment"))) return error(429, "slow down — too many posts");
+  const actor = await admitWrite(req, env, "comment");
+  if (actor instanceof Response) return actor;
   if (!(await env.DB.prepare(t.exists).bind(t.id).first())) return error(404, t.missing);
   const handle = String(b.handle ?? "").trim() || null;
   const verdict = await judgeContent(env, { actor, body, handle });

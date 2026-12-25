@@ -1,12 +1,12 @@
 import type { Env } from "../env";
 import { json, error } from "../lib/json";
 import { relAgo, stanceOK, thumbSql, THREAD_THUMB_COLS } from "../lib/db";
-import { newId, newNo, postActor } from "../lib/anon";
+import { admitWrite } from "../lib/admit";
+import { newId, newNo } from "../lib/anon";
 import { autoFollow } from "../lib/follows";
 import { subscribeReply, validNotifyEmail } from "../lib/replyNotify";
-import { allowWrite } from "../lib/ratelimit";
 import { readBody, putImages, splitKeys, uploadUrl, uploadUrls, UPLOAD_NAME_RE, withThreadThumb } from "../lib/upload";
-import { bannedUntil, judgeContent, moderationNotice, recordJudgement } from "../lib/moderation";
+import { judgeContent, moderationNotice, recordJudgement } from "../lib/moderation";
 
 export async function getThread(_req: Request, env: Env, p: Record<string, string>) {
   const thread = await env.DB.prepare(
@@ -68,10 +68,8 @@ export async function createThread(req: Request, env: Env) {
   const { b, images } = await readBody(req);
   const op_body = typeof b.op_body === "string" ? b.op_body.trim() : "";
   if (!op_body) return error(400, "empty body");
-  const actor = await postActor(req, env);
-  const banned = await bannedUntil(env, actor);
-  if (banned) return json({ error: "posting is paused for this browser after repeat severe violations", moderation: { state: "banned", banned_until: banned, appeal: "POST /api/mod/appeal" } }, { status: 403 });
-  if (!(await allowWrite(env, req, "thread"))) return error(429, "slow down — too many posts");
+  const actor = await admitWrite(req, env, "thread");
+  if (actor instanceof Response) return actor;
   const board = b.board || "uap";
   const boardRow = await env.DB.prepare("SELECT slug, accent FROM boards WHERE id=?").bind(board).first<any>();
   if (!boardRow) return error(400, "unknown board");

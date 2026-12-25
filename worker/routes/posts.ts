@@ -1,22 +1,20 @@
 import type { Env } from "../env";
 import { json, error } from "../lib/json";
 import { stanceOK } from "../lib/db";
-import { newId, newNo, postActor } from "../lib/anon";
+import { admitWrite } from "../lib/admit";
+import { newId, newNo } from "../lib/anon";
 import { autoFollow, later } from "../lib/follows";
 import { pushActivity } from "../lib/push";
-import { allowWrite } from "../lib/ratelimit";
 import { readBody, putImages, splitKeys, uploadUrl, uploadUrls } from "../lib/upload";
 import { subscribeReply, notifyQuoted, validNotifyEmail } from "../lib/replyNotify";
-import { bannedUntil, judgeContent, moderationNotice, recordJudgement } from "../lib/moderation";
+import { judgeContent, moderationNotice, recordJudgement } from "../lib/moderation";
 
 export async function createPost(req: Request, env: Env, p: Record<string, string>, ctx?: ExecutionContext) {
   const { b, images } = await readBody(req);
   const body = typeof b.body === "string" ? b.body.trim() : "";
   if (!body) return error(400, "empty body");
-  const actor = await postActor(req, env);
-  const banned = await bannedUntil(env, actor);
-  if (banned) return json({ error: "posting is paused for this browser after repeat severe violations", moderation: { state: "banned", banned_until: banned, appeal: "POST /api/mod/appeal" } }, { status: 403 });
-  if (!(await allowWrite(env, req, "post"))) return error(429, "slow down — too many posts");
+  const actor = await admitWrite(req, env, "post");
+  if (actor instanceof Response) return actor;
   const t = await env.DB.prepare("SELECT mod_state FROM threads WHERE id=?").bind(p.id).first<{ mod_state: string }>();
   if (!t || t.mod_state !== "visible") return error(404, "thread not found");
   const op = await env.DB.prepare("SELECT actor_id FROM posts WHERE thread_id=? AND is_op=1").bind(p.id).first<{ actor_id: string | null }>();

@@ -52,6 +52,19 @@ function asKeyboardFocus() {
   };
 }
 
+// jsdom does no layout: give the app's scroller a fake document and viewport height, and return it with a scrollTo.
+function fakeScroller(scrollHeight: number, clientHeight = 800) {
+  const main = document.querySelector<HTMLElement>("[data-scroll]")!;
+  Object.defineProperty(main, "scrollHeight", { configurable: true, value: scrollHeight });
+  Object.defineProperty(main, "clientHeight", { configurable: true, value: clientHeight });
+  const scrollTo = (y: number) =>
+    act(() => {
+      main.scrollTop = y;
+      fireEvent.scroll(main);
+    });
+  return { main, scrollTo };
+}
+
 describe("AppShell", () => {
   it("phone bar: five icon tabs + More; no tab shows a visible label (§8 icon-only)", async () => {
     renderAppAt("/archive?type=shorts");
@@ -183,15 +196,7 @@ describe("AppShell", () => {
     renderAppAt("/");
     await screen.findByText("◆ Hot right now", { selector: "[data-screen='feed'] *" });
 
-    const main = document.querySelector<HTMLElement>("[data-scroll]")!;
-    // jsdom does no layout — fake a 2000px document in an 800px viewport.
-    Object.defineProperty(main, "scrollHeight", { configurable: true, value: 2000 });
-    Object.defineProperty(main, "clientHeight", { configurable: true, value: 800 });
-    const scrollTo = (y: number) =>
-      act(() => {
-        main.scrollTop = y;
-        fireEvent.scroll(main);
-      });
+    const { scrollTo } = fakeScroller(2000);
     const hidden = () =>
       [document.querySelector("[data-appbar]"), document.querySelector("[data-bottomtab]")!.parentElement].map(
         (el) => el?.hasAttribute("data-hidden"),
@@ -212,14 +217,7 @@ describe("AppShell", () => {
     renderAppAt("/");
     await screen.findByText("◆ Hot right now", { selector: "[data-screen='feed'] *" });
 
-    const main = document.querySelector<HTMLElement>("[data-scroll]")!;
-    Object.defineProperty(main, "scrollHeight", { configurable: true, value: 2000 });
-    Object.defineProperty(main, "clientHeight", { configurable: true, value: 800 });
-    const scrollTo = (y: number) =>
-      act(() => {
-        main.scrollTop = y;
-        fireEvent.scroll(main);
-      });
+    const { scrollTo } = fakeScroller(2000);
     const appbar = () => document.querySelector<HTMLElement>("[data-appbar]")!;
     const tabbar = () => document.querySelector<HTMLElement>("[data-bottomtab]")!.parentElement!;
 
@@ -243,14 +241,7 @@ describe("AppShell", () => {
   it("mobile: using the More sheet (text size) does not pin the tab bar open (390px check 2026-12-20)", async () => {
     renderAppAt("/");
     await screen.findByText("◆ Hot right now", { selector: "[data-screen='feed'] *" });
-    const main = document.querySelector<HTMLElement>("[data-scroll]")!;
-    Object.defineProperty(main, "scrollHeight", { configurable: true, value: 2000 });
-    Object.defineProperty(main, "clientHeight", { configurable: true, value: 800 });
-    const scrollTo = (y: number) =>
-      act(() => {
-        main.scrollTop = y;
-        fireEvent.scroll(main);
-      });
+    const { scrollTo } = fakeScroller(2000);
     const tabbar = () => document.querySelector<HTMLElement>("[data-bottomtab]")!.parentElement!;
 
     // Open the sheet, use the text sizer (focus lands on a PORTALED button),
@@ -274,14 +265,8 @@ describe("AppShell", () => {
   it("mobile: keyboard focus inside the tab bar still holds it on screen", async () => {
     renderAppAt("/");
     await screen.findByText("◆ Hot right now", { selector: "[data-screen='feed'] *" });
-    const main = document.querySelector<HTMLElement>("[data-scroll]")!;
-    Object.defineProperty(main, "scrollHeight", { configurable: true, value: 2000 });
-    Object.defineProperty(main, "clientHeight", { configurable: true, value: 800 });
-    for (const y of [0, 300])
-      act(() => {
-        main.scrollTop = y; // from the top: scroll memory may restore an earlier test's offset
-        fireEvent.scroll(main);
-      });
+    const { scrollTo } = fakeScroller(2000);
+    for (const y of [0, 300]) scrollTo(y); // from the top: scroll memory may restore an earlier test's offset
     const tabbar = document.querySelector<HTMLElement>("[data-bottomtab]")!.parentElement!;
     expect(tabbar.hasAttribute("data-hidden")).toBe(true);
     const link = within(document.querySelector<HTMLElement>("[data-bottomtab]")!).getByRole("link", { name: "Archive" });
@@ -299,14 +284,7 @@ describe("AppShell", () => {
     await screen.findByText("◆ Hot right now", { selector: "[data-screen='feed'] *" });
     const topnav = document.querySelector<HTMLElement>("[data-topnav]")!;
 
-    const main = document.querySelector<HTMLElement>("[data-scroll]")!;
-    Object.defineProperty(main, "scrollHeight", { configurable: true, value: 4000 });
-    Object.defineProperty(main, "clientHeight", { configurable: true, value: 900 });
-    const scrollTo = (y: number) =>
-      act(() => {
-        main.scrollTop = y;
-        fireEvent.scroll(main);
-      });
+    const { scrollTo } = fakeScroller(4000, 900);
 
     scrollTo(300); // deep scroll down: desktop nav must NOT hide
     expect(topnav.hasAttribute("data-hidden")).toBe(false);
@@ -323,13 +301,8 @@ describe("AppShell", () => {
   it("mobile: tabs reopen their last URL and each URL gets its scroll back", async () => {
     renderAppAt("/archive?type=video");
     await waitFor(() => expect(document.querySelector("[data-screen='archive']")).toBeInTheDocument());
-    const main = document.querySelector<HTMLElement>("[data-scroll]")!;
-    Object.defineProperty(main, "scrollHeight", { configurable: true, value: 5000 });
-    Object.defineProperty(main, "clientHeight", { configurable: true, value: 800 });
-    act(() => {
-      main.scrollTop = 700;
-      fireEvent.scroll(main);
-    });
+    const { main, scrollTo } = fakeScroller(5000);
+    scrollTo(700);
 
     const nav = () => within(getNavContainer());
     fireEvent.click(nav().getByText("Home"));
@@ -345,14 +318,9 @@ describe("AppShell", () => {
   it("mobile: re-tapping the active tab scrolls its root list to the top and forgets the old spot", async () => {
     renderAppAt("/archive");
     await waitFor(() => expect(document.querySelector("[data-screen='archive']")).toBeInTheDocument());
-    const main = document.querySelector<HTMLElement>("[data-scroll]")!;
-    Object.defineProperty(main, "scrollHeight", { configurable: true, value: 5000 });
-    Object.defineProperty(main, "clientHeight", { configurable: true, value: 800 });
+    const { main, scrollTo } = fakeScroller(5000);
     main.scrollTo = ((o: ScrollToOptions) => (main.scrollTop = o.top ?? 0)) as typeof main.scrollTo;
-    act(() => {
-      main.scrollTop = 700;
-      fireEvent.scroll(main);
-    });
+    scrollTo(700);
 
     const nav = () => within(getNavContainer());
     fireEvent.click(nav().getByText("Archive"));

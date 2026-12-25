@@ -21,12 +21,20 @@ async function adminOK(req: Request, env: Env) {
   return !!env.ADMIN_TOKEN && (await sameSecret(req.headers.get("authorization") ?? "", `Bearer ${env.ADMIN_TOKEN}`));
 }
 
-// POST /api/mod/report {target_type, target_id, reason?}
-export async function reportContent(req: Request, env: Env) {
+// The content a report or appeal names: the parsed body and its target, or the Response that refuses it.
+async function readTarget(req: Request, env: Env) {
   const b = await req.json<any>().catch(() => null);
   if (!b || !isType(b.target_type) || typeof b.target_id !== "string") return error(400, "need {target_type, target_id}");
   const target = await getTarget(env, b.target_type, b.target_id);
   if (!target) return error(404, "target not found");
+  return { b, target };
+}
+
+// POST /api/mod/report {target_type, target_id, reason?}
+export async function reportContent(req: Request, env: Env) {
+  const named = await readTarget(req, env);
+  if (named instanceof Response) return named;
+  const { b, target } = named;
   if (!(await allowWrite(env, req, "mod_report"))) return error(429, "slow down");
   const reporter = await actorId(req, env.ANON_SALT);
   const ins = await env.DB.prepare(
@@ -50,10 +58,9 @@ export async function reportContent(req: Request, env: Env) {
 
 // POST /api/mod/appeal {target_type, target_id, message?} — the author only.
 export async function appealContent(req: Request, env: Env) {
-  const b = await req.json<any>().catch(() => null);
-  if (!b || !isType(b.target_type) || typeof b.target_id !== "string") return error(400, "need {target_type, target_id}");
-  const target = await getTarget(env, b.target_type, b.target_id);
-  if (!target) return error(404, "target not found");
+  const named = await readTarget(req, env);
+  if (named instanceof Response) return named;
+  const { b, target } = named;
   if (target.mod_state === "visible") return error(409, "this content is visible — nothing to appeal");
   const actor = await postActor(req, env);
   if (target.actor_id && actor !== target.actor_id) return error(403, "only the author can appeal");
