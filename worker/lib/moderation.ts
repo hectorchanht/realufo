@@ -2,7 +2,7 @@
 // behaviour only. Report count NEVER enters the score — a report merely asks
 // for a re-judge of the content itself (routes/moderation.ts). Deterministic
 // signals decide clear cases; the borderline band goes to Workers AI; severe
-// behaviour removes at once. Full criteria table: docs/moderation-policy.md.
+// behaviour removes at once. Full criteria table: dawn-ai internal/realufo/moderation-policy.md.
 import type { Env } from "../env";
 import { ASK_LLM_MODEL, answerText } from "./ask";
 import { saltedHash } from "./anon";

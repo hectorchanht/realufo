@@ -30,7 +30,7 @@ export async function createPost(req: Request, env: Env, p: Record<string, strin
   const notifyEmail = validNotifyEmail(b.notify_email);
   // Moderation judge: held/removed posts are still inserted (evidence +
   // appeal) but never counted, notified, or read back. Removed = no image
-  // storage either. Criteria: docs/moderation-policy.md.
+  // storage either. Criteria: dawn-ai internal/realufo/moderation-policy.md.
   const verdict = await judgeContent(env, { actor, body, handle });
   const visible = verdict.state === "visible";
   const keys = verdict.state === "removed" ? [] : await putImages(env, images);

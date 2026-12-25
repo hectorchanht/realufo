@@ -84,7 +84,7 @@ export async function createThread(req: Request, env: Env) {
   const handle = String(b.handle ?? "").trim() || null;
   const opId = newId();
   // Judge before storing anything; a removed thread uploads no images (held
-  // keeps them as evidence for appeal/restore). docs/moderation-policy.md
+  // keeps them as evidence for appeal/restore). dawn-ai internal/realufo/moderation-policy.md
   const verdict = await judgeContent(env, { actor, body: op_body, handle, title });
   let keys = verdict.state === "removed" ? [] : await putImages(env, images);
   if (keys instanceof Response) return keys;

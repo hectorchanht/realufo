@@ -1,7 +1,7 @@
 -- AI moderation (Hector 2026-12-24): the judge decides on evidence of real bad
 -- behaviour only — report count NEVER blocks anyone. Held/removed rows stay in
 -- place (evidence + appeal), reads filter mod_state='visible'. Criteria and
--- thresholds: docs/moderation-policy.md; judge: worker/lib/moderation.ts.
+-- thresholds: dawn-ai internal/realufo/moderation-policy.md; judge: worker/lib/moderation.ts.
 ALTER TABLE posts ADD COLUMN mod_state TEXT NOT NULL DEFAULT 'visible';
 ALTER TABLE posts ADD COLUMN mod_reason TEXT;
 ALTER TABLE comments ADD COLUMN mod_state TEXT NOT NULL DEFAULT 'visible';

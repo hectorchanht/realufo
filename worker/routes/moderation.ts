@@ -1,4 +1,4 @@
-// Moderation endpoints (docs/moderation-policy.md).
+// Moderation endpoints (dawn-ai internal/realufo/moderation-policy.md).
 // Justice rule: a report is only a signal to re-judge the content on its own
 // evidence — report count never enters the score and can never block anyone.
 import type { Env } from "../env";
