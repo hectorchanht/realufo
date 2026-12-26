@@ -2,6 +2,23 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Default link colours: only for links that name no colour of their own.
+   Two things hold this in place (tests/buttons.test.tsx):
+   - :where() scores 0, so each rule is as weak as a bare `a` and any class wins, on hover too.
+     A plain :not(…) or :hover beats `text-ink`, `text-on-signal`, … on every link.
+   - @layer base puts it after preflight's `a { color: inherit }`, which has the same weight
+     and would win from theme.css (imported first): plain links would lose their colour.
+   The exclusion keeps it off Astryx links, as for the button reset in theme.css. */
+@layer base {
+  a:where(:not([data-astryx-theme] a)) {
+    color: var(--cyan);
+    text-decoration: none;
+  }
+  a:where(:hover:not([data-astryx-theme] a)) {
+    color: var(--grn);
+  }
+}
+
 /* zoom lens (components/ImageTools LensLayer): no cursor over the bubble */
 [data-lens-on],
 [data-lens-on] * {

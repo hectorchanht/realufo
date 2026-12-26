@@ -20,6 +20,19 @@ describe("shared buttons", () => {
     expect(sel).toContain("[data-astryx-theme] button"); // Astryx buttons keep their own look
   });
 
+  // Same trap on links, plus an order one: preflight's `a { color: inherit }` has the weight of a bare
+  // `a` and comes after theme.css, so a weak reset there would leave plain links without a colour.
+  it("the link reset stays weaker than a single class and comes after preflight", () => {
+    expect(css("theme/theme.css")).not.toMatch(/(?:^|[},])\s*a(?![\w-])[^{}]*\{/);
+    const base = css("index.css").match(/@layer base \{((?:[^{}]|\{[^{}]*\})*)\}/)?.[1] ?? "";
+    const sels = [...base.matchAll(/(?:^|\})\s*(a(?![\w-])[^{]*)\{/g)].map((m) => m[1].trim());
+    expect(sels).toHaveLength(2); // the link and its hover
+    for (const sel of sels) {
+      expect(sel.replace(/:where\((?:[^()]|\([^()]*\))*\)/g, "")).toBe("a");
+      expect(sel).toContain("[data-astryx-theme] a"); // Astryx links keep their own look
+    }
+  });
+
   it("every .btn-* class a component wears has a rule in index.css", () => {
     const rules = css("index.css");
     const sources = Object.entries(RAW).filter(([f]) => f.endsWith(".tsx")).map(([, s]) => s);

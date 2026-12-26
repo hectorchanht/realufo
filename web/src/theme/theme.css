@@ -3,7 +3,7 @@
  * Ported VERBATIM from realufo-handoff/RealUFO.dc.html (the authoritative prototype):
  *   :root / [data-theme="light"] / [data-accent="cyan|amber|violet"]  -> lines 16-34
  *   keyframes + prefers-reduced-motion                                -> lines 54-62
- *   *{box-sizing} / html,body / body / a / a:hover / button / ::selection / [data-scroll] -> lines 35-43
+ *   *{box-sizing} / html,body / body / a / a:hover (now in index.css) / button / ::selection / [data-scroll] -> lines 35-43
  *   CRT overlay layers (.crt-grain, .crt-scan)                        -> lines 68-70 (film grain + scanline divs)
  *
  * ONE deliberate deviation: the prototype's `body` rule sets
@@ -99,23 +99,17 @@ body {
   color: var(--ink);
   -webkit-font-smoothing: antialiased;
 }
-/* The :not() exclusions keep these resets off Astryx controls (fleet wave
+/* The :not() exclusion keeps this reset off Astryx controls (fleet wave
    step 2): this file is UNLAYERED, and unlayered rules beat Astryx's
    layered StyleX rules regardless of specificity — without the exclusion
    every Astryx <button> lost its variant background/color to the reset
    below (verified in Chromium: primary button rendered transparent with
    inherited text color). Astryx controls only ever render inside
    [data-astryx-theme] scopes (components/AstryxScope).
-   The button exclusion sits in :where() so the rule scores (0,0,1), like a
-   bare `button`. A plain :not(…) scores (0,1,2) and beat every one-class rule:
-   `border`, `bg-*`, `text-*` and `.btn` had no effect on any <button>. */
-a:not([data-astryx-theme] a) {
-  color: var(--cyan);
-  text-decoration: none;
-}
-a:not([data-astryx-theme] a):hover {
-  color: var(--grn);
-}
+   The exclusion sits in :where() so the rule scores (0,0,1), like a bare
+   `button`. A plain :not(…) scores (0,1,2) and beat every one-class rule:
+   `border`, `bg-*`, `text-*` and `.btn` had no effect on any <button>.
+   The link reset is in index.css: it has to come after Tailwind's preflight. */
 button:where(:not([data-astryx-theme] button)) {
   font-family: inherit;
   cursor: pointer;
