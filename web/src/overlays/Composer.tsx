@@ -356,7 +356,7 @@ export function Composer() {
                 key={o.id}
                 type="button"
                 onClick={() => setStance(o.id)}
-                className="flex flex-none items-center justify-center gap-1 whitespace-nowrap rounded-[9px] border px-2.5 py-2 font-mono text-[10px] font-semibold active:scale-[.96]"
+                className="btn btn-stance flex-none whitespace-nowrap"
                 style={{
                   borderColor: o.color,
                   background: active ? o.color : "transparent",
@@ -517,7 +517,7 @@ export function Composer() {
               type="button"
               onClick={() => setLightbox(null)}
               aria-label="Close image viewer"
-              className="grid h-9 w-9 flex-none place-items-center rounded-[10px] border border-line2 text-white active:scale-[.94]"
+              className="btn btn-close"
             >
               <X size={16} strokeWidth={2} aria-hidden="true" />
             </button>
@@ -538,8 +538,7 @@ export function Composer() {
                     e.stopPropagation();
                     setLightbox((i) => (i === null ? i : (i - 1 + lightboxItems.length) % lightboxItems.length));
                   }}
-                  className="absolute left-3 top-1/2 grid h-[38px] w-[38px] -translate-y-1/2 place-items-center rounded-full border border-white/25 text-white active:scale-90"
-                  style={{ background: "rgba(0,0,0,.5)" }}
+                  className="btn btn-arrow left-3"
                 >
                   <ChevronLeft size={20} strokeWidth={2} aria-hidden="true" />
                 </button>
@@ -550,8 +549,7 @@ export function Composer() {
                     e.stopPropagation();
                     setLightbox((i) => (i === null ? i : (i + 1) % lightboxItems.length));
                   }}
-                  className="absolute right-3 top-1/2 grid h-[38px] w-[38px] -translate-y-1/2 place-items-center rounded-full border border-white/25 text-white active:scale-90"
-                  style={{ background: "rgba(0,0,0,.5)" }}
+                  className="btn btn-arrow right-3"
                 >
                   <ChevronRight size={20} strokeWidth={2} aria-hidden="true" />
                 </button>

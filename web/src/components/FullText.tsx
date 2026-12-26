@@ -173,7 +173,7 @@ export default function FullText({
             <button
               type="button"
               onClick={onOpenOriginal}
-              className="mb-2 flex w-full items-center gap-2 rounded-xl border border-signal px-3 py-2 text-left font-mono text-[11px] text-signal"
+              className="btn btn-note mb-2"
             >
               <ExternalLink size={12} strokeWidth={2} aria-hidden="true" className="flex-none" />
               <span>Page {cur} isn't in the extracted text: open it in the original file</span>

@@ -149,7 +149,7 @@ export function ModQueue() {
         <button
           type="submit"
           disabled={!token.trim() || phase === "loading"}
-          className="flex min-h-[44px] flex-none items-center justify-center rounded-[12px] bg-signal px-4 font-mono text-[12.5px] font-bold text-on-signal transition active:scale-[.98] disabled:opacity-50"
+          className="btn btn-solid"
         >
           {phase === "loading" ? "Loading…" : data ? "Refresh queue" : "Load queue"}
         </button>
@@ -237,7 +237,7 @@ export function ModQueue() {
                             action,
                           )
                         }
-                        className="flex min-h-[44px] min-w-[44px] flex-none items-center justify-center rounded-[10px] border px-3 font-mono text-[12px] font-medium capitalize transition active:scale-[.97] disabled:opacity-50"
+                        className="btn btn-mod capitalize"
                         style={{
                           borderColor: danger ? "var(--signal)" : "var(--line2)",
                           color: danger ? "var(--signal)" : "var(--ink)",
@@ -313,7 +313,7 @@ export function ModQueue() {
                       type="button"
                       disabled={busyKey !== null}
                       onClick={() => void act(item, action)}
-                      className="flex min-h-[44px] min-w-[44px] flex-none items-center justify-center rounded-[10px] border px-3 font-mono text-[12px] font-medium transition active:scale-[.97] disabled:opacity-50"
+                      className="btn btn-mod"
                       style={{
                         borderColor: danger ? "var(--signal)" : "var(--line2)",
                         color: danger ? "var(--signal)" : "var(--ink)",

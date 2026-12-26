@@ -41,17 +41,39 @@ describe("shared buttons", () => {
     for (const c of worn) expect(rules, c).toMatch(new RegExp(`\\.${c}(?![\\w-])`));
   });
 
+  // `transform: scale()` on :active would drop the caller's -translate-y-1/2 and make the button jump under the finger
+  it("pressing a button keeps its position", () => {
+    expect(css("index.css").match(/\.btn:active \{([^}]*)\}/)?.[1]).toMatch(/@apply scale-/);
+  });
+
   it.each([
     ["components/AppearanceSwitcher.tsx", 1],
     ["components/PollCard.tsx", 1],
     ["components/UploadThumb.tsx", 1],
-    ["overlays/Composer.tsx", 4],
+    ["overlays/Composer.tsx", 8],
+    ["overlays/MediaViewer.tsx", 1],
     ["overlays/Toast.tsx", 1],
+    ["screens/Archive.tsx", 1],
+    ["screens/Ask.tsx", 1],
+    ["screens/AskShared.tsx", 1],
     ["screens/Board.tsx", 2],
-    ["screens/Clips.tsx", 1],
+    ["screens/Boards.tsx", 1],
+    ["screens/Case.tsx", 1],
+    ["screens/Clips.tsx", 2],
+    ["screens/Doc.tsx", 7],
     ["screens/Leaderboard.tsx", 1],
-    ["screens/Thread.tsx", 2],
+    ["screens/Map.tsx", 1],
+    ["screens/ModQueue.tsx", 3],
+    ["screens/Shorts.tsx", 1],
+    ["screens/Thread.tsx", 3],
+    ["components/FullText.tsx", 1],
+    ["components/ShortsRow.tsx", 1],
+    ["components/TextSizer.tsx", 1],
+    ["components/VerdictBar.tsx", 1],
+    ["components/console/ClickWheel.tsx", 2],
+    ["components/console/DjBody.tsx", 1],
     ["components/console/Fader.tsx", 1],
+    ["components/console/Keyboard.tsx", 2],
   ])("%s takes its buttons from the shared source", (f, n) => {
     expect(read(f).match(/className=[{"`]+btn btn-/g) ?? []).toHaveLength(n);
   });

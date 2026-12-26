@@ -105,7 +105,7 @@ function PlaceChooser({ places, onPick, onClose }: { places: MapPlace[]; onPick:
             key={p.name}
             type="button"
             onClick={() => onPick(p.name)}
-            className="flex items-center gap-3 border-t border-line py-2 text-left first:border-t-0 hover:text-signal"
+            className="btn btn-row"
           >
             <span className="min-w-0 flex-1 truncate text-[14px] text-ink">{p.name}</span>
             <span className="flex-none font-mono text-[10px] text-faint">{files(p.count)}</span>

@@ -621,7 +621,7 @@ export function Archive() {
                   type="button"
                   aria-label={`Remove ${p.label}`}
                   onClick={() => setParams(p.remove)}
-                  className="inline-flex items-center gap-1 rounded-full border border-signal px-2 py-1 font-mono text-[10px] text-signal hover:bg-signal hover:text-bg"
+                  className="btn btn-filter"
                 >
                   {p.label} <X size={10} strokeWidth={2.5} aria-hidden="true" />
                 </button>

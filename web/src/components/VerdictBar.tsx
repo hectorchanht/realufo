@@ -77,7 +77,7 @@ export function VerdictBar({
             aria-pressed={mine === o.v}
             disabled={cast.isPending}
             onClick={() => vote(o.v)}
-            className="flex min-h-[56px] flex-col items-center justify-center gap-1 rounded-[10px] border px-1 active:scale-[.97] disabled:opacity-60"
+            className="btn btn-vote"
             style={{ borderColor: mine === o.v ? o.color : "var(--line2)", color: mine === o.v ? o.color : "var(--dim)" }}
           >
             <o.Icon size={20} aria-hidden="true" />

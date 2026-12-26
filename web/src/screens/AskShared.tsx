@@ -69,7 +69,7 @@ function SharedAnswer({ id }: { id: number | null }) {
             placeholder="ask your own question…"
             className="min-w-0 flex-1 border-0 bg-transparent font-mono text-[12.5px] text-ink outline-none placeholder:text-faint"
           />
-          <button type="submit" className="inline-flex flex-none items-center gap-1 rounded-md bg-signal px-2 py-0.5 font-mono text-[10px] font-bold text-on-signal">
+          <button type="submit" className="btn btn-ask">
             <Send size={11} strokeWidth={2.5} aria-hidden="true" />
             ASK
           </button>

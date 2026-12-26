@@ -613,7 +613,7 @@ export function Thread() {
         <button
           type="button"
           onClick={handleReply}
-          className="flex w-full items-center gap-2 rounded-xl border border-line2 bg-surface px-4 py-3 text-left font-mono text-xs text-dim active:scale-[.99]"
+          className="btn btn-compose py-3 font-mono text-xs text-dim"
         >
           <Pencil size={15} strokeWidth={2} aria-hidden="true" className="flex-none text-signal" />
           Post a reply — anonymous by default

@@ -93,7 +93,7 @@ export function Boards() {
         <button
           type="button"
           onClick={handleNewThread}
-          className="flex w-16 flex-none flex-col items-center justify-center gap-1 rounded-[14px] bg-signal text-on-signal active:scale-[.95]"
+          className="btn btn-new w-16"
         >
           <MessageSquarePlus size={22} strokeWidth={1.75} aria-hidden="true" />
           <span className="font-mono text-[8px] font-bold">NEW</span>

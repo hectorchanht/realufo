@@ -180,7 +180,7 @@ export function Case() {
       <button
         type="button"
         onClick={() => openComposer({ mode: "comment", caseSlug: slug })}
-        className="mb-4 flex w-full items-center gap-2 rounded-xl border border-line2 bg-surface px-4 py-3 text-left hover:border-signal active:scale-[.99]"
+        className="btn btn-compose mb-4 py-3"
       >
         <span
           aria-hidden="true"

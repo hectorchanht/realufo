@@ -125,9 +125,7 @@ export function ClickWheel({
           title={p.title}
           aria-pressed={p.active}
           onClick={p.onPress}
-          className={`absolute grid size-9 place-items-center rounded-full border text-dim transition-transform duration-150 ease-out active:scale-95 motion-reduce:transition-none ${
-            p.active ? "border-signal bg-[var(--signal-dim)] text-signal" : "border-transparent"
-          } ${pos}`}
+          className={`btn btn-wheel absolute ${p.active ? "btn-lit" : ""} ${pos}`}
         >
           <p.Icon size={18} strokeWidth={1.75} aria-hidden="true" />
         </button>
@@ -138,10 +136,8 @@ export function ClickWheel({
         title={press.center.title}
         aria-pressed={press.center.active}
         onClick={press.center.onPress}
-        className={`absolute left-1/2 top-1/2 grid size-[52px] place-items-center rounded-full border transition-all duration-150 ease-out active:scale-95 motion-reduce:transition-none ${
-          press.center.active
-            ? "-translate-x-1/2 translate-y-[calc(-50%+2px)] border-signal bg-[var(--signal-dim)] text-signal"
-            : "-translate-x-1/2 -translate-y-1/2 border-line2 bg-bg text-dim"
+        className={`btn btn-hub absolute left-1/2 top-1/2 -translate-x-1/2 ${
+          press.center.active ? "btn-lit translate-y-[calc(-50%+2px)]" : "-translate-y-1/2"
         }`}
       >
         <press.center.Icon size={20} strokeWidth={1.75} aria-hidden="true" />

@@ -53,8 +53,9 @@
     border: 1px solid var(--line2);
     border-radius: 10px;
   }
+  /* composes with a translate utility: a plain `transform` would drop it and make a centred button jump */
   .btn:active {
-    transform: scale(0.97);
+    @apply scale-[.97];
   }
   .btn:disabled {
     opacity: 0.6;
@@ -109,6 +110,104 @@
   }
   .btn-mini:disabled {
     @apply border-line2 text-dim opacity-40;
+  }
+  /* full-width outlined line: opens the original from inside the text */
+  .btn-note {
+    @apply flex w-full items-center gap-2 rounded-xl border-signal px-3 py-2 text-left font-mono text-[11px] text-signal;
+  }
+  /* full-width outlined action that opens the original file */
+  .btn-open {
+    @apply flex w-full items-center justify-center gap-2 rounded-xl py-3 font-mono text-xs font-semibold text-ink;
+  }
+  /* reads like an input, opens the composer; the caller sets the height */
+  .btn-compose {
+    @apply flex w-full items-center gap-2 rounded-xl bg-surface px-4 text-left hover:border-signal;
+  }
+  .btn-comment {
+    @apply inline-flex items-center gap-2 rounded-full px-4 py-2 text-left font-mono text-[12px] text-dim hover:border-signal;
+  }
+  /* small outlined actions */
+  .btn-action {
+    @apply flex h-9 items-center gap-2 rounded-[11px] px-3 font-mono text-[11px] text-ink transition hover:border-signal hover:text-signal;
+  }
+  .btn-copy {
+    @apply inline-flex items-center gap-1.5 rounded-lg border-line px-3 py-1.5 text-[12.5px] text-signal;
+  }
+  .btn-paper {
+    @apply inline-flex items-center gap-2 rounded-lg border-neutral-300 px-4 py-2 font-mono text-xs font-semibold text-neutral-800;
+  }
+  /* an active filter; tap removes it */
+  .btn-filter {
+    @apply inline-flex items-center gap-1 rounded-full border-signal px-2 py-1 font-mono text-[10px] text-signal hover:bg-signal hover:text-bg;
+  }
+  /* solid accent: main action, ask, new thread */
+  .btn-solid {
+    @apply flex min-h-[44px] flex-none items-center justify-center rounded-[12px] border-0 bg-signal px-4 font-mono text-[12.5px] font-bold text-on-signal transition;
+  }
+  .btn-ask {
+    @apply inline-flex flex-none items-center justify-center gap-1 rounded-md border-0 bg-signal px-2 py-0.5 font-mono text-[10px] font-bold text-on-signal;
+  }
+  .btn-new {
+    @apply flex flex-none flex-col items-center justify-center gap-1 rounded-[14px] border-0 bg-signal text-on-signal;
+  }
+  /* moderation, verdict and stance choices; the caller sets the accent colours */
+  .btn-mod {
+    @apply flex min-h-[44px] min-w-[44px] flex-none items-center justify-center px-3 font-mono text-[12px] font-medium transition;
+  }
+  .btn-vote {
+    @apply flex min-h-[56px] flex-col items-center justify-center gap-1 px-1;
+  }
+  .btn-stance {
+    @apply flex items-center justify-center gap-1 rounded-[9px] px-2.5 py-2 font-mono text-[10px] font-semibold;
+  }
+  /* one line of a list, ruled off from the one above */
+  .btn-row {
+    @apply flex items-center gap-3 rounded-none border-0 border-t border-line py-2 text-left first:border-t-0 hover:text-signal;
+  }
+  .btn-step {
+    @apply grid h-[36px] w-[36px] flex-none place-items-center rounded-lg enabled:hover:border-signal enabled:hover:text-signal;
+  }
+  .btn-step:disabled {
+    @apply opacity-35;
+  }
+  /* on top of a picture or video */
+  .btn-float {
+    @apply grid h-9 w-9 place-items-center rounded-full border-0 bg-black/60 text-white hover:bg-black/80;
+  }
+  .btn-close {
+    @apply grid h-9 w-9 flex-none place-items-center text-white;
+  }
+  .btn-arrow {
+    @apply absolute top-1/2 grid h-[38px] w-[38px] -translate-y-1/2 place-items-center rounded-full border-white/25 bg-black/50 text-white;
+  }
+  /* console: wheel, hub, pads, piano keys. `btn-lit` = on, `btn-down` = held down */
+  .btn-wheel,
+  .btn-hub,
+  .btn-pad,
+  .btn-key-black {
+    @apply grid place-items-center text-dim transition-all duration-150 ease-out motion-reduce:transition-none;
+  }
+  .btn-wheel {
+    @apply size-9 rounded-full border-transparent;
+  }
+  .btn-hub {
+    @apply size-[52px] rounded-full bg-bg;
+  }
+  .btn-pad {
+    @apply min-h-[52px] min-w-[52px] rounded-[8px] px-2 py-2;
+  }
+  .btn-key {
+    @apply flex w-full flex-col items-center justify-end gap-1 rounded-b-[8px] rounded-t-[4px] bg-bg pb-2 pt-1 text-dim transition-all duration-150 ease-out motion-reduce:transition-none;
+  }
+  .btn-key-black {
+    @apply rounded-b-[8px] rounded-t-none bg-bg2;
+  }
+  .btn-lit {
+    @apply border-signal bg-[var(--signal-dim)] text-signal;
+  }
+  .btn-down,
+  :is(.btn-pad, .btn-key, .btn-key-black):active {
+    @apply translate-y-[2px] scale-100;
   }
   /* on an inverted surface (the toast) */
   .btn-invert {

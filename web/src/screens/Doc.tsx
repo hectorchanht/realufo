@@ -774,7 +774,7 @@ export function Doc() {
                 <button
                   type="button"
                   onClick={handleOpenOriginal}
-                  className="mt-2 inline-flex items-center gap-2 rounded-lg border border-neutral-300 px-4 py-2 font-mono text-xs font-semibold text-neutral-800 active:scale-[.98]"
+                  className="btn btn-paper mt-2"
                 >
                   <Expand size={14} strokeWidth={2} aria-hidden="true" />
                   OPEN FULL PDF
@@ -890,8 +890,7 @@ export function Doc() {
             onClick={() => goTo(-1)}
             aria-label="Previous file"
             data-lens-hide
-            className={`absolute left-2 top-1/2 grid h-[38px] w-[38px] -translate-y-1/2 place-items-center rounded-full border border-white/25 text-white active:scale-90 ${fade}`}
-            style={{ background: "rgba(0,0,0,.5)" }}
+            className={`btn btn-arrow left-2 ${fade}`}
           >
             <ChevronLeft size={20} strokeWidth={2} aria-hidden="true" />
           </button>
@@ -902,8 +901,7 @@ export function Doc() {
             onClick={() => goTo(1)}
             aria-label="Next file"
             data-lens-hide
-            className={`absolute right-2 top-1/2 grid h-[38px] w-[38px] -translate-y-1/2 place-items-center rounded-full border border-white/25 text-white active:scale-90 ${fade}`}
-            style={{ background: "rgba(0,0,0,.5)" }}
+            className={`btn btn-arrow right-2 ${fade}`}
           >
             <ChevronRight size={20} strokeWidth={2} aria-hidden="true" />
           </button>
@@ -1026,7 +1024,7 @@ export function Doc() {
         onClick={handleOpenOriginal}
         aria-label={`Open original ${glyph}`}
         title={`Open original ${glyph}`}
-        className="mb-6 flex w-full items-center justify-center gap-2 rounded-xl border border-line2 py-3 font-mono text-xs font-semibold text-ink active:scale-[.99]"
+        className="btn btn-open mb-6"
       >
         <Expand size={14} strokeWidth={2} aria-hidden="true" />
         {glyph}
@@ -1153,7 +1151,7 @@ export function Doc() {
             <Link
               to={`/thread/${promotedThreads[0].id}`}
               title="Open this file's board thread"
-              className="flex h-9 items-center gap-2 rounded-[11px] border border-line2 px-3 font-mono text-[11px] text-ink transition hover:border-signal hover:text-signal active:scale-[.97]"
+              className="btn btn-action"
             >
               <MessagesSquare size={16} aria-hidden="true" />
               {t("doc.discussThread")}
@@ -1163,7 +1161,7 @@ export function Doc() {
               type="button"
               onClick={handleFileThread}
               title="Start a board thread about this file"
-              className="flex h-9 items-center gap-2 rounded-[11px] border border-line2 px-3 font-mono text-[11px] text-ink transition hover:border-signal hover:text-signal active:scale-[.97]"
+              className="btn btn-action"
             >
               <MessageSquarePlus size={16} aria-hidden="true" />
               {t("doc.startDiscussion")}
@@ -1262,7 +1260,7 @@ export function Doc() {
           <button
             type="button"
             onClick={handleAddComment}
-            className="flex h-12 w-full items-center gap-2 rounded-xl border border-line2 bg-surface px-4 text-left active:scale-[.99]"
+            className="btn btn-compose h-12"
           >
             <MessageCircle size={18} aria-hidden="true" className="flex-none text-dim" />
             <span className="flex-1 truncate text-[13.5px] text-faint">Add your read on this file…</span>

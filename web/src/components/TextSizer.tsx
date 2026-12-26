@@ -29,7 +29,7 @@ export function TextSizer({ className = "", iconSize = 17 }: { className?: strin
       disabled={!TEXT_SCALES[to]}
       aria-label={label}
       title={label}
-      className="grid h-[36px] w-[36px] flex-none place-items-center rounded-lg border border-line2 hover:border-signal hover:text-signal active:scale-90 disabled:opacity-35 disabled:hover:border-line2 disabled:hover:text-ink"
+      className="btn btn-step"
     >
       <Icon size={iconSize} aria-hidden />
     </button>

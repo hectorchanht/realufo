@@ -49,11 +49,7 @@ function WhiteKey({ k, blackKey }: { k: KeyDef; blackKey?: KeyDef }) {
         aria-pressed={k.hold ? undefined : k.active}
         title={k.title}
         {...holdProps}
-        className={`flex w-full flex-col items-center justify-end gap-1 rounded-b-[8px] rounded-t-[4px] border pb-2 pt-1 transition-all duration-150 ease-out active:translate-y-[2px] motion-reduce:transition-none ${
-          k.active
-            ? "translate-y-[2px] border-signal bg-[var(--signal-dim)] text-signal"
-            : "border-line2 bg-bg text-dim"
-        } ${WHITE_H} ${k.hold ? "touch-none select-none" : ""}`}
+        className={`btn btn-key ${k.active ? "btn-lit btn-down" : ""} ${WHITE_H} ${k.hold ? "touch-none select-none" : ""}`}
       >
         <k.Icon size={18} strokeWidth={1.75} aria-hidden="true" />
         <span className="whitespace-nowrap font-mono text-[8px] uppercase tracking-wider opacity-80">{k.label}</span>
@@ -66,11 +62,7 @@ function WhiteKey({ k, blackKey }: { k: KeyDef; blackKey?: KeyDef }) {
           title={blackKey.title}
           onClick={() => blackKey.onTap()}
           style={{ width: BLACK_W, height: BLACK_H }}
-          className={`absolute -right-[18px] top-0 z-10 grid place-items-center rounded-b-[8px] border transition-all duration-150 ease-out active:translate-y-[2px] motion-reduce:transition-none ${
-            blackKey.active
-              ? "translate-y-[2px] border-signal bg-[var(--signal-dim)] text-signal"
-              : "border-line2 bg-bg2 text-dim"
-          }`}
+          className={`btn btn-key-black absolute -right-[18px] top-0 z-10 ${blackKey.active ? "btn-lit btn-down" : ""}`}
         >
           <blackKey.Icon size={16} strokeWidth={1.75} aria-hidden="true" />
         </button>

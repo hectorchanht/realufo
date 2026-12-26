@@ -43,9 +43,7 @@ export function Pad({
       aria-pressed={hold ? undefined : !!active}
       title={title}
       {...holdProps}
-      className={`grid min-h-[52px] min-w-[52px] place-items-center rounded-[8px] border px-2 py-2 transition-all duration-150 ease-out active:translate-y-[2px] motion-reduce:transition-none ${
-        active ? "translate-y-[2px] border-signal bg-[var(--signal-dim)] text-signal" : "border-line2 text-dim"
-      } ${hold ? "touch-none select-none" : ""}`}
+      className={`btn btn-pad ${active ? "btn-lit btn-down" : ""} ${hold ? "touch-none select-none" : ""}`}
     >
       <Icon size={20} strokeWidth={1.75} aria-hidden="true" />
     </button>

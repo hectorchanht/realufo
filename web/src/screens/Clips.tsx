@@ -139,7 +139,7 @@ function ShareClip({ clip }: { clip: Clip }) {
   return (
     <button
       type="button"
-      className="inline-flex items-center gap-1.5 rounded-lg border border-line px-3 py-1.5 text-[12.5px] text-signal active:scale-[.97]"
+      className="btn btn-copy"
       onClick={/* design-lint: skip T28 — local: clipboard write, instant, label flips to Link copied */ async () => {
         try {
           await navigator.clipboard.writeText(url);

@@ -61,7 +61,7 @@ export function Ask() {
           placeholder="ask the archive — e.g. what did the 1949 Los Alamos conference conclude?"
           className="min-w-0 flex-1 border-0 bg-transparent font-mono text-[12.5px] text-ink outline-none placeholder:text-faint"
         />
-        <button type="submit" aria-label="Ask" title="Ask" className="inline-flex w-8 flex-none items-center justify-center rounded-md bg-signal px-2 py-0.5 text-on-signal">
+        <button type="submit" aria-label="Ask" title="Ask" className="btn btn-ask w-8">
           <Send size={11} strokeWidth={2.5} aria-hidden="true" />
         </button>
       </form>

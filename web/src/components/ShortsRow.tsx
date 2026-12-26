@@ -75,7 +75,7 @@ export function ShortsRow({ shorts, loading = false, grid = false, href }: { sho
         aria-label={label}
         title={label}
         aria-pressed={paused}
-        className="absolute right-2 top-2 z-[1] grid h-9 w-9 place-items-center rounded-full bg-black/60 text-white hover:bg-black/80"
+        className="btn btn-float absolute right-2 top-2 z-[1]"
       >
         {paused ? <Play size={18} aria-hidden="true" /> : <Pause size={18} aria-hidden="true" />}
       </button>
