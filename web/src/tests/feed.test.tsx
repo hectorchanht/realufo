@@ -210,7 +210,9 @@ describe("Feed", () => {
     expect(await screen.findByRole("link", { name: "Release 06 · 74" })).toHaveAttribute("href", "/release/6");
     expect(screen.getByRole("link", { name: "FBI · 104" })).toHaveAttribute("href", "/agency/fbi");
     expect(screen.queryByRole("link", { name: "1950s · 30" })).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /see all/i })).toHaveAttribute("href", "/browse");
+    // other home sections (Strange Docs, cold cases) have their own "see all"
+    const browse = screen.getByRole("region", { name: /Browse the files/ });
+    expect(within(browse).getByRole("link", { name: /see all/i })).toHaveAttribute("href", "/browse");
   });
 
   it("shows the archive CTA using the bootstrap stats count and links to /archive", async () => {
