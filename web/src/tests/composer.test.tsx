@@ -334,7 +334,7 @@ describe("Composer", () => {
   });
 
   it("a submitted post clears its draft", () => {
-    mockAddCommentMutate.mockImplementation((_v: unknown, o?: { onSuccess?: () => void }) => o?.onSuccess?.());
+    mockAddCommentMutate.mockImplementation((_v: unknown, o?: { onSuccess?: (d: unknown) => void }) => o?.onSuccess?.({ comment: { id: "c1" } }));
     renderReopenable({ mode: "comment", recordId: "draft-2" });
     fireEvent.click(screen.getByText("open composer"));
     fireEvent.change(screen.getByPlaceholderText(/Say your piece/i), { target: { value: "sent read" } });
