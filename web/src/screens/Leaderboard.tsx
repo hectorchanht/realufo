@@ -42,14 +42,7 @@ export default function Leaderboard() {
             role="tab"
             aria-selected={win === k}
             onClick={() => setWin(k)}
-            className={`rounded-lg border px-3 py-1 font-mono text-[11px] transition ${
-              win === k ? "text-ink" : "hover:text-ink"
-            }`}
-            style={{
-              borderColor: win === k ? "var(--signal)" : "var(--line2)",
-              color: win === k ? "var(--ink)" : "var(--dim)",
-              background: win === k ? "color-mix(in srgb, var(--signal) 12%, transparent)" : "transparent",
-            }}
+            className="btn btn-tab"
           >
             {t(`leaderboard.${k}`)}
           </button>

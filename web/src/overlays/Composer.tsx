@@ -401,7 +401,7 @@ export function Composer() {
                     type="button"
                     onClick={() => setLightbox(i)}
                     aria-label={`View attached image ${i + 1} of ${previews.length}`}
-                    className="block h-[38px] w-[38px] overflow-hidden rounded-[8px] border border-line2 active:scale-[.94]"
+                    className="btn btn-media h-[38px] w-[38px] rounded-[8px]"
                   >
                     <img src={src} alt="" className="h-full w-full object-cover" />
                   </button>
@@ -409,7 +409,7 @@ export function Composer() {
                     type="button"
                     onClick={() => setImgs(imgs.filter((_, j) => j !== i))}
                     aria-label={`Remove image ${i + 1}`}
-                    className="absolute -right-1.5 -top-1.5 grid h-[18px] w-[18px] place-items-center rounded-full border border-line2 bg-bg2 text-dim active:scale-[.94] before:absolute before:-inset-[4px] before:content-['']"
+                    className="btn btn-remove"
                   >
                     <X size={10} strokeWidth={2.5} aria-hidden="true" />
                   </button>
@@ -421,7 +421,7 @@ export function Composer() {
                     type="button"
                     onClick={() => setLightbox(previews.length)}
                     aria-label="View attached image"
-                    className="block h-[38px] w-[38px] overflow-hidden rounded-[8px] border border-line2 active:scale-[.94]"
+                    className="btn btn-media h-[38px] w-[38px] rounded-[8px]"
                   >
                     <img src={imgUrl} alt="" className="h-full w-full object-cover" />
                   </button>
@@ -429,7 +429,7 @@ export function Composer() {
                     type="button"
                     onClick={() => setImgUrl(null)}
                     aria-label="Remove image"
-                    className="absolute -right-1.5 -top-1.5 grid h-[18px] w-[18px] place-items-center rounded-full border border-line2 bg-bg2 text-dim active:scale-[.94] before:absolute before:-inset-[4px] before:content-['']"
+                    className="btn btn-remove"
                   >
                     <X size={10} strokeWidth={2.5} aria-hidden="true" />
                   </button>

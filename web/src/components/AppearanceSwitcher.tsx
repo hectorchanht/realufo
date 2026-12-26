@@ -29,8 +29,8 @@ export function AppearanceSwitcher() {
             aria-pressed={accent === a}
             aria-label={a}
             title={a}
-            className="h-5 w-5 rounded-full border-2"
-            style={{ borderColor: accent === a ? "var(--ink)" : "var(--line2)", background: a === "phosphor" && theme === "light" ? "#00673e" : ACCENT_SWATCH[a] }}
+            className="btn btn-dot"
+            style={{ background: a === "phosphor" && theme === "light" ? "#00673e" : ACCENT_SWATCH[a] }}
           />
         ))}
       </li>

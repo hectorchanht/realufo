@@ -1,6 +1,7 @@
 // A vertical fader (茶盤: long = slide). Native <input type="range">, so it
-// stays accessible; double-click / double-tap sends it back to 100.
+// stays accessible; the button under it (or a double-click) sends it back to 100.
 import type { CSSProperties } from "react";
+import { RotateCcw } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
 export function Fader({
@@ -34,6 +35,9 @@ export function Fader({
       />
       <Icon size={16} strokeWidth={1.75} aria-hidden="true" className="text-faint" />
       <span className="font-mono text-[9px] tabular-nums text-dim">{value}%</span>
+      <button type="button" onClick={onReset} disabled={value === 100} aria-label={`Reset ${label}`} title={`Reset ${label}`} className="btn btn-mini">
+        <RotateCcw size={14} strokeWidth={1.75} aria-hidden="true" />
+      </button>
     </div>
   );
 }

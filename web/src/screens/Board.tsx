@@ -106,8 +106,8 @@ export function Board() {
         <button
           type="button"
           onClick={handleNewThread}
-          className="mt-3 flex w-full items-center justify-center gap-2 rounded-[11px] border py-2 font-mono text-xs font-bold tracking-[.5px] active:scale-[.98]"
-          style={{ borderColor: dataInk(board.accent), color: dataInk(board.accent) }}
+          className="btn btn-wide mt-3"
+          style={{ color: dataInk(board.accent) }}
         >
           <MessageSquarePlus size={15} strokeWidth={2} aria-hidden="true" />
           START A NEW THREAD
@@ -124,12 +124,7 @@ export function Board() {
             aria-selected={sort === s}
             data-sort={s}
             onClick={() => setSearchParams(s === "hot" ? {} : { sort: s }, { replace: true })}
-            className="rounded-full border px-3 py-1 font-mono text-[11px] font-bold uppercase tracking-[.5px] active:scale-[.97]"
-            style={
-              sort === s
-                ? { borderColor: "var(--signal)", color: "var(--signal)", background: "var(--surface2)" }
-                : { borderColor: "var(--line)", color: "var(--dim)" }
-            }
+            className="btn btn-sort"
           >
             {s}
           </button>

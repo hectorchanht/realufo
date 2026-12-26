@@ -48,8 +48,7 @@ export function PollCard({ slug }: { slug: string }) {
               aria-pressed={mine === i}
               disabled={cast.isPending}
               onClick={() => vote(i)}
-              className="relative min-h-[44px] overflow-hidden rounded-[10px] border px-3 text-left text-[14px] active:scale-[.99] disabled:opacity-60"
-              style={{ borderColor: mine === i ? "var(--signal)" : "var(--line2)", color: mine === i ? "var(--ink)" : "var(--dim)" }}
+              className="btn btn-answer"
             >
               {show && <span aria-hidden="true" className="absolute inset-y-0 left-0 bg-line" style={{ width: `${p}%` }} />}
               <span className="relative flex justify-between gap-2">

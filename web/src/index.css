@@ -28,6 +28,77 @@
   }
 }
 
+/* The one button source. A <button> wears `btn` plus one variant; utilities on it only place it
+   (margin, float, position, width). New look = a new variant here, not utilities in the component.
+   Guarded by tests/buttons.test.tsx and the fleet lint (T36). */
+@layer components {
+  .btn {
+    border: 1px solid var(--line2);
+    border-radius: 10px;
+  }
+  .btn:active {
+    transform: scale(0.97);
+  }
+  .btn:disabled {
+    opacity: 0.6;
+  }
+  /* framed picture that opens something: thumbnails, video posters */
+  .btn-media {
+    display: block;
+    overflow: hidden;
+    background-color: var(--bg2);
+  }
+  /* full-width outlined action; the caller sets the accent as `color` */
+  .btn-wide {
+    @apply flex w-full items-center justify-center gap-2 rounded-[11px] py-2 font-mono text-xs font-bold tracking-[.5px];
+    border-color: currentColor;
+  }
+  /* one of a few views of the same list (role=tab) */
+  .btn-tab {
+    @apply rounded-lg px-3 py-1 font-mono text-[11px] text-dim transition hover:text-ink;
+  }
+  .btn-tab[aria-selected="true"] {
+    @apply border-signal text-ink;
+    background-color: color-mix(in srgb, var(--signal) 12%, transparent);
+  }
+  /* sort order (role=tab) */
+  .btn-sort {
+    @apply rounded-full border-line px-3 py-1 font-mono text-[11px] font-bold uppercase tracking-[.5px] text-dim;
+  }
+  .btn-sort[aria-selected="true"] {
+    @apply border-signal bg-surface2 text-signal;
+  }
+  /* poll answer (aria-pressed) */
+  .btn-answer {
+    @apply relative min-h-[44px] overflow-hidden px-3 text-left text-[14px] text-dim;
+  }
+  .btn-answer[aria-pressed="true"] {
+    @apply border-signal text-ink;
+  }
+  /* colour dot (aria-pressed); the caller sets the colour as `background` */
+  .btn-dot {
+    @apply h-5 w-5 rounded-full border-2;
+  }
+  .btn-dot[aria-pressed="true"] {
+    border-color: var(--ink);
+  }
+  /* small round × on the corner of a thumbnail; ::before widens the tap area */
+  .btn-remove {
+    @apply absolute -right-1.5 -top-1.5 grid h-[18px] w-[18px] place-items-center rounded-full bg-bg2 text-dim before:absolute before:-inset-[4px] before:content-[''];
+  }
+  /* small icon action under a control */
+  .btn-mini {
+    @apply grid h-8 w-10 place-items-center rounded-[8px] text-dim hover:border-signal hover:text-signal;
+  }
+  .btn-mini:disabled {
+    @apply border-line2 text-dim opacity-40;
+  }
+  /* on an inverted surface (the toast) */
+  .btn-invert {
+    @apply min-h-[44px] rounded-[8px] border-0 bg-bg px-3 font-semibold text-ink underline;
+  }
+}
+
 /* Skeleton placeholder surface: --surface base + the shimmer sweep
    (keyframes in theme.css). The sweep uses --ink at low alpha so it reads
    on both the dark and light themes. Reduced-motion: theme.css's global

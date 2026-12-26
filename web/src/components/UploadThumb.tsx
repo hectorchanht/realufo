@@ -9,7 +9,7 @@ export function UploadThumb({ url, className = "" }: { url: string; className?: 
       type="button"
       onClick={() => openViewer({ kind: "image", url, label: "attached image" })}
       aria-label="open attached image"
-      className={`mt-2 block h-24 w-24 overflow-hidden rounded-[10px] border border-line2 bg-bg2 active:scale-[.96] ${className}`}
+      className={`btn btn-media mt-2 h-24 w-24 ${className}`}
     >
       <img src={url} alt="" loading="lazy" className="h-full w-full object-cover" />
     </button>

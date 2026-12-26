@@ -255,7 +255,7 @@ function PostRow({ post, sourceRecord, thread, nos, replies, onQuote, onJump, hi
           onClick={handleOpenImage}
           aria-label={`open ${img.label}`}
           data-post-image
-          className="relative float-left mb-2 mr-3 h-24 w-24 flex-none overflow-hidden rounded-[10px] border border-line2 bg-bg2 active:scale-[.96]"
+          className="btn btn-media relative float-left mb-2 mr-3 h-24 w-24 flex-none"
         >
           {img.kind === "upload" || (img.kind === "record" && img.thumb) ? (
             <img src={img.kind === "upload" ? img.url : img.thumb!} alt="" loading="lazy" className="h-full w-full object-cover" />
@@ -281,7 +281,7 @@ function PostRow({ post, sourceRecord, thread, nos, replies, onQuote, onJump, hi
             type="button"
             onClick={() => openViewer({ kind: "image", url: u, label: "attached image" })}
             aria-label="open attached image"
-            className="relative float-left mb-2 mr-3 h-24 w-24 flex-none overflow-hidden rounded-[10px] border border-line2 bg-bg2 active:scale-[.96]"
+            className="btn btn-media relative float-left mb-2 mr-3 h-24 w-24 flex-none"
           >
             <img src={u} alt="" loading="lazy" className="h-full w-full object-cover" />
           </button>

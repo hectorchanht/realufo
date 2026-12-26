@@ -20,7 +20,7 @@ export function Toast({ message, action }: ToastProps) {
         >
           ◉ {message}
           {action && (
-            <button type="button" onClick={action.onClick} className="ml-3 min-h-[44px] rounded-[8px] bg-bg px-3 font-semibold text-ink underline">
+            <button type="button" onClick={action.onClick} className="btn btn-invert ml-3">
               {action.label}
             </button>
           )}

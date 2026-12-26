@@ -105,7 +105,10 @@ body {
    every Astryx <button> lost its variant background/color to the reset
    below (verified in Chromium: primary button rendered transparent with
    inherited text color). Astryx controls only ever render inside
-   [data-astryx-theme] scopes (components/AstryxScope). */
+   [data-astryx-theme] scopes (components/AstryxScope).
+   The button exclusion sits in :where() so the rule scores (0,0,1), like a
+   bare `button`. A plain :not(…) scores (0,1,2) and beat every one-class rule:
+   `border`, `bg-*`, `text-*` and `.btn` had no effect on any <button>. */
 a:not([data-astryx-theme] a) {
   color: var(--cyan);
   text-decoration: none;
@@ -113,7 +116,7 @@ a:not([data-astryx-theme] a) {
 a:not([data-astryx-theme] a):hover {
   color: var(--grn);
 }
-button:not([data-astryx-theme] button) {
+button:where(:not([data-astryx-theme] button)) {
   font-family: inherit;
   cursor: pointer;
   border-width: 0; /* width only: keeps preflight's solid style so `border` utilities work */

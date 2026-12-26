@@ -78,7 +78,7 @@ export function ClipPlayer({ clip, autoOpen = false }: { clip: Clip; autoOpen?: 
       type="button"
       onClick={() => setOpen(true)}
       aria-label={`Play: ${clip.title}`}
-      className="group relative block aspect-video w-full overflow-hidden rounded-[10px] border border-line2 bg-black text-left"
+      className="btn btn-media group relative aspect-video w-full bg-black text-left"
     >
       {clip.thumb ? (
         <img src={clip.thumb} alt="" loading="lazy" className="h-full w-full object-cover opacity-90" />
