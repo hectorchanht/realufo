@@ -5,7 +5,7 @@
 // picking a place. Also holds the site-wide text size (TextSizer row) inside
 // the menu — no floating badge on the nav bar. Lit (like a tab) while on one
 // of its pages.
-import { useEffect, useId, useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link, useLocation } from "react-router-dom";
 import { Download, Share, Smartphone, Upload } from "lucide-react";
@@ -21,6 +21,13 @@ const itemCls = (sheet: boolean) =>
 export function MoreMenu({ items, activeTab, sheet = false }: { items: NavItem[]; activeTab: NavTab; sheet?: boolean }) {
   const [open, setOpen] = useState(false);
   const { pathname } = useLocation();
+  // Close when the page changes. Done while rendering, not in an effect: an effect
+  // also runs at mount, after the button is on screen, and undid a tap made in between.
+  const [page, setPage] = useState(pathname);
+  if (page !== pathname) {
+    setPage(pathname);
+    setOpen(false);
+  }
   const btn = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLElement>(null);
   const id = useId();
@@ -39,7 +46,6 @@ export function MoreMenu({ items, activeTab, sheet = false }: { items: NavItem[]
     else alert("Not a RealUFO ID file.");
   };
 
-  useEffect(() => setOpen(false), [pathname]);
   useDismiss(open, () => setOpen(false), btn, panel);
 
   const list = (
