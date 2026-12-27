@@ -106,6 +106,7 @@ vi.mock("../api/queries", () => ({
   useRecords: () => ({ data: undefined, isLoading: false }),
   useAddComment: () => ({ mutate: vi.fn(), isPending: false }),
   useDiscussionStarter: () => ({ data: undefined, isLoading: false }),
+  useRewriteStarter: () => ({ mutate: vi.fn(), isPending: false, error: null }),
 }));
 
 describe("Feed", () => {

@@ -1,10 +1,14 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { act, render, screen, fireEvent } from "@testing-library/react";
+import { ASK_PROVIDERS } from "../../../worker/lib/askModels";
+import { pickAskModel } from "../lib/askAi";
 import { DiscussionStarter, STARTER_MAX_COMMENTS } from "../components/DiscussionStarter";
 
 let mockData: { question: string | null } | undefined = { question: "Does this memo contradict the official story?" };
+const rewrite = vi.fn();
 vi.mock("../api/queries", () => ({
   useDiscussionStarter: () => ({ data: mockData, isLoading: false }),
+  useRewriteStarter: () => ({ mutate: rewrite, isPending: false, error: null }),
 }));
 
 const onReply = vi.fn();
@@ -14,6 +18,7 @@ const renderStarter = (commentCount: number, recordId = "rec1") =>
 beforeEach(() => {
   mockData = { question: "Does this memo contradict the official story?" };
   onReply.mockReset();
+  rewrite.mockReset();
   localStorage.clear();
 });
 
@@ -51,5 +56,19 @@ describe("DiscussionStarter", () => {
     renderStarter(1);
     fireEvent.click(screen.getByRole("button", { name: "Reply" }));
     expect(onReply).toHaveBeenCalledTimes(1);
+  });
+
+  it("rewrites with the reader's picked model only on a tap, and names the model", () => {
+    const free = ASK_PROVIDERS[0].models[1];
+    renderStarter(0);
+    fireEvent.click(screen.getByRole("button", { name: "Change AI model" }));
+    expect(screen.getByRole("button", { name: "Rewrite question" })).toHaveAttribute("aria-disabled", "true"); // already by this model
+    act(() => pickAskModel(ASK_PROVIDERS[0].id, free.id));
+    expect(rewrite).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Rewrite question" }));
+    expect(rewrite.mock.calls[0][0]).toMatchObject({ provider: ASK_PROVIDERS[0].id, model: free.id });
+    act(() => rewrite.mock.calls[0][1].onSuccess({ question: "A rewritten question?" }));
+    expect(screen.getByText("A rewritten question?")).toBeTruthy();
+    expect(screen.queryByText("Does this memo contradict the official story?")).toBeNull();
   });
 });

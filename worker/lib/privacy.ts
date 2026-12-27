@@ -1,6 +1,6 @@
 // /privacy text: one trusted HTML constant shared by the crawler body
 // (worker/lib/pages.ts) and the SPA screen (web/src/screens/Privacy.tsx).
-export const PRIVACY_UPDATED = "2026-10-03";
+export const PRIVACY_UPDATED = "2026-12-27";
 
 export const PRIVACY_HTML = `
 <p>RealUFO is an independent archive of declassified, public-domain UAP records. There are no accounts, no ads and no tracking across sites. To count visits we use <b>Cloudflare Web Analytics</b>, which sets no cookies, stores nothing in your browser and does not fingerprint you; it reports only aggregate page views, referrers and page speed.</p>
@@ -11,10 +11,11 @@ export const PRIVACY_HTML = `
 <li><b>IP address.</b> Used only for rate limiting and stored as a salted hash, never in plain form.</li>
 <li><b>What you post.</b> Comments, threads, votes, verdicts and uploaded images are public. Uploads pass through Cloudflare's CSAM scanning.</li>
 <li><b>Ask questions.</b> Questions you ask are logged with the hashed browser id so we can improve answers. They are shown publicly only if you choose to share them.</li>
+<li><b>Your own AI key (optional).</b> If you pick an AI provider that needs your key, the key is kept in your browser's local storage and sent with each question you ask it. Our server passes it to that provider and does not store or log it.</li>
 <li><b>Preferences.</b> Theme and similar settings stay in your browser's local storage.</li>
 </ul>
 <h2>Who processes it</h2>
-<p>The site runs on Cloudflare (hosting, database, file storage, visit counts and the AI models behind Ask), which handles requests under its own privacy policy. We do not sell or share your data. Our social accounts (X, Bluesky and others) only post archive content, never visitor data.</p>
+<p>The site runs on Cloudflare (hosting, database, file storage, visit counts and the AI models behind Ask), which handles requests under its own privacy policy. If you pick another AI provider for Ask (OpenAI, Anthropic, Google, Groq or OpenRouter), your question and the matching archive text go to that provider under your own account with it. We do not sell or share your data. Our social accounts (X, Bluesky and others) only post archive content, never visitor data.</p>
 <h2>Google, YouTube and social accounts</h2>
 <p>RealUFO posts archive content (clips, images and short summaries of public records) to its own accounts on X, Bluesky, Facebook, Instagram, Threads and YouTube. To do that it holds sign-in tokens for <b>those RealUFO accounts only</b>. It never asks visitors to sign in with Google or any other service, and it never accesses visitors' accounts.</p>
 <ul>

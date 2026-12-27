@@ -58,6 +58,7 @@ vi.mock("../api/queries", () => ({
   useCastVerdict: () => ({ mutate: vi.fn(), isPending: false }),
   useAddComment: (id: string) => useAddCommentMock(id),
   useDiscussionStarter: () => ({ data: undefined, isLoading: false }),
+  useRewriteStarter: () => ({ mutate: vi.fn(), isPending: false, error: null }),
   useHubs: () => ({ data: { hubs: [] } }),
 }));
 

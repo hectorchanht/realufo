@@ -9,6 +9,7 @@ import { useHubs } from "../api/queries";
 import { docTitleParts } from "../lib/docTitle";
 import { scrollBehavior } from "../lib/motion";
 import { absUrl, type ShareResult } from "../lib/shareLink";
+import { modelLabel, type AskPick } from "../../../worker/lib/askModels";
 import type { AskSource, HubKind, HubLinks } from "../api/types";
 
 // Same title rule as cards: id prefix stripped, id shown once unless it only respells the title.
@@ -66,7 +67,7 @@ function SourceChips({ s, labels }: { s: AskSource; labels: Map<string, string> 
   return chips.length ? <span data-scroll className="mt-1 flex gap-1 overflow-x-auto pb-1 [&>*]:flex-none">{chips}</span> : null;
 }
 
-export function AskCard({ question, data, footer }: { question: string; data: { answer: string; sources: AskSource[] }; footer?: ReactNode }) {
+export function AskCard({ question, data, footer }: { question: string; data: { answer: string; sources: AskSource[]; model?: AskPick }; footer?: ReactNode }) {
   const [flash, setFlash] = useState<number | null>(null);
   const { data: hubsData } = useHubs();
   const hubLabels = new Map((hubsData?.hubs ?? []).map((h) => [`${h.kind}/${h.slug}`, h.label]));
@@ -126,7 +127,7 @@ export function AskCard({ question, data, footer }: { question: string; data: { 
         </ol>
       )}
       <p className="mt-2 font-mono text-[9.5px] text-faint">
-        AI answer drawn from archive text, OCR &amp; AI descriptions — can be wrong. Check the sources.
+        AI answer{data.model && ` by ${modelLabel(data.model)}`}, drawn from archive text, OCR &amp; AI descriptions — can be wrong. Check the sources.
       </p>
       {footer && (
         <div className="mt-2 border-t border-line pt-2">

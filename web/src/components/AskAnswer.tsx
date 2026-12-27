@@ -4,7 +4,9 @@ import { IconButton } from "@astryxdesign/core";
 import { RotateCw, Share2, Undo2, Megaphone } from "lucide-react";
 import { BrandIcon } from "./SiteFooter";
 import { useState } from "react";
+import { providerOf } from "../../../worker/lib/askModels";
 import { useAsk, useShareAsk } from "../api/queries";
+import { needsAskKey, useAskAi } from "../lib/askAi";
 import { ApiError } from "../api/client";
 import { shareLink, xIntent, type ShareResult } from "../lib/shareLink";
 import { AskCard, ShareNote, CARD } from "./AskCard";
@@ -86,14 +88,24 @@ export function AskAnswer(props: AskAnswerProps) {
 }
 
 function AskAnswerBody({ question, onPost }: AskAnswerProps) {
-  const { data, isLoading, error, refetch } = useAsk(question);
+  const ai = useAskAi();
+  const { data, isLoading, error, refetch } = useAsk(question, ai);
+
+  if (needsAskKey(ai))
+    return (
+      <div className={`${CARD} text-[12.5px] text-dim`}>
+        Add your {providerOf(ai.provider)!.label} API key above to get this answer, or pick a free model.
+      </div>
+    );
 
   if (isLoading) return <div className={`${CARD} font-mono text-[11px] text-faint`}>◉ consulting the archive…</div>;
   if (error) {
     const copy = errorCopy(error);
+    // 400/502: the worker says what is wrong with the picked provider or its key.
+    const ownProvider = error instanceof ApiError && (error.status === 400 || error.status === 502) ? error.message : null;
     return (
       <div className={`${CARD} flex items-center gap-3 font-mono text-[11px] text-dim`}>
-        <span className="flex-1">{copy ?? "Couldn't reach the archive — try again"}</span>
+        <span className="flex-1">{copy ?? ownProvider ?? "Couldn't reach the archive — try again"}</span>
         {!copy && (
           <AstryxScope>
             <IconButton label="Retry" tooltip="Retry" variant="secondary" size="sm" onClick={() => refetch()} icon={<RotateCw size={16} strokeWidth={1.75} aria-hidden="true" />} />

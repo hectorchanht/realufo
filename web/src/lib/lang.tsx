@@ -61,6 +61,8 @@ const STRINGS = {
   "doc.posted": ["Posted", "已發佈"],
   "doc.starterLabel": ["AI discussion starter", "AI 開場問題"],
   "doc.starterReply": ["Reply", "回覆"],
+  "doc.starterModel": ["Change AI model", "轉 AI 模型"],
+  "doc.starterRewrite": ["Rewrite question", "重寫問題"],
   // thread composer reply notifications
   "thread.notifyEmailPh": ["Email for reply alerts (optional)", "收回覆通知用電郵（選填）"],
   "thread.notifyEmailHint": ["We'll email you when someone quotes your post. One-click unsubscribe, no spam.", "有人引用回覆你嗰陣會 email 通知你，一㩒即退訂，唔會 spam。"],

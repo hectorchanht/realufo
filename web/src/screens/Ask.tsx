@@ -8,6 +8,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { Send } from "lucide-react";
 import { useBootstrap } from "../api/queries";
 import { AskAnswer } from "../components/AskAnswer";
+import { AskModelPicker } from "../components/AskModelPicker";
 import { AskHistory } from "../components/AskHistory";
 import { addAskHistory } from "../lib/askHistory";
 import { askComposerOpts } from "../lib/askThread";
@@ -65,7 +66,8 @@ export function Ask() {
           <Send size={11} strokeWidth={2.5} aria-hidden="true" />
         </button>
       </form>
-      <p className="-mt-2 mb-3 px-0.5 font-mono text-[9.5px] text-faint">
+      <AskModelPicker className="-mt-1 mb-3" />
+      <p className="mb-3 px-0.5 font-mono text-[9.5px] text-faint">
         Questions are logged. Tap “share” on an answer to publish it as a public page — don’t include personal details.
       </p>
       {ask ? <AskAnswer question={ask} onPost={(d) => openComposer(askComposerOpts(ask, d))} /> : <AskHistory onPick={openAsk} />}

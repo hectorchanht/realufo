@@ -3,7 +3,12 @@
 // cached in D1. No new migration: reuses the existing ask_cache table under a
 // `starter:` key prefix. The ask route's 7-day cleanup also refreshes stale
 // starters — they regenerate on the next view, so this self-heals.
-import { ASK_LLM_MODEL, answerText } from "../lib/ask";
+//
+// GET = the shared starter every reader sees, always the default model: it loads by
+// itself on a page view, so it must never spend a reader's own API key. POST {lang,
+// ai} = "rewrite this with the model I picked", only on a tap (lib/askModels.ts).
+import { DEFAULT_PICK, isDefaultPick } from "../lib/askModels";
+import { parseAi, runLlm, ProviderError } from "../lib/askLlm";
 import { error, json } from "../lib/json";
 import { allowWrite } from "../lib/ratelimit";
 import type { Env } from "../env";
@@ -42,14 +47,18 @@ function cleanQuestion(raw: string): string | null {
 }
 
 export const recordStarter = async (req: Request, env: Env, p: Record<string, string>) => {
-  const url = new URL(req.url);
-  const lang = url.searchParams.get("lang") === "zh-Hant" ? "zh-Hant" : "en";
+  const sent = req.method === "POST" ? await req.json<any>().catch(() => null) : null;
+  const lang = (sent ? sent.lang : new URL(req.url).searchParams.get("lang")) === "zh-Hant" ? "zh-Hant" : "en";
+  const ai = sent ? parseAi(sent.ai) : DEFAULT_PICK;
+  if (typeof ai === "string") return error(400, ai);
+  const shared = isDefaultPick(ai);
   const id = p.id;
 
   // Cache-first: at most one generation per record+lang ever (until the ask
   // route's 7-day cleanup refreshes it), so scraping every record id is the
   // worst case an abuser can force — bounded by the record count.
-  const key = cacheKey(id, lang);
+  // One entry per picked model; the visitor's API key is never part of it.
+  const key = `${shared ? "" : `${ai.provider}/${ai.model}|`}${cacheKey(id, lang)}`;
   const hit = await env.DB.prepare("SELECT answer FROM ask_cache WHERE key=?")
     .bind(key)
     .first<{ answer: string }>();
@@ -74,16 +83,15 @@ export const recordStarter = async (req: Request, env: Env, p: Record<string, st
 
   let question: string | null = null;
   try {
-    const out = await env.AI.run(ASK_LLM_MODEL as any, {
-      messages: [{ role: "user", content: buildPrompt(row.title, row.agency, row.incident_date, row.ai_summary, lang) }],
-      max_tokens: 150,
-      temperature: 0.7,
-      chat_template_kwargs: { enable_thinking: false },
-    } as any);
-    question = cleanQuestion(answerText(out));
+    const prompt = buildPrompt(row.title, row.agency, row.incident_date, row.ai_summary, lang);
+    const out = await runLlm(env, ai, [{ role: "user", content: prompt }], { maxTokens: 150, temperature: 0.7 });
+    question = cleanQuestion(out.text);
   } catch (e) {
+    if (e instanceof ProviderError) return error(502, e.message);
     console.error("starter generation failed", e);
   }
+  // A rewrite the reader asked for says so when it fails, and is not cached: the next tap tries again.
+  if (!question && !shared) return error(502, "That model did not write a usable question — try another");
   // Cache even nulls: a record with no generatable question shouldn't burn an
   // LLM call on every view.
   await env.DB.prepare("INSERT OR REPLACE INTO ask_cache(key, answer) VALUES(?,?)")

@@ -82,6 +82,7 @@ vi.mock("../api/queries", () => ({
   useCastVerdict: () => ({ mutate: vi.fn(), isPending: false }),
   useAddComment: () => ({ mutate: vi.fn(), isPending: false }),
   useDiscussionStarter: () => ({ data: undefined, isLoading: false }),
+  useRewriteStarter: () => ({ mutate: vi.fn(), isPending: false, error: null }),
 }));
 
 function getAppBar(): HTMLElement {

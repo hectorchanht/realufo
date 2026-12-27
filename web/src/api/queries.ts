@@ -7,6 +7,7 @@ import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClie
 import { useMemo } from "react";
 import type { QueryKey } from "@tanstack/react-query";
 import { api, QueuedError } from "./client";
+import { askAiBody, needsAskKey, type AskAi } from "../lib/askAi";
 import { moderationStateOf } from "./types";
 import type {
   TopPicks,
@@ -89,7 +90,8 @@ export const qk = {
   starter: (recordId: string, lang: string) => ["starter", recordId, lang] as const,
   boardThreads: (boardId: string) => ["boardThreads", boardId] as const,
   threadSearch: (q: string) => ["threadSearch", q] as const,
-  ask: (question: string) => ["ask", question] as const,
+  // Provider, model and a counter; never the visitor's API key.
+  ask: (question: string, ai: AskAi) => ["ask", question, ai.provider, ai.model, ai.rev] as const,
   askRecent: ["askRecent"] as const,
   sharedAsk: (id: number) => ["sharedAsk", id] as const,
   thread: (id: string) => ["thread", id] as const,
@@ -241,6 +243,14 @@ export function useDiscussionStarter(recordId: string, lang: string, enabled: bo
   });
 }
 
+// "Rewrite with the model I picked": only on a tap, so a page view never spends the reader's key.
+export function useRewriteStarter(recordId: string, lang: string) {
+  return useMutation({
+    mutationFn: (ai: AskAi) =>
+      api.post<{ question: string }>(`/api/records/${recordId}/starter`, { lang, ai: askAiBody(ai) }),
+  });
+}
+
 export function useBoardThreads(boardId: string) {
   return useQuery({
     queryKey: qk.boardThreads(boardId),
@@ -261,12 +271,18 @@ export function useSearchThreads(q: string) {
   });
 }
 
-// Each ask costs money: fetch once per question, never retry automatically.
-export function useAsk(question: string) {
+// Each ask costs money: fetch once per question and picked model, never retry automatically.
+// A picked model goes by POST: its key must not be in a URL. No key yet = nothing is asked.
+export function useAsk(question: string, ai: AskAi) {
   return useQuery({
-    queryKey: qk.ask(question),
-    queryFn: () => api.get<AskResponse>(`/api/ask?q=${encodeURIComponent(question)}`),
-    enabled: !!question,
+    queryKey: qk.ask(question, ai),
+    queryFn: () => {
+      const picked = askAiBody(ai);
+      return picked
+        ? api.post<AskResponse>("/api/ask", { q: question, ai: picked })
+        : api.get<AskResponse>(`/api/ask?q=${encodeURIComponent(question)}`);
+    },
+    enabled: !!question && !needsAskKey(ai),
     staleTime: Infinity,
     retry: false,
   });

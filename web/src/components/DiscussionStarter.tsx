@@ -4,11 +4,17 @@
 // comments; hidden once discussion is alive. Dismiss persists per record in
 // localStorage. The "Reply" affordance focuses the sticky quick-reply bar via
 // the onReply callback (same focus pattern as the vote nudge).
-import { IconButton } from "@astryxdesign/core";
+// Every reader sees the same shared question; "Change AI model" lets one reader have
+// it rewritten by the model they picked, for their eyes only.
+import { Button, IconButton } from "@astryxdesign/core";
 import { useState } from "react";
-import { MessageCircle, Sparkles, X } from "lucide-react";
-import { useDiscussionStarter } from "../api/queries";
+import { MessageCircle, RefreshCw, SlidersHorizontal, Sparkles, X } from "lucide-react";
+import { DEFAULT_PICK, modelLabel, type AskPick } from "../../../worker/lib/askModels";
+import { ApiError } from "../api/client";
+import { useDiscussionStarter, useRewriteStarter } from "../api/queries";
+import { needsAskKey, useAskAi } from "../lib/askAi";
 import { useLang } from "../lib/lang";
+import AskModelPicker from "./AskModelPicker";
 import AstryxScope from "./AstryxScope";
 
 export const STARTER_MAX_COMMENTS = 3;
@@ -34,7 +40,21 @@ export function DiscussionStarter({
   });
   const quiet = commentCount < STARTER_MAX_COMMENTS;
   const { data } = useDiscussionStarter(recordId, lang, quiet && !dismissed);
+  const ai = useAskAi();
+  const rewrite = useRewriteStarter(recordId, lang);
+  const [picking, setPicking] = useState(false);
+  const [own, setOwn] = useState<{ recordId: string; question: string; by: AskPick } | null>(null);
   if (!quiet || dismissed || !data?.question) return null;
+
+  const mine = own?.recordId === recordId ? own : null;
+  const by = mine?.by ?? DEFAULT_PICK;
+  const same = by.provider === ai.provider && by.model === ai.model;
+  const runRewrite = () => {
+    if (rewrite.isPending) return;
+    rewrite.mutate(ai, {
+      onSuccess: (r) => r.question && setOwn({ recordId, question: r.question, by: { provider: ai.provider, model: ai.model } }),
+    });
+  };
 
   const dismiss = () => {
     try {
@@ -56,10 +76,33 @@ export function DiscussionStarter({
           <IconButton label={t("doc.dismiss")} variant="ghost" size="sm" onClick={dismiss} icon={<X size={14} aria-hidden="true" />} />
         </AstryxScope>
       </div>
-      <p className="text-[13.5px] leading-[1.6] text-ink">{data.question}</p>
-      <AstryxScope className="mt-2">
+      <p aria-live="polite" className="text-[13.5px] leading-[1.6] text-ink">{mine?.question ?? data.question}</p>
+      <AstryxScope className="mt-2 flex items-center gap-1">
         <IconButton label={t("doc.starterReply")} tooltip={t("doc.starterReply")} variant="ghost" size="sm" onClick={onReply} style={{ color: "var(--cyan)" }} icon={<MessageCircle size={17} aria-hidden="true" />} />
+        <IconButton label={t("doc.starterModel")} tooltip={t("doc.starterModel")} variant="ghost" size="sm" aria-expanded={picking} onClick={() => setPicking((v) => !v)} icon={<SlidersHorizontal size={16} aria-hidden="true" />} />
+        <span className="ml-1 truncate text-[11px] text-dim">{modelLabel(by)}</span>
       </AstryxScope>
+      {picking && (
+        <div className="mt-2 border-t border-line pt-3">
+          <AskModelPicker />
+          <AstryxScope className="mt-2">
+            <Button
+              label={t("doc.starterRewrite")}
+              variant="secondary"
+              size="sm"
+              isDisabled={same || needsAskKey(ai)}
+              isLoading={rewrite.isPending}
+              onClick={runRewrite}
+              icon={<RefreshCw size={14} aria-hidden="true" />}
+            />
+          </AstryxScope>
+          {rewrite.error && (
+            <p role="alert" className="mt-2 text-[12px] text-dim">
+              {rewrite.error instanceof ApiError ? rewrite.error.message : "Couldn't reach the archive — try again"}
+            </p>
+          )}
+        </div>
+      )}
     </div>
   );
 }

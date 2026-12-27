@@ -2,7 +2,7 @@ import { env } from "cloudflare:test";
 import { describe, it, expect, beforeAll, beforeEach } from "vitest";
 import worker from "../index";
 import { seedTestDB } from "./helpers";
-import { NOT_COVERED } from "../lib/ask";
+import { ASK_LLM_MODEL, NOT_COVERED } from "../lib/ask";
 import { saltedHash } from "../lib/anon";
 
 beforeAll(() => seedTestDB(env.DB));
@@ -343,7 +343,7 @@ describe("ask_log", () => {
     expect(rows[0].sources).toEqual([expect.objectContaining({ n: 1, record_id: "FBI-UAP-D002", page: 1 })]);
     expect(rows[0].sources[0].hubs).toBeUndefined();
     expect(rows[1]).toEqual(rows[0]); // cache hit stores the same frozen answer
-    expect(rows[2]).toEqual({ answer: NOT_COVERED, sources: [] });
+    expect(rows[2]).toEqual({ answer: NOT_COVERED, sources: [], model: { provider: "workers-ai", model: ASK_LLM_MODEL } });
   });
 
   it("cache hits over the browser's limit are served but not logged", async () => {

@@ -8,9 +8,11 @@ import { hubsFor } from "../lib/hubs";
 import { listHubsCached } from "./hubs";
 import {
   ASK_EMBED_MODEL, ASK_LLM_MODEL, ASK_RERANK_MODEL, ASK_TOP_K, ASK_POOL, ASK_PER_RECORD, NOT_COVERED, RESTING,
-  askHref, askIdOf, normalizeQuestion, cacheKey, buildMessages, answerText, cleanCitations, aiSourceOf,
+  askHref, askIdOf, normalizeQuestion, cacheKey, buildMessages, cleanCitations, aiSourceOf,
   glossaryEntries, glossaryMatches, explainerMatches, type AskChunk,
 } from "../lib/ask";
+import { parseAi, runLlm, ProviderError, type AskAi } from "../lib/askLlm";
+import { isDefaultPick, type AskPick } from "../lib/askModels";
 import { GLOSSARY_HTML } from "../lib/glossary";
 import { PURSUE_SECTIONS } from "../lib/pursue";
 import { getEventState, degradeLevel, recordAskSpend, usageNeurons, hotAnswerFor, HOT_QUESTIONS } from "../lib/eventMode";
@@ -20,10 +22,16 @@ const notCovered = () => ({ answer: NOT_COVERED, sources: [] as unknown[] });
 
 // GET /api/ask?q= — Spec 3 §4.3. Order matters: flag, validate, cache (free),
 // daily cap (records nothing), limiter, then the paid AI calls.
+// POST /api/ask {q, ai?: {provider, model?, apiKey?}} — the same, answered by the
+// model the visitor picked (lib/askModels.ts). A body, because the key must stay out
+// of URLs and logs. GET always uses the default model.
 export async function ask(req: Request, env: Env) {
   if (env.FEATURE_ASK !== "on" && env.FEATURE_ASK !== "hidden") return error(503, RESTING);
-  const q = normalizeQuestion(new URL(req.url).searchParams.get("q"));
+  const sent = req.method === "POST" ? await req.json<any>().catch(() => null) : { q: new URL(req.url).searchParams.get("q") };
+  const q = normalizeQuestion(typeof sent?.q === "string" ? sent.q : null);
   if (!q) return error(400, "question must be 3–300 characters");
+  const ai = parseAi(sent.ai);
+  if (typeof ai === "string") return error(400, ai);
   // Threshold and prompt version are part of the key so re-tuning either never serves stale answers.
   // p5: keyword retrieval also grounds answers in the /pursue explainer
   // sections (provenance, tranches, unresolved) — p4 answers predate it.
@@ -32,7 +40,10 @@ export async function ask(req: Request, env: Env) {
   // without ever seeing the explainer (and two with wrong attribution).
   // (p4: archive labels/agencies + site-glossary definitions, the PURSUE fix.)
   const min = Number(env.ASK_MIN_SCORE) || 0.45;
-  const key = `${min}|p6|${cacheKey(q)}`;
+  // The picked model leads the key (never the visitor's API key), so models do not share
+  // answers; the default keeps its old key. A default key starts with a number, so no
+  // question can be worded to land on another model's entry.
+  const key = `${isDefaultPick(ai) ? "" : `${ai.provider}/${ai.model}|`}${min}|p6|${cacheKey(q)}`;
 
   const hit = await env.DB.prepare("SELECT answer FROM ask_cache WHERE key=? AND created_at >= datetime('now','-7 days')")
     .bind(key)
@@ -41,7 +52,7 @@ export async function ask(req: Request, env: Env) {
     const b = JSON.parse(hit.answer);
     // Cache hits skip the limiter, so log one only if the browser is under its own limit.
     const log_id = (await allowWrite(env, req, "ask_hit"))
-      ? await logAsk(env, req, q, { answer: b.answer, sources: b.sources ?? [] }, true)
+      ? await logAsk(env, req, q, { answer: b.answer, sources: b.sources ?? [], model: b.model }, true)
       : null;
     return json({ ...b, sources: await withHubs(env, req, b.sources ?? []), cached: true, log_id });
   }
@@ -70,10 +81,11 @@ export async function ask(req: Request, env: Env) {
   if ((used?.c ?? 0) >= (Number(env.ASK_DAILY_MAX) || 2000)) return error(503, RESTING);
   if (!(await allowWrite(env, req, "ask"))) return error(429, "slow down — too many questions");
 
-  let body: { question: string; answer: string; sources: unknown[] };
+  let body: { question: string; answer: string; sources: unknown[]; model: AskPick };
   try {
-    body = { question: q, ...(await answer(env, q, min, event.active ? (m, n) => recordAskSpend(env, m, n) : undefined)) };
-  } catch {
+    body = { question: q, model: { provider: ai.provider, model: ai.model }, ...(await answer(env, q, min, ai, event.active ? (m, n) => recordAskSpend(env, m, n) : undefined)) };
+  } catch (e) {
+    if (e instanceof ProviderError) return error(502, e.message);
     return error(503, RESTING);
   }
   // Only real answers are cached: a not-covered reply (e.g. asked mid-indexing)
@@ -124,9 +136,9 @@ async function withHubs(env: Env, req: Request, sources: unknown[]) {
   }
 }
 
-async function logAsk(env: Env, req: Request, q: string, data: { answer: string; sources: unknown[] }, cached: boolean) {
+async function logAsk(env: Env, req: Request, q: string, data: { answer: string; sources: unknown[]; model?: AskPick }, cached: boolean) {
   // Frozen copy for shared pages; hub links are never stored (they follow the live hub list).
-  const frozen = JSON.stringify({ answer: data.answer, sources: data.sources });
+  const frozen = JSON.stringify({ answer: data.answer, sources: data.sources, model: data.model });
   const row = await env.DB.prepare("INSERT INTO ask_log(question,actor_id,sources,cached,answer) VALUES(?,?,?,?,?) RETURNING id")
     .bind(q, await actorId(req, env.ANON_SALT), data.sources.length, cached ? 1 : 0, frozen)
     .first<{ id: number }>();
@@ -150,7 +162,7 @@ export async function setAskPublic(req: Request, env: Env, params: Record<string
   return json({ public: b.public, url: askHref(r.id, r.question) });
 }
 
-async function answer(env: Env, q: string, min: number, spend?: (model: string, neurons: number) => Promise<unknown>) {
+async function answer(env: Env, q: string, min: number, ai: AskAi, spend?: (model: string, neurons: number) => Promise<unknown>) {
   const embOut = await env.AI.run(ASK_EMBED_MODEL as any, { text: [q] } as any);
   await spend?.(ASK_EMBED_MODEL, usageNeurons(embOut));
   const emb = embOut as unknown as { data: number[][] };
@@ -219,14 +231,10 @@ async function answer(env: Env, q: string, min: number, spend?: (model: string, 
     .slice(0, ASK_TOP_K)
     .map((c, i) => ({ n: i + 1, ...c }));
 
-  const out = await env.AI.run(ASK_LLM_MODEL as any, {
-    messages: buildMessages(q, chunks),
-    max_tokens: 400,
-    temperature: 0.2,
-    chat_template_kwargs: { enable_thinking: false },
-  } as any);
-  await spend?.(ASK_LLM_MODEL, usageNeurons(out));
-  const { text, cited } = cleanCitations(answerText(out), chunks.length);
+  const out = await runLlm(env, ai, buildMessages(q, chunks, ai.model === ASK_LLM_MODEL), { maxTokens: 400, temperature: 0.2 });
+  // Our budget counts our own calls; a call on the visitor's key is theirs.
+  if (!ai.apiKey) await spend?.(ai.model, usageNeurons(out.raw));
+  const { text, cited } = cleanCitations(out.text, chunks.length);
   if (!text || text === NOT_COVERED) return notCovered();
   const shown = cited.length ? chunks.filter((c) => cited.includes(c.n)) : chunks;
   return {
@@ -363,7 +371,7 @@ export async function recentAsks(_req: Request, env: Env) {
 }
 
 export type SharedAskSource = { n: number; record_id: string; title: string; page: number; kind: string; thumb: string | null; ai?: "summary" | "moments" };
-export type SharedAsk = { id: number; question: string; answer: string; sources: SharedAskSource[]; asked_at: string; url: string };
+export type SharedAsk = { id: number; question: string; answer: string; sources: SharedAskSource[]; model?: AskPick; asked_at: string; url: string };
 
 // A shared answer exactly as frozen in ask_log (Spec 8 §1.5). Private rows, rows
 // from before answers were stored, and unreadable JSON are all "not found".
@@ -376,7 +384,7 @@ export async function loadSharedAsk(env: Env, id: number | null): Promise<Shared
   try {
     const a = JSON.parse(row.answer);
     if (typeof a?.answer !== "string" || !Array.isArray(a.sources)) return null;
-    return { id: row.id, question: row.question, answer: a.answer, sources: a.sources, asked_at: row.created_at, url: askHref(row.id, row.question) };
+    return { id: row.id, question: row.question, answer: a.answer, sources: a.sources, ...(a.model && { model: a.model }), asked_at: row.created_at, url: askHref(row.id, row.question) };
   } catch {
     return null;
   }

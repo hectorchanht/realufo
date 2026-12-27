@@ -689,6 +689,8 @@ export interface AskResponse {
   answer: string;
   sources: AskSource[];
   cached: boolean;
+  /** The model that wrote it; absent on answers from before models could be picked. */
+  model?: { provider: string; model: string };
   /** This ask's ask_log row, for sharing; null when the log write was rate-limited. */
   log_id?: number | null;
 }
@@ -708,6 +710,7 @@ export interface SharedAsk {
   question: string;
   answer: string;
   sources: AskSource[];
+  model?: { provider: string; model: string };
   asked_at: string;
   url: string;
 }
