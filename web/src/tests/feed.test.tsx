@@ -82,7 +82,8 @@ const mockFeed: FeedResponse = {
   ],
 };
 
-vi.mock("../api/queries", () => ({
+vi.mock("../api/queries", async () => ({
+  ...(await import("./queryStubs")).idleWrites,
   isVotedLocally: () => false,
   useBootstrap: () => ({ data: mockBootstrap, isLoading: false }),
   useFeed: () => ({ data: mockFeed, isLoading: false }),
@@ -96,7 +97,6 @@ vi.mock("../api/queries", () => ({
     },
     isLoading: false,
   }),
-  useVote: () => ({ mutate: vi.fn(), isPending: false }),
   // Stubs for the real Doc screen (Task 19) — clicking a featured DocCard
   // below navigates to /doc/:id, which now calls these for real; `data:
   // undefined` resolves Doc straight to its "file not found" state, which is
@@ -104,9 +104,6 @@ vi.mock("../api/queries", () => ({
   useRecord: () => ({ data: undefined, isLoading: false }),
   useComments: () => ({ data: undefined, isLoading: false }),
   useRecords: () => ({ data: undefined, isLoading: false }),
-  useAddComment: () => ({ mutate: vi.fn(), isPending: false }),
-  useDiscussionStarter: () => ({ data: undefined, isLoading: false }),
-  useRewriteStarter: () => ({ mutate: vi.fn(), isPending: false, error: null }),
 }));
 
 describe("Feed", () => {

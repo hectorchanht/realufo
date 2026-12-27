@@ -69,7 +69,8 @@ const mockDetail: RecordDetail = {
   promotedThreads: [],
 };
 
-vi.mock("../api/queries", () => ({
+vi.mock("../api/queries", async () => ({
+  ...(await import("./queryStubs")).idleWrites,
   useBootstrap: () => ({ data: mockBootstrap, isLoading: false }),
   useFeed: () => ({ data: mockFeed, isLoading: false }),
   useRecords: () => ({ data: emptyRecords, isLoading: false }),
@@ -78,11 +79,7 @@ vi.mock("../api/queries", () => ({
   useHubs: () => ({ data: undefined }),
   useRecord: () => ({ data: mockDetail, isLoading: false }),
   useComments: () => ({ data: emptyComments, isLoading: false }),
-  useVote: () => ({ mutate: vi.fn(), isPending: false }),
   useCastVerdict: () => ({ mutate: vi.fn(), isPending: false }),
-  useAddComment: () => ({ mutate: vi.fn(), isPending: false }),
-  useDiscussionStarter: () => ({ data: undefined, isLoading: false }),
-  useRewriteStarter: () => ({ mutate: vi.fn(), isPending: false, error: null }),
 }));
 
 function getAppBar(): HTMLElement {
