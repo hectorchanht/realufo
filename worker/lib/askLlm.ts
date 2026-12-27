@@ -4,7 +4,7 @@
 // key, a log line, D1 or an error message.
 import type { Env } from "../env";
 import { ASK_LLM_MODEL, answerText } from "./ask";
-import { DEFAULT_PICK, providerOf, toPick, type AskPick } from "./askModels";
+import { DEFAULT_PICK, LLAMA, providerOf, toPick, type AskPick } from "./askModels";
 
 export type AskAi = AskPick & { apiKey?: string };
 type Message = { role: "system" | "user"; content: string };
@@ -44,9 +44,12 @@ export async function runLlm(env: Env, ai: AskAi, messages: Message[], opts: { m
   const endpoint = ENDPOINTS[ai.provider];
   if (!endpoint) {
     const qwen = ai.model === ASK_LLM_MODEL;
-    const raw: unknown = await env.AI.run(ai.model as any, (qwen
-      ? { messages, max_tokens: opts.maxTokens, temperature: opts.temperature, chat_template_kwargs: { enable_thinking: false } }
-      : { messages, max_completion_tokens: opts.maxTokens + REASONING_ROOM, temperature: opts.temperature, reasoning_effort: "low" }) as any);
+    const own = qwen
+      ? { max_tokens: opts.maxTokens, chat_template_kwargs: { enable_thinking: false } }
+      : ai.model === LLAMA
+        ? { max_tokens: opts.maxTokens }
+        : { max_completion_tokens: opts.maxTokens + REASONING_ROOM, reasoning_effort: "low" };
+    const raw: unknown = await env.AI.run(ai.model as any, { messages, temperature: opts.temperature, ...own } as any);
     return { text: qwen ? answerText(raw) : contentText(raw), raw };
   }
 

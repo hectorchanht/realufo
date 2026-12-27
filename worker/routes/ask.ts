@@ -234,6 +234,8 @@ async function answer(env: Env, q: string, min: number, ai: AskAi, spend?: (mode
   const out = await runLlm(env, ai, buildMessages(q, chunks, ai.model === ASK_LLM_MODEL), { maxTokens: 400, temperature: 0.2 });
   // Our budget counts our own calls; a call on the visitor's key is theirs.
   if (!ai.apiKey) await spend?.(ai.model, usageNeurons(out.raw));
+  // After the spend record. A picked model that wrote nothing is not "the archive doesn't cover that".
+  if (!out.text && !isDefaultPick(ai)) throw new ProviderError("That model sent back an empty answer — try another model");
   const { text, cited } = cleanCitations(out.text, chunks.length);
   if (!text || text === NOT_COVERED) return notCovered();
   const shown = cited.length ? chunks.filter((c) => cited.includes(c.n)) : chunks;

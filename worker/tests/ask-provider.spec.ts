@@ -153,11 +153,13 @@ describe("POST /api/ask with a picked provider", () => {
     expect(outside).toEqual([]);
   });
 
-  it("never shows a model's reasoning as its answer", async () => {
+  it("a model that only reasoned is an error: no private notes, no false 'not covered', still counted", async () => {
+    await setEventMode(env as any, { level: "L2" });
     content = null;
-    const b = await json(await askWith("reasoning only", { provider: "workers-ai", model: FREE }));
-    expect(b.answer).not.toContain("private notes");
-    expect(b.sources).toEqual([]);
+    const r = await askWith("reasoning only", { provider: "workers-ai", model: FREE });
+    expect(r.status).toBe(502);
+    expect((await json(r)).error).toMatch(/empty answer/);
+    expect(await env.DB.prepare("SELECT model FROM event_ask_spend").first()).toEqual({ model: FREE });
   });
 
   it("the event budget counts our models and not a call on the visitor's key", async () => {

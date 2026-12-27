@@ -5,6 +5,8 @@
 // that embed model, lib/ask.ts).
 import { ASK_LLM_MODEL } from "./ask";
 
+export const LLAMA = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
+
 export interface AskProvider {
   id: string;
   label: string;
@@ -21,7 +23,7 @@ export const ASK_PROVIDERS: AskProvider[] = [
     models: [
       { id: ASK_LLM_MODEL, label: "Qwen 3.8 27B" },
       { id: "@cf/openai/gpt-oss-120b", label: "GPT-OSS 120B" },
-      { id: "@cf/google/gemma-4-26b-a4b-it", label: "Gemma 4 26B" },
+      { id: LLAMA, label: "Llama 3.3 70B" },
     ],
   },
   {
