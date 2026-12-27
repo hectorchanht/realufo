@@ -140,6 +140,9 @@ describe("POST /api/ask with a picked provider", () => {
       expect(r.status).toBe(502);
       expect((await json(r)).error).toMatch(msg);
     }
+    // Gemini's real reply to a bad key is a 400.
+    reply = () => Response.json([{ error: { code: 400, message: "Please pass a valid API key", status: "INVALID_ARGUMENT" } }], { status: 400 });
+    expect((await json(await askWith("broken provider", { provider: "gemini", apiKey: KEY }))).error).toBe("Google Gemini rejected your API key");
     expect(await env.DB.prepare("SELECT count(*) c FROM ask_cache").first()).toEqual({ c: 0 });
   });
 

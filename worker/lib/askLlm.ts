@@ -63,11 +63,12 @@ export async function runLlm(env: Env, ai: AskAi, messages: Message[], opts: { m
   } catch {
     throw new ProviderError(`${name} did not answer in time — try again or pick another model`);
   }
-  // The provider's own error text is dropped: it can quote part of the key.
+  // The provider's own error text is read but never passed on: it can quote part of the key.
   if (!res.ok) {
-    await res.body?.cancel();
+    // Gemini answers a bad key with 400, not 401.
+    const badKey = res.status === 400 && /valid api key|api key not valid/i.test(await res.text().catch(() => ""));
     throw new ProviderError(
-      res.status === 401 || res.status === 403
+      badKey || res.status === 401 || res.status === 403
         ? `${name} rejected your API key`
         : res.status === 402 || res.status === 429
           ? `Your ${name} account is out of credit or over its limit`
