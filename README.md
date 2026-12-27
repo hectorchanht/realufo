@@ -1,101 +1,103 @@
-# RealUFO — the declassified UAP archive
+# RealUFO — 已解密的 UAP archive
 
-**[realufo.org](https://realufo.org)** is a searchable archive of declassified U.S. government
-UAP/UFO records: the Department of War's PURSUE releases, AARO case files, FBI, CIA, NASA,
-State, Energy and National Archives documents, plus key files from other governments (Canada,
-Spain, New Zealand), with the original PDFs, videos and images, their full text, and page-level
-citations.
+**[繁體中文](README.md) | [English](README.en.md)**
 
-## What's on the site
+**[realufo.org](https://realufo.org)** 是可搜尋的 archive，收錄美國政府已解密的
+UAP/UFO 紀錄：Department of War 的 PURSUE releases、AARO 個案檔案，以及 FBI、CIA、NASA、
+State、Energy 和 National Archives 的文件，另有其他政府（加拿大、
+西班牙、紐西蘭）的重要檔案，並附原始 PDF、影片及圖片、其全文，以及精確至頁的
+引用。
 
-- **[Archive](https://realufo.org/archive)**: every file, filterable by agency, release, type and
-  decade, with full-text search across the documents' pages.
-- **[Release tracker](https://realufo.org/releases)**: every Pentagon UFO file release, the gaps
-  between them and a labelled estimate of the next one.
-- **[Topics](https://realufo.org/browse)**: cross-release collections (AAWSAP & the DIRD reports,
-  Project Blue Book, the FBI flying-disc file, Apollo crew reports, AARO case resolutions, …)
-  with researched, page-cited backgrounds.
-- **[Cold cases](https://realufo.org/cases)**: fact-checked long-form stories (Roswell, Socorro,
-  Kaikoura, JAL 1628, Tehran, Shag Harbour, …) where every claim cites a primary document.
-- **Record pages**: the original file, its full text page by page, official summary, video tools
-  (frame step, slow motion, zoom) and links to related files.
-- **[Ask](https://realufo.org/ask)**: questions answered from the files, with the cited pages.
-- **Shorts**: vertical clips cut from the archive's videos, each linked to its record (the
-  [Archive's Shorts filter](https://realufo.org/archive?type=shorts) lists them).
-- **[Map](https://realufo.org/map)**: where the files' incidents happened; tap a place to see its
-  files. Every agency, place, decade and release also has its own page.
-- **[Boards](https://realufo.org/boards)**: anonymous discussion threads, by topic, that can
-  quote and embed records.
-- **Follow**: follow files and get notified when new ones arrive; the site installs as an app.
+## 網站內容
 
-## For developers and researchers
+- **[Archive](https://realufo.org/archive)**：所有檔案，可按機構、release、類型及
+  年代篩選，並可對文件各頁作全文搜尋。
+- **[Release tracker](https://realufo.org/releases)**：Pentagon 每次 UFO 檔案發佈、各次
+  之間的間隔，以及對下一次發佈的估算（已標明為估算）。
+- **[Topics](https://realufo.org/browse)**：跨 release 專題（AAWSAP 與 DIRD 報告、
+  Project Blue Book、FBI 飛碟檔案、Apollo 太空人報告、AARO 個案結論……），
+  附經考證並引用至頁的背景資料。
+- **[Cold cases](https://realufo.org/cases)**：經事實查核的長篇故事（Roswell、Socorro、
+  Kaikoura、JAL 1628、Tehran、Shag Harbour……），每項說法均引用原始文件。
+- **紀錄頁**：原始檔案、逐頁全文、官方摘要、影片工具
+  （逐格播放、慢動作、縮放）及相關檔案連結。
+- **[Ask](https://realufo.org/ask)**：根據檔案回答問題，並附引用頁面。
+- **Shorts**：由 archive 影片剪輯而成的直向短片，每段均連結至其紀錄（
+  [Archive 的 Shorts 篩選](https://realufo.org/archive?type=shorts)列出全部短片）。
+- **[Map](https://realufo.org/map)**：檔案所載事件的發生地點；tap 地點即可查看相關
+  檔案。每個機構、地點、年代及 release 亦各有專頁。
+- **[Boards](https://realufo.org/boards)**：按主題劃分的匿名討論串，可
+  引用及嵌入紀錄。
+- **追蹤**：可追蹤檔案，並在新檔案到達時收到通知；網站可安裝為 app。
 
-- [`llms.txt`](https://realufo.org/llms.txt) and [`llms-full.txt`](https://realufo.org/llms-full.txt):
-  a Markdown map of the site and the full text of every file.
-- [`sitemap.xml`](https://realufo.org/sitemap.xml) and [`rss.xml`](https://realufo.org/rss.xml).
-- Per-file full text: `https://realufo.org/doc/<id>/text` (Markdown) or `?format=json`.
-- [Open dataset on Hugging Face](https://huggingface.co/datasets/realufo/realufo-uap-archive):
-  record metadata and page text as JSONL, exported by
-  [`scripts/export_dataset.py`](scripts/export_dataset.py).
+## 給開發者及研究者
 
-Most records are works of the U.S. government and in the public domain; files from other
-governments follow their publishers' terms. Page text is
-machine-extracted (OCR) and can contain errors; the original files are always linked.
+- [`llms.txt`](https://realufo.org/llms.txt) 及 [`llms-full.txt`](https://realufo.org/llms-full.txt)：
+  網站的 Markdown 地圖，以及每個檔案的全文。
+- [`sitemap.xml`](https://realufo.org/sitemap.xml) 及 [`rss.xml`](https://realufo.org/rss.xml)。
+- 個別檔案全文：`https://realufo.org/doc/<id>/text`（Markdown）或 `?format=json`。
+- [Hugging Face 上的開放 dataset](https://huggingface.co/datasets/realufo/realufo-uap-archive)：
+  以 JSONL 提供紀錄 metadata 及頁面文字，由
+  [`scripts/export_dataset.py`](scripts/export_dataset.py) 匯出。
 
-## How it's built
+大部分紀錄屬美國政府作品，屬公有領域；其他
+政府的檔案依其發佈者的條款。頁面文字由
+機器擷取（OCR），可能有誤；原始檔案必附連結。
 
-- **Worker** (`worker/`): a Cloudflare Worker serving the API, the crawler-readable HTML for every
-  page, sitemaps and feeds. Data lives in **D1**, files in **R2** (served from
-  `assets.realufo.org`), Ask runs on **Workers AI** + **Vectorize**. A cron every 3 hours
-  handles social posting and push notifications.
-- **Web** (`web/`): the React + Vite + Tailwind single-page app.
-- **Crawler** (`crawler/`): Python ingest jobs, run daily by a GitHub Action, that mirror the
-  official releases and then extract text (PaddleOCR for scans), make thumbnails and clips, write
-  summaries, build the Ask index and ping IndexNow. See [`crawler/ingest/README.md`](crawler/ingest/README.md).
+## 建構方式
 
-Needs Node 22 and pnpm 8.
+- **Worker**（`worker/`）：Cloudflare Worker，提供 API、每個頁面供 crawler 讀取的 HTML、
+  sitemap 及 feed。資料存於 **D1**，檔案存於 **R2**（由
+  `assets.realufo.org` 提供），Ask 以 **Workers AI** + **Vectorize** 運行。每 3 小時一次的 cron
+  處理社交平台發佈及推送通知。
+- **Web**（`web/`）：React + Vite + Tailwind 單頁 app。
+- **Crawler**（`crawler/`）：Python ingest job，每日由 GitHub Action 執行，鏡像
+  官方 release，然後擷取文字（掃描件用 PaddleOCR）、製作縮圖及短片、撰寫
+  摘要、建立 Ask index 並 ping IndexNow。見 [`crawler/ingest/README.md`](crawler/ingest/README.md)。
+
+需要 Node 22 及 pnpm 8。
 
 ```bash
 pnpm install && pnpm -C web install
-pnpm db:migrate:local && pnpm db:seed:local   # local D1
-pnpm dev                                      # builds the web app, runs wrangler dev
-pnpm test:worker && pnpm test:web             # worker tests run in workerd with their own D1
-cd web && npx tsc -b --noEmit                 # typecheck the web app and its tests
+pnpm db:migrate:local && pnpm db:seed:local   # 本機 D1
+pnpm dev                                      # build web app，並執行 wrangler dev
+pnpm test:worker && pnpm test:web             # worker test 在 workerd 內執行，自備 D1
+cd web && npx tsc -b --noEmit                 # 對 web app 及其 test 作 typecheck
 cd crawler && python -m pytest ingest/tests/ -q
 ```
 
-Releases go through `pnpm run deploy`, which applies D1 migrations before uploading the Worker.
-Notes for AI coding agents are in [`CLAUDE.md`](CLAUDE.md).
+Release 經 `pnpm run deploy` 發佈，先套用 D1 migration，再上載 Worker。
+給 AI coding agent 的說明見 [`CLAUDE.md`](CLAUDE.md)。
 
-## Related
+## 相關項目
 
-- [hectorchanht/gov-ufo-archive](https://github.com/hectorchanht/gov-ufo-archive) powers
-  [release.realufo.org](https://release.realufo.org), the companion archive of other countries'
-  official UFO files (France's GEIPAN, the UK, Brazil, Canada, Chile and more).
-- Follow new files on [X](https://x.com/realufo_org),
-  [Bluesky](https://bsky.app/profile/realufo.bsky.social),
-  [Facebook](https://www.facebook.com/realufo.org/),
-  [Instagram](https://www.instagram.com/realufo_org/),
-  [Threads](https://www.threads.com/@realufo_org) and
-  [YouTube](https://www.youtube.com/@realufo_org).
+- [hectorchanht/gov-ufo-archive](https://github.com/hectorchanht/gov-ufo-archive) 驅動
+  [release.realufo.org](https://release.realufo.org)，即收錄其他國家官方 UFO 檔案的
+  姊妹 archive（法國 GEIPAN、英國、巴西、加拿大、智利等）。
+- 新檔案消息可於以下平台追蹤：[X](https://x.com/realufo_org)、
+  [Bluesky](https://bsky.app/profile/realufo.bsky.social)、
+  [Facebook](https://www.facebook.com/realufo.org/)、
+  [Instagram](https://www.instagram.com/realufo_org/)、
+  [Threads](https://www.threads.com/@realufo_org) 及
+  [YouTube](https://www.youtube.com/@realufo_org)。
 
 ## License
 
-The source code in this repository is licensed under the
-[GNU Affero General Public License v3.0](LICENSE).
+此 repo 的原始碼以
+[GNU Affero General Public License v3.0](LICENSE) 授權。
 
-The declassified government documents mirrored by this project are works of
-the U.S. federal government and are in the public domain (17 U.S.C. § 105).
-Files from other governments follow their publishers' terms, noted per record.
+此項目所鏡像的已解密政府文件屬
+美國聯邦政府作品，屬公有領域（17 U.S.C. § 105）。
+其他政府的檔案依其發佈者的條款，並於各紀錄註明。
 
-## Contact
+## 聯絡
 
 - hello@realufo.org
-- tips@realufo.org (UAP tips)
-- press@realufo.org (media)
+- tips@realufo.org（UAP 線報）
+- press@realufo.org（傳媒）
 
-## Licence
+## 授權條款（Licence）
 
-This software is licensed under the PolyForm Noncommercial License 1.0.0 - see [LICENSE](LICENSE).
+此軟件以 PolyForm Noncommercial License 1.0.0 授權 — 見 [LICENSE](LICENSE)。
 
-Commercial or business use of this software requires the prior written acknowledgement of Dawn Studio.
+將此軟件用於商業或業務用途，須事先取得 Dawn Studio 的書面確認。
