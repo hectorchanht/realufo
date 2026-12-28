@@ -13,6 +13,7 @@ vi.mock("../api/queries", () => ({
   useSharedAsk: (id: number | null) => useSharedAskMock(id),
   useAsk: (q: string) => useAskMock(q),
   useAskRecent: () => ({ data: undefined }),
+  useAskModels: () => ({ data: { models: [] }, error: null, isFetching: false }),
   useShareAsk: () => ({ mutate: shareMutate, isPending: false }),
   useAddComment: () => ({ mutate: vi.fn(), isPending: false }),
   useAddCaseComment: () => ({ mutate: vi.fn(), isPending: false }),
