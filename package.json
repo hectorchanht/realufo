@@ -16,7 +16,8 @@
     "db:seed:local": "tsx db/seed.ts --local",
     "db:seed": "tsx db/seed.ts --remote",
     "test:worker": "vitest run --config worker/vitest.config.ts",
-    "test:web": "pnpm -C web test"
+    "test:web": "pnpm -C web test",
+    "verify": "node scripts/verify.mjs"
   },
   "dependencies": {
     "@dawn-studio/ai-cache": "github:hectorchanht/dawn-ai-cache#v0.7.0",

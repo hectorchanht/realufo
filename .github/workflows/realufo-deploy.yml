@@ -19,7 +19,9 @@ jobs:
         with: { node-version-file: .nvmrc }
       - run: pnpm install --frozen-lockfile
       - run: pnpm -C web install --frozen-lockfile
-      - run: pnpm build:web
+      # Pre-ship gate (Hector 2026-12-28): verify must pass or no deploy.
+      - name: Verify gate
+        run: node scripts/verify.mjs
       - name: Apply D1 migrations + deploy worker
         run: |
           pnpm exec wrangler d1 migrations apply realufo-db --remote --env-file /dev/null

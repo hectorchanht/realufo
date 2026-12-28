@@ -21,7 +21,7 @@ EXTRA_ALLOWED_DOTDIRS = []
 # in that directory still fails. realufo: the tracked Claude Code hook that
 # blocks a bare `wrangler deploy` (it skips D1 migrations; 500s on 2026-10-02),
 # tracked so every clone and agent gets it (5679936, f079451).
-EXTRA_ALLOWED_DOTPATHS = ['.claude/settings.json', '.claude/hooks/block-bare-deploy.sh']
+EXTRA_ALLOWED_DOTPATHS = ['.claude/settings.json', '.claude/hooks/block-bare-deploy.sh', '.claude/skills/verify/SKILL.md']
 # Exact paths exempt from the secret-NAME rule only (verified source files whose
 # names contain "secret" but which hold no credentials, e.g. crypto code).
 SECRET_EXEMPT_PATHS = ['.github/workflows/cf-pennyvest-secrets.yml', 'worker/lib/secret.ts']
@@ -46,6 +46,8 @@ def md_allowed(rel_path):
     if stem in ("LICENSE", "LICENCE", "NOTICE") or stem.startswith(("LICENSE-", "LICENCE-")):
         return True
     norm = rel_path.replace(os.sep, "/")
+    if norm in EXTRA_ALLOWED_DOTPATHS:
+        return True
     return any(norm.startswith(p) for p in KEEP_PREFIXES)
 
 

@@ -1,0 +1,45 @@
+name: verify
+# RealUFO pre-ship gate (Hector 2026-12-28): build + real boot + break-it
+# + red lines (war.gov values, meta/og/sitemap, social English-only)
+# + bundle budget. scripts/verify.mjs exits 1 on any failure; evidence
+# (report + boot screenshots) is uploaded either way.
+# Skill: .claude/skills/verify/SKILL.md
+on:
+  push:
+    branches: [main]
+    paths:
+      - "web/**"
+      - "worker/**"
+      - "scripts/verify.mjs"
+      - ".claude/skills/verify/**"
+      - .github/workflows/verify.yml
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with: { version: "8.15.5" }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: pnpm -C web install --frozen-lockfile
+      - name: Verify gate (build, boot, break, red lines, budget)
+        run: node scripts/verify.mjs
+      - name: Upload verify evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: verify-evidence
+          path: verify-evidence/
+          if-no-files-found: ignore
