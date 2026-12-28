@@ -1121,6 +1121,7 @@ describe("Doc", () => {
         observe() {
           this.cb([{ contentRect: { width: 400, height: 300 } }]);
         }
+        unobserve() {}
         disconnect() {}
       },
     );
