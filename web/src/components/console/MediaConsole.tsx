@@ -15,6 +15,7 @@ import { SKINS } from "../../lib/mediaSkin";
 import { loadPresets, presetMatches, savePresets } from "../../lib/mediaPresets";
 import type { Preset } from "../../lib/mediaPresets";
 import type { VideoCtl } from "../../lib/useVideoTransport";
+import { useAnchored } from "../../lib/useAnchored";
 import { useOverlay } from "../../overlays/OverlayProvider";
 import { DeskLabel } from "./DeskLabel";
 import { SimpleBody } from "./SimpleBody";
@@ -58,9 +59,10 @@ export interface ConsoleProps {
 const SKIN_ICONS: Record<MediaSkin, LucideIcon> = { simple: List, chaban: Disc3 };
 
 /** Palette button: opens the style menu (icon + name, current ticked). */
-function SkinPicker({ skin, onPick }: { skin: MediaSkin; onPick(s: MediaSkin): void }) {
+export function SkinPicker({ skin, onPick }: { skin: MediaSkin; onPick(s: MediaSkin): void }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLSpanElement>(null);
+  const { refs, style } = useAnchored("bottom-start");
   useEffect(() => {
     if (!open) return;
     const onDown = (e: PointerEvent) => {
@@ -77,8 +79,9 @@ function SkinPicker({ skin, onPick }: { skin: MediaSkin; onPick(s: MediaSkin): v
     };
   }, [open ]);
   return (
-    <span ref={ref} className="relative">
+    <span ref={ref}>
       <button
+        ref={refs.setReference}
         type="button"
         aria-label="Console style"
         aria-expanded={open}
@@ -90,32 +93,35 @@ function SkinPicker({ skin, onPick }: { skin: MediaSkin; onPick(s: MediaSkin): v
         <DeskLabel>{SKINS.find((s) => s.key === skin)?.name}</DeskLabel>
       </button>
       {open && (
-        <span className="absolute left-0 top-full z-30 pt-2">
-          <span className="block w-[228px] max-w-[calc(100vw-16px)] rounded-xl border border-line2 bg-bg2 p-2 shadow-[var(--shadow)]">
-            {SKINS.map((s) => {
-              const Icon = SKIN_ICONS[s.key];
-              const current = s.key === skin;
-              return (
-                <button
-                  key={s.key}
-                  type="button"
-                  aria-pressed={current}
-                  onClick={() => {
-                    onPick(s.key);
-                    setOpen(false);
-                  }}
-                  className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left active:scale-[.99]"
-                >
-                  <Icon size={18} strokeWidth={1.75} aria-hidden="true" className={current ? "text-signal" : "text-dim"} />
-                  <span className="min-w-0 flex-1">
-                    <span className={`block text-[12.5px] font-medium ${current ? "text-ink" : "text-dim"}`}>{s.name}</span>
-                    <span className="block truncate text-[10.5px] text-faint">{s.blurb}</span>
-                  </span>
-                  {current && <Check size={16} aria-hidden="true" className="flex-none text-signal" />}
-                </button>
-              );
-            })}
-          </span>
+        <span
+          ref={refs.setFloating}
+          data-popup
+          style={style}
+          className="z-30 block max-h-[var(--avail-h)] w-[228px] max-w-[calc(100vw-16px)] overflow-y-auto rounded-xl border border-line2 bg-bg2 p-2 shadow-[var(--shadow)]"
+        >
+          {SKINS.map((s) => {
+            const Icon = SKIN_ICONS[s.key];
+            const current = s.key === skin;
+            return (
+              <button
+                key={s.key}
+                type="button"
+                aria-pressed={current}
+                onClick={() => {
+                  onPick(s.key);
+                  setOpen(false);
+                }}
+                className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left active:scale-[.99]"
+              >
+                <Icon size={18} strokeWidth={1.75} aria-hidden="true" className={current ? "text-signal" : "text-dim"} />
+                <span className="min-w-0 flex-1">
+                  <span className={`block text-[12.5px] font-medium ${current ? "text-ink" : "text-dim"}`}>{s.name}</span>
+                  <span className="block truncate text-[10.5px] text-faint">{s.blurb}</span>
+                </span>
+                {current && <Check size={16} aria-hidden="true" className="flex-none text-signal" />}
+              </button>
+            );
+          })}
         </span>
       )}
     </span>
