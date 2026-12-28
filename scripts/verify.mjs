@@ -30,6 +30,16 @@ const FIXTURE = (process.argv.find((a) => a.startsWith("--fixture=")) ?? "").spl
 const DOC_ID = "CIA-UAP-017"; // wargov record pinned for the value checks
 const BUDGET = { first: 445_000, precache: 480_000 }; // ratchet DOWN only
 const BASELINE = { first: 430.8, precache: 462.7 }; // KB gz, measured 2026-12-28
+const UA = { "user-agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36 RealUFO-verify", accept: "application/json,text/html" };
+const liveFetch = async (url) => {
+  let last;
+  for (let i = 0; i < 3; i++) {
+    try { const r = await fetch(url, { headers: UA, signal: AbortSignal.timeout(20_000) }); if (r.ok) return r; last = new Error("HTTP " + r.status); }
+    catch (e) { last = e; }
+    await new Promise((r) => setTimeout(r, 1500));
+  }
+  throw last;
+};
 const stamp = new Date().toISOString().replace(/[:.]/g, "-");
 const EVIDENCE = process.env.VERIFY_EVIDENCE_DIR ?? join(ROOT, "verify-evidence", stamp);
 mkdirSync(EVIDENCE, { recursive: true });
@@ -117,7 +127,7 @@ check("social/meta English-only", cjkHits.length === 0,
 // ---------- 4. war.gov values: API is source of truth, client must not alter ----------
 let record = null;
 try {
-  const res = await fetch(`${API_ORIGIN}/api/records/${DOC_ID}`, { signal: AbortSignal.timeout(20_000) });
+  const res = await liveFetch(`${API_ORIGIN}/api/records/${DOC_ID}`);
   record = (await res.json()).record;
 } catch (e) { /* reported below */ }
 check("war.gov source pinned", record?.source_url?.startsWith("https://www.war.gov/") && record?.archive === "wargov",
@@ -145,7 +155,7 @@ const server = createServer(async (req, res) => {
   if (url.pathname.startsWith("/api/") || url.pathname === "/rss.xml") {
     if (req.method !== "GET") { res.writeHead(405).end(); return; }
     try {
-      const up = await fetch(API_ORIGIN + url.pathname + url.search, { signal: AbortSignal.timeout(20_000) });
+      const up = await fetch(API_ORIGIN + url.pathname + url.search, { headers: UA, signal: AbortSignal.timeout(20_000) });
       res.writeHead(up.status, { "content-type": up.headers.get("content-type") ?? "application/json" });
       res.end(Buffer.from(await up.arrayBuffer()));
     } catch { res.writeHead(502, { "content-type": "application/json" }).end('{"error":"proxy"}'); }
@@ -285,7 +295,7 @@ chrome.kill(); server.close();
 
 // Hash equivalence with live (skip, not fail, when offline)
 try {
-  const live = await (await fetch(API_ORIGIN + "/", { signal: AbortSignal.timeout(15_000) })).text();
+  const live = await (await liveFetch(API_ORIGIN + "/")).text();
   const liveEntry = live.match(/assets\/(index-[^"]+\.js)/)?.[1];
   check("live entry hash == booted dist", liveEntry === entryJs.split("/").pop(),
     `live=${liveEntry} local=${entryJs} (VM Chrome cannot egress; hash-identical dist boot is the live evidence)`);
