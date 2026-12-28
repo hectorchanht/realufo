@@ -1,7 +1,7 @@
 // The fifth "More" tab: every place that isn't one of the four tabs (Ask, Map,
 // Cold cases, Browse, Releases). Phone (`sheet`) = a bottom sheet, portaled to
 // <body> because BottomTab's slide-away transform would trap a fixed child;
-// desktop = a dropdown under the button. Closes on Escape, a tap outside, or
+// desktop = a dropdown under the button (lib/useAnchored). Closes on Escape, a tap outside, or
 // picking a place. Also holds the site-wide text size (TextSizer row) inside
 // the menu — no floating badge on the nav bar. Lit (like a tab) while on one
 // of its pages.
@@ -13,6 +13,7 @@ import { promptInstall, useInstallMode } from "../lib/install";
 import { MORE_ICON as MoreIcon, tabHref, type NavItem, type NavTab } from "./navItems";
 import { downloadIdentity, importIdentity } from "../lib/identity";
 import { TextSizer } from "./TextSizer";
+import { useAnchored } from "../lib/useAnchored";
 import { useDismiss } from "../lib/useDismiss";
 
 const itemCls = (sheet: boolean) =>
@@ -28,8 +29,7 @@ export function MoreMenu({ items, activeTab, sheet = false }: { items: NavItem[]
     setPage(pathname);
     setOpen(false);
   }
-  const btn = useRef<HTMLButtonElement>(null);
-  const panel = useRef<HTMLElement>(null);
+  const { refs, style } = useAnchored("bottom-end");
   const id = useId();
   const file = useRef<HTMLInputElement>(null);
   const lit = open || items.some((i) => i.tab === activeTab);
@@ -46,17 +46,19 @@ export function MoreMenu({ items, activeTab, sheet = false }: { items: NavItem[]
     else alert("Not a RealUFO ID file.");
   };
 
-  useDismiss(open, () => setOpen(false), btn, panel);
+  useDismiss(open, () => setOpen(false), refs.domReference, refs.floating);
 
   const list = (
     <nav
-      ref={panel}
+      ref={refs.setFloating}
       id={id}
       aria-label="More"
+      data-popup={sheet ? undefined : ""}
+      style={sheet ? undefined : style}
       className={
         sheet
           ? "fixed inset-x-0 bottom-0 z-50 rounded-t-2xl border-t border-line bg-bg2 px-3 pt-2 pb-[max(12px,env(safe-area-inset-bottom))] animate-[fadeup_.2s_ease_both]"
-          : "absolute right-0 top-full z-50 mt-2 w-52 rounded-xl border border-line bg-bg2 p-2 shadow-[var(--shadow)]"
+          : "z-50 max-h-[var(--avail-h)] w-52 overflow-y-auto rounded-xl border border-line bg-bg2 p-2 shadow-[var(--shadow)]"
       }
     >
       {sheet && <div aria-hidden="true" className="mx-auto mb-2 h-1 w-9 rounded-full bg-line2" />}
@@ -105,9 +107,9 @@ export function MoreMenu({ items, activeTab, sheet = false }: { items: NavItem[]
   );
 
   return (
-    <div className={sheet ? "relative flex flex-1" : "relative flex-none"}>
+    <div className={sheet ? "flex flex-1" : "flex-none"}>
       <button
-        ref={btn}
+        ref={refs.setReference}
         type="button"
         aria-expanded={open}
         aria-controls={open ? id : undefined}

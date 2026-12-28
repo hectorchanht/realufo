@@ -45,6 +45,7 @@ import {
 import type { LucideIcon } from "lucide-react";
 import { chip, ico, off, on } from "./ImageTools";
 import { DeskLabel } from "./console/DeskLabel";
+import { useAnchored } from "../lib/useAnchored";
 
 type Kind = "image" | "video";
 interface Row {
@@ -148,6 +149,7 @@ export function MediaHelp({ media, touch }: { media: Kind; touch: boolean }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLSpanElement>(null);
   const id = useId();
+  const { refs, style } = useAnchored("bottom-start", 0);
   useEffect(() => {
     if (!open) return;
     const onDown = (e: PointerEvent) => {
@@ -173,9 +175,9 @@ export function MediaHelp({ media, touch }: { media: Kind; touch: boolean }) {
     .filter((g) => g.rows.length);
 
   return (
-    // not `relative`: the panel spans the toolbar row (its positioned parent), so it fits on a phone
     <span ref={ref} className="group">
       <button
+        ref={refs.setReference}
         type="button"
         aria-label="How to use the media tools"
         aria-expanded={open}
@@ -187,9 +189,16 @@ export function MediaHelp({ media, touch }: { media: Kind; touch: boolean }) {
         <CircleHelp {...ico} />
         <DeskLabel>Help</DeskLabel>
       </button>
-      {/* pt (not mt) keeps the gap inside the hover area, so the pointer can travel into the panel */}
-      <div id={id} role="tooltip" className={`absolute left-0 right-0 top-full z-30 pt-2 ${open ? "block" : "hidden group-hover:block group-focus-within:block"}`}>
-        <div className="grid max-h-[min(70vh,560px)] max-w-[640px] gap-x-6 gap-y-3 overflow-y-auto rounded-xl border border-line2 bg-bg2 p-4 shadow-[0_6px_24px_rgba(0,0,0,.45)] min-[640px]:grid-cols-2">
+      {/* the gap is padding, inside the hover area, so the pointer can travel into the panel (above or below) */}
+      <div
+        ref={refs.setFloating}
+        id={id}
+        role="tooltip"
+        data-popup
+        style={style}
+        className={`z-30 w-[min(640px,calc(100vw-16px))] py-2 ${open ? "block" : "hidden group-hover:block group-focus-within:block"}`}
+      >
+        <div className="grid max-h-[min(70vh,560px,calc(var(--avail-h,100vh)-16px))] gap-x-6 gap-y-3 overflow-y-auto rounded-xl border border-line2 bg-bg2 p-4 shadow-[0_6px_24px_rgba(0,0,0,.45)] min-[640px]:grid-cols-2">
           {groups.map((g) => (
             <section key={g.title}>
               <h3 className="mb-1 font-mono text-[9px] uppercase tracking-[.8px] text-faint">{g.title}</h3>

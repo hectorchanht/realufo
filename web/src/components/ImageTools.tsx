@@ -291,8 +291,7 @@ export function MediaToolbar({
         </div>
       )}
       {open && (
-        // relative: MediaHelp's tooltip panel spans this box
-        <div className={`relative rounded-xl border border-line bg-surface px-4 py-3 ${showAdjustButton ? "mt-3" : ""}`}>
+        <div className={`rounded-xl border border-line bg-surface px-4 py-3 ${showAdjustButton ? "mt-3" : ""}`}>
           <MediaConsole
             media={media}
             skin={skin}
