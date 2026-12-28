@@ -11,6 +11,7 @@ import {
   askHref, askIdOf, normalizeQuestion, cacheKey, buildMessages, cleanCitations, aiSourceOf,
   glossaryEntries, glossaryMatches, explainerMatches, type AskChunk,
 } from "../lib/ask";
+import { answerInScriptOf } from "../lib/aiScript";
 import { parseAi, runLlm, ProviderError, type AskAi } from "../lib/askLlm";
 import { isDefaultPick, type AskPick } from "../lib/askModels";
 import { GLOSSARY_HTML } from "../lib/glossary";
@@ -50,6 +51,7 @@ export async function ask(req: Request, env: Env) {
     .first<{ answer: string }>();
   if (hit) {
     const b = JSON.parse(hit.answer);
+    b.answer = await answerInScriptOf(q, b.answer);
     // Cache hits skip the limiter, so log one only if the browser is under its own limit.
     const log_id = (await allowWrite(env, req, "ask_hit"))
       ? await logAsk(env, req, q, { answer: b.answer, sources: b.sources ?? [], model: b.model }, true)
@@ -84,6 +86,7 @@ export async function ask(req: Request, env: Env) {
   let body: { question: string; answer: string; sources: unknown[]; model: AskPick };
   try {
     body = { question: q, model: { provider: ai.provider, model: ai.model }, ...(await answer(env, q, min, ai, event.active ? (m, n) => recordAskSpend(env, m, n) : undefined)) };
+    body.answer = await answerInScriptOf(q, body.answer);
   } catch (e) {
     if (e instanceof ProviderError) return error(502, e.message);
     return error(503, RESTING);
@@ -386,7 +389,7 @@ export async function loadSharedAsk(env: Env, id: number | null): Promise<Shared
   try {
     const a = JSON.parse(row.answer);
     if (typeof a?.answer !== "string" || !Array.isArray(a.sources)) return null;
-    return { id: row.id, question: row.question, answer: a.answer, sources: a.sources, ...(a.model && { model: a.model }), asked_at: row.created_at, url: askHref(row.id, row.question) };
+    return { id: row.id, question: row.question, answer: await answerInScriptOf(row.question, a.answer), sources: a.sources, ...(a.model && { model: a.model }), asked_at: row.created_at, url: askHref(row.id, row.question) };
   } catch {
     return null;
   }

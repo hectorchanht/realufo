@@ -9,6 +9,7 @@
 // ai} = "rewrite this with the model I picked", only on a tap (lib/askModels.ts).
 import { DEFAULT_PICK, isDefaultPick } from "../lib/askModels";
 import { parseAi, runLlm, ProviderError } from "../lib/askLlm";
+import { toTraditional } from "../lib/aiScript";
 import { error, json } from "../lib/json";
 import { allowWrite } from "../lib/ratelimit";
 import type { Env } from "../env";
@@ -49,6 +50,7 @@ function cleanQuestion(raw: string): string | null {
 export const recordStarter = async (req: Request, env: Env, p: Record<string, string>) => {
   const sent = req.method === "POST" ? await req.json<any>().catch(() => null) : null;
   const lang = (sent ? sent.lang : new URL(req.url).searchParams.get("lang")) === "zh-Hant" ? "zh-Hant" : "en";
+  const inScript = async (q: string | null) => (q && lang === "zh-Hant" ? toTraditional(q) : q);
   const ai = sent ? parseAi(sent.ai) : DEFAULT_PICK;
   if (typeof ai === "string") return error(400, ai);
   const shared = isDefaultPick(ai);
@@ -65,7 +67,7 @@ export const recordStarter = async (req: Request, env: Env, p: Record<string, st
   if (hit) {
     try {
       const parsed = JSON.parse(hit.answer) as { question?: string | null };
-      return json({ question: parsed.question ?? null, cached: true });
+      return json({ question: await inScript(parsed.question ?? null), cached: true });
     } catch {
       // Corrupt row: fall through and regenerate.
     }
@@ -85,7 +87,7 @@ export const recordStarter = async (req: Request, env: Env, p: Record<string, st
   try {
     const prompt = buildPrompt(row.title, row.agency, row.incident_date, row.ai_summary, lang);
     const out = await runLlm(env, ai, [{ role: "user", content: prompt }], { maxTokens: 150, temperature: 0.7 });
-    question = cleanQuestion(out.text);
+    question = await inScript(cleanQuestion(out.text));
   } catch (e) {
     if (e instanceof ProviderError) return error(502, e.message);
     console.error("starter generation failed", e);

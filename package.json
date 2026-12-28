@@ -18,6 +18,9 @@
     "test:worker": "vitest run --config worker/vitest.config.ts",
     "test:web": "pnpm -C web test"
   },
+  "dependencies": {
+    "@dawn-studio/zh-convert": "github:hectorchanht/dawn-zh-convert#v0.8.2"
+  },
   "devDependencies": {
     "wrangler": "^4.113.0",
     "@cloudflare/vitest-pool-workers": "^0.18.7",
