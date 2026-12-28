@@ -46,12 +46,27 @@ describe("swRoute", () => {
     expect(self.swOwnCache("astro-pages-v3")).toBe(false);
     expect(self.swOwnCache("workbox-precache")).toBe(false);
   });
-  it("precache list from the Vite manifest, no legacy .woff", () => {
+  it("precache is the entry graph only: lazy chunks and unused fonts wait for first use", () => {
     const list = self.swPrecache({
-      "index.html": { file: "assets/index-a.js", css: ["assets/index-b.css"], assets: ["assets/f-c.woff2", "assets/f-c.woff"] },
+      "index.html": {
+        file: "assets/index-a.js",
+        css: ["assets/index-b.css"],
+        imports: ["_shared"],
+        assets: [
+          "assets/space-grotesk-latin-400-normal-x.woff2",
+          "assets/jetbrains-mono-latin-500-normal-y.woff2",
+          "assets/space-grotesk-latin-700-normal-z.woff2",
+        ],
+      },
       "src/screens/Doc.tsx": { file: "assets/Doc-d.js" },
-      "_shared": { file: "assets/index-a.js" },
+      "_shared": { file: "assets/shared-e.js", imports: ["index.html"] },
     });
-    expect(list.sort()).toEqual(["/assets/Doc-d.js", "/assets/f-c.woff2", "/assets/index-a.js", "/assets/index-b.css"]);
+    expect(list.sort()).toEqual([
+      "/assets/index-a.js",
+      "/assets/index-b.css",
+      "/assets/jetbrains-mono-latin-500-normal-y.woff2",
+      "/assets/shared-e.js",
+      "/assets/space-grotesk-latin-400-normal-x.woff2",
+    ]);
   });
 });

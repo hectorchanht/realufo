@@ -31,3 +31,6 @@ jobs:
         with: { node-version: 24 }
       - run: pnpm -C web install --frozen-lockfile
       - run: pnpm -C web test
+      # Poteto budget gate: build fails over first-download / precache budget
+      # (web/scripts/check-bundle-budget.mjs).
+      - run: pnpm -C web build

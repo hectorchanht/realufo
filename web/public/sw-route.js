@@ -29,16 +29,23 @@
     return CACHES.indexOf(name) !== -1;
   };
 
-  // Vite build manifest (dist/asset-manifest.json) → every bundle file, deduped.
-  // Legacy .woff skipped: every font also ships as .woff2, which all supported browsers use.
+  // Vite build manifest → the entry graph only (Poteto diet 2026-12-28): the
+  // shell a first visit needs offline. Lazy route chunks and the rest of the
+  // font subsets are NOT precached — the "asset" route above cache-firsts them
+  // on first real use, so a first install no longer downloads every screen and
+  // every font weight up front. The two latin faces main.tsx preloads ride
+  // along; other assets wait until a glyph actually needs them.
+  var PRELOAD_FONTS = /(space-grotesk-latin-400|jetbrains-mono-latin-500)-normal-[^.]+\.woff2$/;
   self.swPrecache = function (manifest) {
-    var out = {};
-    Object.keys(manifest).forEach(function (k) {
-      var e = manifest[k];
-      [e.file].concat(e.css || [], e.assets || []).forEach(function (f) {
-        if (f && !/\.woff$/.test(f)) out["/" + f] = true;
-      });
-    });
+    var out = {}, seen = {};
+    (function walk(key) {
+      if (seen[key] || !manifest[key]) return;
+      seen[key] = true;
+      var e = manifest[key];
+      [e.file].concat(e.css || []).forEach(function (f) { if (f) out["/" + f] = true; });
+      (e.assets || []).forEach(function (f) { if (PRELOAD_FONTS.test(f)) out["/" + f] = true; });
+      (e.imports || []).forEach(walk);
+    })("index.html");
     return Object.keys(out);
   };
 })(self);
