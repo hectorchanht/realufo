@@ -34,7 +34,12 @@ red gate blocks the deploy.
 - VM Chrome cannot use the egress proxy, so live boot evidence =
   local prod `dist` boot + entry-asset hash identical to live
   (the gate checks this; offline it reports SKIP, never a silent pass).
-- API origin unreachable → war.gov checks fail loudly, by design.
+- API origin unreachable (Cloudflare blocks some CI egress IPs) → the
+  gate falls back to the verbatim snapshot in `scripts/verify-fixtures/`
+  and marks every affected line `mode=fixture`; live-hash reports SKIP.
+  A fixture run proves the app; only a live run proves app + origin, so
+  the pre-ship run that counts is a live one. Refresh fixtures by
+  recapturing the same endpoints from the live API.
 
 ## Drive
 
