@@ -32,7 +32,6 @@ export interface AskPick {
 export interface AskModel {
   id: string;
   label: string;
-  free?: boolean;
 }
 
 export const DEFAULT_PICK: AskPick = { provider: ASK_PROVIDERS[0].id, model: ASK_LLM_MODEL };

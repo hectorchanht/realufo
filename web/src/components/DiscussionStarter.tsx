@@ -12,7 +12,7 @@ import { MessageCircle, RefreshCw, SlidersHorizontal, Sparkles, X } from "lucide
 import { DEFAULT_PICK, modelLabel, type AskPick } from "../../../worker/lib/askModels";
 import { ApiError } from "../api/client";
 import { useDiscussionStarter, useRewriteStarter } from "../api/queries";
-import { needsAskKey, useAskAi } from "../lib/askAi";
+import { askNotReady, useAskAi } from "../lib/askAi";
 import { useLang } from "../lib/lang";
 import AskModelPicker from "./AskModelPicker";
 import AstryxScope from "./AstryxScope";
@@ -90,14 +90,14 @@ export function DiscussionStarter({
               label={t("doc.starterRewrite")}
               variant="secondary"
               size="sm"
-              isDisabled={same || needsAskKey(ai)}
+              isDisabled={same || askNotReady(ai)}
               isLoading={rewrite.isPending}
               onClick={runRewrite}
               icon={<RefreshCw size={14} aria-hidden="true" />}
             />
           </AstryxScope>
           {rewrite.error && (
-            <p role="alert" className="mt-2 text-[12px] text-dim">
+            <p role="alert" className="mt-2 text-[12px] text-dim [overflow-wrap:anywhere]">
               {rewrite.error instanceof ApiError ? rewrite.error.message : "Couldn't reach the archive — try again"}
             </p>
           )}

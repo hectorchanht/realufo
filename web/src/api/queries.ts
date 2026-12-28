@@ -7,7 +7,8 @@ import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClie
 import { useMemo } from "react";
 import type { QueryKey } from "@tanstack/react-query";
 import { api, QueuedError } from "./client";
-import { askAiBody, needsAskKey, type AskAi } from "../lib/askAi";
+import type { AskModel } from "../../../worker/lib/askModels";
+import { askAiBody, askNotReady, needsAskKey, type AskAi } from "../lib/askAi";
 import { moderationStateOf } from "./types";
 import type {
   TopPicks,
@@ -92,6 +93,7 @@ export const qk = {
   threadSearch: (q: string) => ["threadSearch", q] as const,
   // Provider, model and a counter; never the visitor's API key.
   ask: (question: string, ai: AskAi) => ["ask", question, ai.provider, ai.model, ai.rev] as const,
+  askModels: (ai: AskAi) => ["askModels", ai.provider, ai.rev] as const,
   askRecent: ["askRecent"] as const,
   sharedAsk: (id: number) => ["sharedAsk", id] as const,
   thread: (id: string) => ["thread", id] as const,
@@ -282,8 +284,19 @@ export function useAsk(question: string, ai: AskAi) {
         ? api.post<AskResponse>("/api/ask", { q: question, ai: picked })
         : api.get<AskResponse>(`/api/ask?q=${encodeURIComponent(question)}`);
     },
-    enabled: !!question && !needsAskKey(ai),
+    enabled: !!question && !askNotReady(ai),
     staleTime: Infinity,
+    retry: false,
+  });
+}
+
+// The models the picked provider offers now (conv-697), or its own reason why not.
+export function useAskModels(ai: AskAi) {
+  return useQuery({
+    queryKey: qk.askModels(ai),
+    queryFn: () => api.post<{ models: AskModel[] }>("/api/ask/models", { provider: ai.provider, apiKey: ai.keys[ai.provider] }),
+    enabled: !needsAskKey(ai),
+    staleTime: 5 * 60_000,
     retry: false,
   });
 }

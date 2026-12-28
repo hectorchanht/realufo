@@ -65,4 +65,4 @@ export async function liveModels(provider: string, apiKey?: string): Promise<{ m
   }
 }
 
-export const toAskModel = (m: ProviderModel): AskModel => ({ id: m.id, label: m.name.replace(/^models\//, ""), ...(m.free && { free: true }) });
+export const toAskModel = (m: ProviderModel): AskModel => ({ id: m.id, label: m.name.replace(/^models\//, "") });

@@ -1,12 +1,13 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { act, render, screen, fireEvent } from "@testing-library/react";
-import { ASK_PROVIDERS } from "../../../worker/lib/askModels";
+import { ASK_PROVIDERS, DEFAULT_PICK } from "../../../worker/lib/askModels";
 import { pickAskModel } from "../lib/askAi";
 import { DiscussionStarter, STARTER_MAX_COMMENTS } from "../components/DiscussionStarter";
 
 let mockData: { question: string | null } | undefined = { question: "Does this memo contradict the official story?" };
 const rewrite = vi.fn();
 vi.mock("../api/queries", () => ({
+  useAskModels: () => ({ data: { models: [] }, error: null, isFetching: false }),
   useDiscussionStarter: () => ({ data: mockData, isLoading: false }),
   useRewriteStarter: () => ({ mutate: rewrite, isPending: false, error: null }),
 }));
@@ -59,7 +60,8 @@ describe("DiscussionStarter", () => {
   });
 
   it("rewrites with the reader's picked model only on a tap, and names the model", () => {
-    const free = ASK_PROVIDERS[0].models[1];
+    const free = { id: "@cf/vendor/other-model" };
+    act(() => pickAskModel(DEFAULT_PICK.provider, DEFAULT_PICK.model));
     renderStarter(0);
     fireEvent.click(screen.getByRole("button", { name: "Change AI model" }));
     expect(screen.getByRole("button", { name: "Rewrite question" })).toHaveAttribute("aria-disabled", "true"); // already by this model

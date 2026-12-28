@@ -98,6 +98,9 @@ function AskAnswerBody({ question, onPost }: AskAnswerProps) {
       </div>
     );
 
+  if (!ai.model)
+    return <div className={`${CARD} text-[12.5px] text-dim`}>Choose a {providerOf(ai.provider)!.label} model above to get this answer.</div>;
+
   if (isLoading) return <div className={`${CARD} font-mono text-[11px] text-faint`}>◉ consulting the archive…</div>;
   if (error) {
     const copy = errorCopy(error);
@@ -105,7 +108,7 @@ function AskAnswerBody({ question, onPost }: AskAnswerProps) {
     const ownProvider = error instanceof ApiError && (error.status === 400 || error.status === 502) ? error.message : null;
     return (
       <div className={`${CARD} flex items-center gap-3 font-mono text-[11px] text-dim`}>
-        <span className="flex-1">{copy ?? ownProvider ?? "Couldn't reach the archive — try again"}</span>
+        <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{copy ?? ownProvider ?? "Couldn't reach the archive — try again"}</span>
         {!copy && (
           <AstryxScope>
             <IconButton label="Retry" tooltip="Retry" variant="secondary" size="sm" onClick={() => refetch()} icon={<RotateCw size={16} strokeWidth={1.75} aria-hidden="true" />} />
