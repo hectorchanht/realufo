@@ -8,10 +8,13 @@
 // itself on a page view, so it must never spend a reader's own API key. POST {lang,
 // ai} = "rewrite this with the model I picked", only on a tap (lib/askModels.ts).
 import { DEFAULT_PICK, isDefaultPick } from "../lib/askModels";
-import { parseAi, runLlm, ProviderError } from "../lib/askLlm";
+import { checkPick, parseAi, runLlm } from "../lib/askLlm";
+import { ProviderError } from "../lib/askList";
+import { degradeLevel, getEventState, recordAskSpend } from "../lib/eventMode";
+import { RESTING } from "../lib/ask";
 import { toTraditional } from "../lib/aiScript";
 import { error, json } from "../lib/json";
-import { allowWrite } from "../lib/ratelimit";
+import { allowWrite, overDailyCap } from "../lib/ratelimit";
 import type { Env } from "../env";
 
 const CACHE_PREFIX = "starter:";
@@ -72,7 +75,15 @@ export const recordStarter = async (req: Request, env: Env, p: Record<string, st
       // Corrupt row: fall through and regenerate.
     }
   }
-  if (!(await allowWrite(env, req, "starter"))) return error(429, "slow down — too many requests");
+  // A picked rewrite on our binding spends our money, so it obeys the same budget as Ask.
+  const ours = !shared && !("apiKey" in ai);
+  const event = ours ? await getEventState(env) : null;
+  if (ours) {
+    const degrade = event!.active ? degradeLevel(event!.spendUsd) : "full";
+    if (degrade === "resting" || degrade === "cached-only" || (await overDailyCap(env))) return error(503, RESTING);
+    if (degrade === "tight" && !(await allowWrite({ ...env, RATE_MAX: "5" }, req, "ask_tight"))) return error(429, "slow down — too many requests");
+  }
+  if (!(await allowWrite(env, req, ours ? "starter_pick" : "starter"))) return error(429, "slow down — too many requests");
 
   const row = await env.DB.prepare(
     `SELECT r.title, r.agency, r.incident_date, t.ai_summary
@@ -86,10 +97,11 @@ export const recordStarter = async (req: Request, env: Env, p: Record<string, st
   let question: string | null = null;
   try {
     const prompt = buildPrompt(row.title, row.agency, row.incident_date, row.ai_summary, lang);
-    const out = await runLlm(env, ai, [{ role: "user", content: prompt }], { maxTokens: 150, temperature: 0.7 });
+    const out = await runLlm(env, await checkPick(ai), [{ role: "user", content: prompt }], { maxTokens: 150, temperature: 0.7 });
+    if (event?.active) await recordAskSpend(env, ai.model, out.neurons);
     question = await inScript(cleanQuestion(out.text));
   } catch (e) {
-    if (e instanceof ProviderError) return error(502, e.message);
+    if (e instanceof ProviderError && !shared) return error(e.status, e.message);
     console.error("starter generation failed", e);
   }
   // A rewrite the reader asked for says so when it fails, and is not cached: the next tap tries again.

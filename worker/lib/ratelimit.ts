@@ -33,3 +33,15 @@ export async function allowWrite(env: Env, req: Request, action: string): Promis
   );
   return true;
 }
+
+/**
+ * Has the site used up today's paid AI calls? Asks and picked starter rewrites on our
+ * binding share the one cap. allowWrite records a browser row AND an `ip:` row per
+ * request; browser rows only are counted.
+ */
+export async function overDailyCap(env: Env): Promise<boolean> {
+  const used = await env.DB.prepare(
+    "SELECT count(*) c FROM rate_events WHERE action IN ('ask','starter_pick') AND actor_id NOT LIKE 'ip:%' AND created_at >= date('now')"
+  ).first<{ c: number }>();
+  return (used?.c ?? 0) >= (Number(env.ASK_DAILY_MAX) || 2000);
+}

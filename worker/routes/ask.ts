@@ -1,7 +1,7 @@
 import type { Env } from "../env";
 import { json, error } from "../lib/json";
 import { thumbSql } from "../lib/db";
-import { allowWrite } from "../lib/ratelimit";
+import { allowWrite, overDailyCap } from "../lib/ratelimit";
 import { actorId } from "../lib/anon";
 import { isoDate, wargovReleases } from "../lib/facets";
 import { hubsFor } from "../lib/hubs";
@@ -12,8 +12,9 @@ import {
   glossaryEntries, glossaryMatches, explainerMatches, type AskChunk,
 } from "../lib/ask";
 import { answerInScriptOf } from "../lib/aiScript";
-import { parseAi, runLlm, ProviderError, type AskAi } from "../lib/askLlm";
-import { isDefaultPick, type AskPick } from "../lib/askModels";
+import { checkPick, parseAi, parseKey, runLlm, type ReadyAi } from "../lib/askLlm";
+import { liveModels, ProviderError, toAskModel } from "../lib/askList";
+import { isDefaultPick, providerOf, type AskPick } from "../lib/askModels";
 import { GLOSSARY_HTML } from "../lib/glossary";
 import { PURSUE_SECTIONS } from "../lib/pursue";
 import { getEventState, degradeLevel, recordAskSpend, usageNeurons, hotAnswerFor, HOT_QUESTIONS } from "../lib/eventMode";
@@ -23,7 +24,7 @@ const notCovered = () => ({ answer: NOT_COVERED, sources: [] as unknown[] });
 
 // GET /api/ask?q= — Spec 3 §4.3. Order matters: flag, validate, cache (free),
 // daily cap (records nothing), limiter, then the paid AI calls.
-// POST /api/ask {q, ai?: {provider, model?, apiKey?}} — the same, answered by the
+// POST /api/ask {q, ai?: {provider, model, apiKey?}} — the same, answered by the
 // model the visitor picked (lib/askModels.ts). A body, because the key must stay out
 // of URLs and logs. GET always uses the default model.
 export async function ask(req: Request, env: Env) {
@@ -76,19 +77,15 @@ export async function ask(req: Request, env: Env) {
       return error(429, "slow down — too many questions");
   }
 
-  // allowWrite records a browser row AND an `ip:` row per request; count browser rows only.
-  const used = await env.DB.prepare(
-    "SELECT count(*) c FROM rate_events WHERE action='ask' AND actor_id NOT LIKE 'ip:%' AND created_at >= date('now')"
-  ).first<{ c: number }>();
-  if ((used?.c ?? 0) >= (Number(env.ASK_DAILY_MAX) || 2000)) return error(503, RESTING);
+  if (await overDailyCap(env)) return error(503, RESTING);
   if (!(await allowWrite(env, req, "ask"))) return error(429, "slow down — too many questions");
 
   let body: { question: string; answer: string; sources: unknown[]; model: AskPick };
   try {
-    body = { question: q, model: { provider: ai.provider, model: ai.model }, ...(await answer(env, q, min, ai, event.active ? (m, n) => recordAskSpend(env, m, n) : undefined)) };
+    body = { question: q, model: { provider: ai.provider, model: ai.model }, ...(await answer(env, q, min, await checkPick(ai), event.active ? (m, n) => recordAskSpend(env, m, n) : undefined)) };
     body.answer = await answerInScriptOf(q, body.answer);
   } catch (e) {
-    if (e instanceof ProviderError) return error(502, e.message);
+    if (e instanceof ProviderError) return error(e.status, e.message);
     return error(503, RESTING);
   }
   // Only real answers are cached: a not-covered reply (e.g. asked mid-indexing)
@@ -104,6 +101,24 @@ export async function ask(req: Request, env: Env) {
     cached: false,
     log_id: await logAsk(env, req, q, body, false),
   });
+}
+
+// POST /api/ask/models {provider, apiKey?} — the models that provider offers now, or its
+// own reason why not (conv-697). A POST for the same reason as above: the key.
+export async function askModels(req: Request, env: Env) {
+  const sent = await req.json<any>().catch(() => null);
+  const p = providerOf(sent?.provider);
+  if (!p) return error(400, "unknown AI provider");
+  const key = p.keyUrl ? parseKey(p.label, sent.apiKey) : { apiKey: undefined };
+  if (typeof key === "string") return error(400, key);
+  // Our own catalog is edge-cached and free; a visitor's key makes us call out every time.
+  if (p.keyUrl && !(await allowWrite(env, req, "ask_models"))) return error(429, "slow down — too many requests");
+  try {
+    return json({ models: (await liveModels(p.id, key.apiKey)).models.map(toAskModel) });
+  } catch (e) {
+    if (e instanceof ProviderError) return error(e.status, e.message);
+    throw e;
+  }
 }
 
 // Hub links per source (hub pages Task 5b). Added per response, never stored in
@@ -165,7 +180,7 @@ export async function setAskPublic(req: Request, env: Env, params: Record<string
   return json({ public: b.public, url: askHref(r.id, r.question) });
 }
 
-async function answer(env: Env, q: string, min: number, ai: AskAi, spend?: (model: string, neurons: number) => Promise<unknown>) {
+async function answer(env: Env, q: string, min: number, ai: ReadyAi, spend?: (model: string, neurons: number) => Promise<unknown>) {
   const embOut = await env.AI.run(ASK_EMBED_MODEL as any, { text: [q] } as any);
   await spend?.(ASK_EMBED_MODEL, usageNeurons(embOut));
   const emb = embOut as unknown as { data: number[][] };
@@ -236,7 +251,7 @@ async function answer(env: Env, q: string, min: number, ai: AskAi, spend?: (mode
 
   const out = await runLlm(env, ai, buildMessages(q, chunks, ai.model === ASK_LLM_MODEL), { maxTokens: 400, temperature: 0.2 });
   // Our budget counts our own calls; a call on the visitor's key is theirs.
-  if (!ai.apiKey) await spend?.(ai.model, usageNeurons(out.raw));
+  if (!ai.apiKey) await spend?.(ai.model, out.neurons);
   // After the spend record. A picked model that wrote nothing is not "the archive doesn't cover that".
   if (!out.text && !isDefaultPick(ai)) throw new ProviderError("That model sent back an empty answer — try another model");
   const { text, cited } = cleanCitations(out.text, chunks.length);

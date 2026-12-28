@@ -5,6 +5,9 @@ settings:
   excludeLinksFromLockfile: false
 
 dependencies:
+  '@dawn-studio/ai-cache':
+    specifier: github:hectorchanht/dawn-ai-cache#v0.7.0
+    version: github.com/hectorchanht/dawn-ai-cache/351040923ea21de13eebd9daf5336455a764d4f9
   '@dawn-studio/zh-convert':
     specifier: github:hectorchanht/dawn-zh-convert#v0.8.2
     version: github.com/hectorchanht/dawn-zh-convert/cbfde68cf39270924f56d1630bdbf02935f54ff5
@@ -1563,12 +1566,19 @@ packages:
     resolution: {integrity: sha512-gzUt/qt81nXsFGKIFcC3YnfEAx5NkunCfnDlvuBSSFS02bcXu4Lmea0AFIUwbLWxWPx3d9p8S5QoaujKcNQxcQ==}
     dev: true
 
+  github.com/hectorchanht/dawn-ai-cache/351040923ea21de13eebd9daf5336455a764d4f9:
+    resolution: {tarball: https://codeload.github.com/hectorchanht/dawn-ai-cache/tar.gz/351040923ea21de13eebd9daf5336455a764d4f9}
+    name: '@dawn-studio/ai-cache'
+    version: 0.7.0
+    prepare: true
+    requiresBuild: true
+    dev: false
+
   github.com/hectorchanht/dawn-zh-convert/cbfde68cf39270924f56d1630bdbf02935f54ff5:
     resolution: {tarball: https://codeload.github.com/hectorchanht/dawn-zh-convert/tar.gz/cbfde68cf39270924f56d1630bdbf02935f54ff5}
     name: '@dawn-studio/zh-convert'
     version: 0.8.2
     hasBin: true
-    prepare: true
     requiresBuild: true
     dependencies:
       fflate: 0.8.4

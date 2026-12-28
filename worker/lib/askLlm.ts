@@ -2,11 +2,16 @@
 // starters. The visitor's key arrives in a POST body and lives in this request only:
 // never in a URL or a header of ours (Workers Logs record both), never in a cache
 // key, a log line, D1 or an error message.
+import { providerErrorText } from "@dawn-studio/ai-cache";
 import type { Env } from "../env";
 import { ASK_LLM_MODEL, answerText } from "./ask";
-import { DEFAULT_PICK, LLAMA, providerOf, toPick, type AskPick } from "./askModels";
+import { liveModels, providerName, ProviderError, withoutKey, type TokenRate } from "./askList";
+import { DEFAULT_PICK, isDefaultPick, isModelId, providerOf, type AskPick } from "./askModels";
+import { NEURON_USD, usageNeurons } from "./eventMode";
 
 export type AskAi = AskPick & { apiKey?: string };
+/** A pick the provider lists now (checkPick), with what the list says about it. */
+export type ReadyAi = AskAi & { reasoning?: boolean; topRate?: TokenRate };
 type Message = { role: "system" | "user"; content: string };
 
 // OpenAI-compatible chat endpoints. Fixed hosts: a visitor picks a provider, never a URL.
@@ -21,39 +26,73 @@ const TIMEOUT_MS = 45_000;
 // These models reason before they answer, and the reasoning counts toward the cap.
 const REASONING_ROOM = 2000;
 
-/** A problem with the visitor's own provider; the message is safe to show. */
-export class ProviderError extends Error {}
-
-/** `ai` from a request body → what to run, or the reason it cannot. No `ai` = the default. */
+/**
+ * `ai` from a request body → what to run, or the reason it cannot. No `ai` = the default.
+ * Reads the shape only; before a paid call, checkPick asks the provider if it has the model.
+ */
 export function parseAi(raw: unknown): AskAi | string {
   if (raw === undefined || raw === null) return DEFAULT_PICK;
   if (typeof raw !== "object") return "ai must be an object";
   const { provider, model, apiKey } = raw as Record<string, unknown>;
-  const pick = toPick(provider, model);
-  if (!pick) return "unknown AI provider or model";
-  const p = providerOf(pick.provider)!;
+  const p = providerOf(provider);
+  if (!p) return "unknown AI provider";
+  if (!p.keyUrl && (model === undefined || model === null || model === "")) return DEFAULT_PICK;
+  if (!isModelId(model)) return `choose a ${p.label} model`;
+  const pick = { provider: p.id, model };
   if (!p.keyUrl) return pick;
-  const key = typeof apiKey === "string" ? apiKey.trim() : "";
-  if (!key) return `${p.label} needs your API key`;
-  if (!/^[\x21-\x7e]{8,400}$/.test(key)) return `that does not look like a ${p.label} API key`;
-  return { ...pick, apiKey: key };
+  const key = parseKey(p.label, apiKey);
+  return typeof key === "string" ? key : { ...pick, ...key };
 }
 
-/** The model's text, plus its raw output for the spend record (Workers AI only). */
-export async function runLlm(env: Env, ai: AskAi, messages: Message[], opts: { maxTokens: number; temperature: number }): Promise<{ text: string; raw: unknown }> {
+/** A visitor's key in a usable form, or the reason it is not. */
+export function parseKey(label: string, raw: unknown): { apiKey: string } | string {
+  const apiKey = typeof raw === "string" ? raw.trim() : "";
+  if (!apiKey) return `${label} needs your API key`;
+  return /^[\x21-\x7e]{8,400}$/.test(apiKey) ? { apiKey } : `that does not look like a ${label} API key`;
+}
+
+/** Only a model the provider lists now may run. The site's default needs no question. */
+export async function checkPick(ai: AskAi): Promise<ReadyAi> {
+  if (isDefaultPick(ai)) return ai;
+  const { models, topRate } = await liveModels(ai.provider, ai.apiKey);
+  const m = models.find((x) => x.id === ai.model);
+  if (!m) throw new ProviderError(`${providerName(ai.provider)} does not list ${ai.model} now — choose another model`, 400);
+  return { ...ai, reasoning: m.reasoning, topRate };
+}
+
+/** What a call on our binding cost. No cost reported = the highest catalog price, so no model is free to the budget. */
+function callNeurons(raw: unknown, ai: ReadyAi, messages: Message[], cap: number): number {
+  const reported = usageNeurons(raw);
+  if (reported > 0 || !ai.topRate) return reported;
+  const usage = (raw as { usage?: { prompt_tokens?: unknown; completion_tokens?: unknown } } | null)?.usage;
+  const count = (v: unknown, most: number) => (typeof v === "number" && v > 0 ? v : most);
+  // No token count either: every character a token, and the whole cap written.
+  const input = count(usage?.prompt_tokens, messages.reduce((n, m) => n + m.content.length, 0));
+  const output = count(usage?.completion_tokens, cap);
+  return (input * ai.topRate.input + output * ai.topRate.output) / 1e6 / NEURON_USD;
+}
+
+/** The model's text, plus what the call cost us in neurons (0 on the visitor's own key). */
+export async function runLlm(env: Env, ai: ReadyAi, messages: Message[], opts: { maxTokens: number; temperature: number }): Promise<{ text: string; neurons: number }> {
   const endpoint = ENDPOINTS[ai.provider];
+  const name = providerName(ai.provider);
   if (!endpoint) {
     const qwen = ai.model === ASK_LLM_MODEL;
+    const cap = opts.maxTokens + (ai.reasoning ? REASONING_ROOM : 0);
     const own = qwen
-      ? { max_tokens: opts.maxTokens, chat_template_kwargs: { enable_thinking: false } }
-      : ai.model === LLAMA
-        ? { max_tokens: opts.maxTokens }
-        : { max_completion_tokens: opts.maxTokens + REASONING_ROOM, reasoning_effort: "low" };
-    const raw: unknown = await env.AI.run(ai.model as any, { messages, temperature: opts.temperature, ...own } as any);
-    return { text: qwen ? answerText(raw) : contentText(raw), raw };
+      ? { max_tokens: cap, chat_template_kwargs: { enable_thinking: false } }
+      : ai.reasoning
+        ? { max_completion_tokens: cap, reasoning_effort: "low" }
+        : { max_tokens: cap };
+    let raw: unknown;
+    try {
+      raw = await env.AI.run(ai.model as any, { messages, temperature: opts.temperature, ...own } as any);
+    } catch (e) {
+      throw new ProviderError(`${name}: ${String((e as Error)?.message ?? e).slice(0, 300)}`);
+    }
+    return { text: qwen ? answerText(raw) : contentText(raw), neurons: callNeurons(raw, ai, messages, cap) };
   }
 
-  const name = providerOf(ai.provider)!.label;
   let res: Response;
   try {
     res = await fetch(endpoint, {
@@ -63,25 +102,16 @@ export async function runLlm(env: Env, ai: AskAi, messages: Message[], opts: { m
       body: JSON.stringify({ model: ai.model, messages, max_completion_tokens: opts.maxTokens + REASONING_ROOM }),
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
-  } catch {
-    throw new ProviderError(`${name} did not answer in time — try again or pick another model`);
+  } catch (e) {
+    const why = (e as Error)?.name === "TimeoutError" ? `no answer in ${TIMEOUT_MS / 1000} s` : String((e as Error)?.message ?? e);
+    throw new ProviderError(`${name}: ${withoutKey(why, ai.apiKey)}`);
   }
-  // The provider's own error text is read but never passed on: it can quote part of the key.
-  if (!res.ok) {
-    // Gemini answers a bad key with 400, not 401.
-    const badKey = res.status === 400 && /valid api key|api key not valid/i.test(await res.text().catch(() => ""));
-    throw new ProviderError(
-      badKey || res.status === 401 || res.status === 403
-        ? `${name} rejected your API key`
-        : res.status === 402 || res.status === 429
-          ? `Your ${name} account is out of credit or over its limit`
-          : `${name} could not run this model (error ${res.status}) — try another model`,
-    );
-  }
+  // The provider's own words, with every trace of the key cut out.
+  if (!res.ok) throw new ProviderError(`${name}: ${withoutKey(providerErrorText(await res.text().catch(() => ""), res.status, ai.apiKey), ai.apiKey)}`);
   const raw: unknown = await res.json().catch(() => null);
   const text = contentText(raw);
   if (!text) throw new ProviderError(`${name} sent back an empty answer — try again or pick another model`);
-  return { text, raw };
+  return { text, neurons: 0 };
 }
 
 // Final answer only. answerText() falls back to the reasoning field, a Qwen quirk;

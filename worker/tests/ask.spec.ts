@@ -298,9 +298,11 @@ describe("GET /api/ask", () => {
     expect((await body(r)).error).toBe("slow down — too many questions");
   });
 
-  it("AI failure returns 503, not 500", async () => {
+  it("a failed answer says why, in the provider's words", async () => {
     llmOut = new Error("quota");
-    expect((await ask("failure question")).status).toBe(503);
+    const r = await ask("failure question");
+    expect(r.status).toBe(502);
+    expect((await body(r)).error).toBe("Cloudflare Workers AI: quota");
   });
 });
 

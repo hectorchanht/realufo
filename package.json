@@ -19,14 +19,15 @@
     "test:web": "pnpm -C web test"
   },
   "dependencies": {
+    "@dawn-studio/ai-cache": "github:hectorchanht/dawn-ai-cache#v0.7.0",
     "@dawn-studio/zh-convert": "github:hectorchanht/dawn-zh-convert#v0.8.2"
   },
   "devDependencies": {
-    "wrangler": "^4.113.0",
     "@cloudflare/vitest-pool-workers": "^0.18.7",
     "@cloudflare/workers-types": "^5.20260722.1",
-    "vitest": "^4.1.10",
+    "tsx": "^4.23.1",
     "typescript": "^5.9.2",
-    "tsx": "^4.23.1"
+    "vitest": "^4.1.10",
+    "wrangler": "^4.113.0"
   }
 }
