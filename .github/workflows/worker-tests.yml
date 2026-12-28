@@ -1,8 +1,8 @@
 name: worker-tests
 # The Worker suite (vitest in workerd, own D1). It ran only by hand on one Mac.
+# Every branch, so a red is seen before the merge: a push to main deploys.
 on:
   push:
-    branches: [main]
     paths:
       - "worker/**"
       - "db/**"
