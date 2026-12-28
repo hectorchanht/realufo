@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { topPick, timedGet, FAIL_TTL, type PickStore, type Fetched } from "../lib/toppicks/core";
+import { topPick, timedGet, cacheApiStore, FAIL_TTL, type PickStore, type Fetched } from "../lib/toppicks/core";
 import { fetchSpaceflightNews, mergeNews, normalizeArticle, snapiUrl, type NewsItem } from "../lib/toppicks/spaceflightNews";
 
 // In-memory store that records TTLs, so cache/TTL behaviour is asserted exactly.
@@ -51,8 +51,8 @@ describe("topPick degradation ladder + cache/TTL", () => {
     expect(r1.status).toBe("fresh");
     expect(r1.items).toHaveLength(1);
     expect(r1.fetchedAt).toMatch(/^\d{4}-/);
-    expect(m.get(`${base.key}#fresh`)!.ttl).toBe(1800);
-    expect(m.get(`${base.key}#last`)!.ttl).toBe(604800);
+    expect(m.get(`${base.key}/fresh`)!.ttl).toBe(1800);
+    expect(m.get(`${base.key}/last`)!.ttl).toBe(604800);
     const r2 = await topPick({ ...base, store, load });
     expect(r2).toEqual(r1);
     expect(calls).toBe(1);
@@ -62,7 +62,7 @@ describe("topPick degradation ladder + cache/TTL", () => {
     it(`${reason} with a last-good copy: serves it as stale`, async () => {
       const { store } = memStore();
       // fresh copy expired, last-good still held
-      await store.put(`${base.key}#last`, { source: "s", status: "fresh", items, fetchedAt: "2026-12-12T00:00:00.000Z" }, 604800);
+      await store.put(`${base.key}/last`, { source: "s", status: "fresh", items, fetchedAt: "2026-12-12T00:00:00.000Z" }, 604800);
       const r = await topPick({ ...base, store, load: fail(reason) });
       expect(r.status).toBe("stale");
       expect(r.reason).toBe(reason);
@@ -75,7 +75,7 @@ describe("topPick degradation ladder + cache/TTL", () => {
       const load = async () => (calls++, fail(reason)());
       const r = await topPick({ ...base, store, load });
       expect(r).toEqual({ source: "s", status: "fallback", items: [], reason, fetchedAt: null });
-      expect(m.get(`${base.key}#fresh`)!.ttl).toBe(FAIL_TTL);
+      expect(m.get(`${base.key}/fresh`)!.ttl).toBe(FAIL_TTL);
       await topPick({ ...base, store, load });
       expect(calls).toBe(1); // outage costs one upstream hit per FAIL_TTL
     });
@@ -95,6 +95,27 @@ describe("topPick degradation ladder + cache/TTL", () => {
     expect((await topPick({ ...base, key, load })).status).toBe("fresh");
     expect((await topPick({ ...base, key, load })).status).toBe("fresh");
     expect(calls).toBe(1);
+  });
+
+  // The Cache API drops a #fragment, which a Map-based store cannot show: these two need the real one.
+  it("real Cache API: the long-lived last-good copy never stands in as fresh", async () => {
+    const key = `https://t/__tp/expiry-${Date.now()}`;
+    let calls = 0;
+    const load = async () => (calls++, ok());
+    await topPick({ ...base, key, ttl: 1, load });
+    await new Promise((r) => setTimeout(r, 2100));
+    await topPick({ ...base, key, ttl: 1, load });
+    expect(calls).toBe(2);
+  });
+
+  it("real Cache API: a memoised failure does not overwrite the last-good copy", async () => {
+    const key = `https://t/__tp/memo-${Date.now()}`;
+    await topPick({ ...base, key, ttl: 1, load: ok });
+    await new Promise((r) => setTimeout(r, 2100));
+    const r = await topPick({ ...base, key, load: fail("http") });
+    expect(r).toMatchObject({ status: "stale", reason: "http", items });
+    expect(await cacheApiStore().get(`${key}/last`)).toMatchObject({ status: "fresh", items });
+    expect(await cacheApiStore().get(`${key}/fresh`)).toMatchObject({ status: "stale", reason: "http" });
   });
 });
 

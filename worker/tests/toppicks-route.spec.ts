@@ -66,7 +66,7 @@ describe("GET /api/top-picks/space-news", () => {
     expect(r1.status).toBe("fresh");
     expect(r1.items.map((i) => i.id)).toEqual(["snapi:1", "snapi:5"]);
     // topical fresh copy expires; upstream for topical now fails
-    for (const k of [...m.keys()]) if (k.includes("/topical#fresh")) m.delete(k);
+    for (const k of [...m.keys()]) if (k.includes("/topical/fresh")) m.delete(k);
     topicalDown = true;
     const r2 = await spaceNews("https://o.test", { store, fetchImpl });
     expect(r2.status).toBe("stale");

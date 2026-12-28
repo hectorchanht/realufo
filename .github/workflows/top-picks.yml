@@ -1,0 +1,23 @@
+# worker/lib/toppicks is a synced copy of dawn-studio lib/dawn-toppicks/v1: never edit it here.
+# Red drift step = copy the shared files over again.
+name: top-picks
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  top-picks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: The core is the shared one, byte for byte
+        run: |
+          for f in core spaceflightNews pixabay; do
+            curl -fsSL --retry 5 --retry-all-errors "https://raw.githubusercontent.com/hectorchanht/dawn-studio/main/lib/dawn-toppicks/v1/$f.ts" | cmp - "worker/lib/toppicks/$f.ts"
+          done
+        shell: bash
