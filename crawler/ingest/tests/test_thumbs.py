@@ -1,3 +1,5 @@
+import pytest
+
 from ingest import thumbs
 from ingest.thumbs import todo, insert_sql
 
@@ -117,3 +119,50 @@ def test_head_missing_is_true_only_on_404(monkeypatch):
     for code, want in ((404, True), (410, True), (200, False), (503, False), (None, False)):
         monkeypatch.setattr(urllib.request, "urlopen", opener(code))
         assert fetch.head_missing("https://assets.realufo.org/a b.jpg") is want, code
+
+
+# --- main(): the daily step that writes R2 and production D1 ---
+
+def _thumbs_main(monkeypatch, tmp_path, rows, argv=(), dangling_rows=(), broken=()):
+    """thumbs.main with ffmpeg, R2 and D1 faked; returns (exit code, applied SQL texts, uploaded keys)."""
+    applied, put = [], []
+
+    def d1_json(sql):
+        if sql == " ".join(thumbs.SELECT.split()):
+            return list(rows)
+        if sql == " ".join(thumbs.DANGLING_SELECT.split()):
+            return list(dangling_rows)
+        return []
+
+    def render(row, out, work):
+        if row["id"] in broken:
+            raise RuntimeError("bad file")
+        open(out, "w").write("jpg")
+        return 1
+    monkeypatch.setattr(thumbs.d1, "_d1_json", d1_json)
+    monkeypatch.setattr(thumbs.d1, "apply_sql", lambda p: applied.append(open(p).read()))
+    monkeypatch.setattr(thumbs.r2, "put", lambda key, path, mime: put.append(key))
+    monkeypatch.setattr(thumbs.fetch, "head_missing", lambda url: True)
+    monkeypatch.setattr(thumbs, "render", render)
+    with pytest.raises(SystemExit) as e:
+        thumbs.main(["--out", str(tmp_path), *argv])
+    return e.value.code, applied, put
+
+
+def test_one_bad_file_fails_the_step_but_the_rest_are_saved(monkeypatch, tmp_path):
+    code, applied, put = _thumbs_main(monkeypatch, tmp_path,
+                                      [_row("BAD", "image/jpeg"), _row("GOOD", "image/jpeg")], broken={"BAD"})
+    assert code == 1                       # red step: ingest-failures records it
+    assert put == ["thumbs/wargov/GOOD.jpg"]
+    assert len(applied) == 1 and "'GOOD'" in applied[0] and "BAD" not in applied[0]
+
+
+def test_thumbs_dry_run_writes_nothing(monkeypatch, tmp_path):
+    code, applied, put = _thumbs_main(monkeypatch, tmp_path, [_row("A", "image/jpeg")], ["--dry-run"])
+    assert (code, applied, put) == (0, [], [])
+
+
+def test_missing_thumb_file_is_repaired_in_place_without_a_new_row(monkeypatch, tmp_path):
+    lost = {**_row("LOST", "image/jpeg"), "thumb_url": "https://assets.realufo.org/thumbs/old/LOST-p2.jpg"}
+    code, applied, put = _thumbs_main(monkeypatch, tmp_path, [], dangling_rows=[lost])
+    assert (code, applied, put) == (0, [], ["thumbs/old/LOST-p2.jpg"])

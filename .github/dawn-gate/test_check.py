@@ -18,6 +18,8 @@ import check  # noqa: E402
 from test_verify_gate import *  # noqa: E402,F401,F403
 # Same reason: README and comment claims checked against the repo.
 from test_docs_drift import *  # noqa: E402,F401,F403
+# Same reason: the repo's own monitors can go red.
+from test_monitors import *  # noqa: E402,F401,F403
 
 
 def run_gate(files):

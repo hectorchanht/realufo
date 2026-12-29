@@ -228,3 +228,67 @@ def test_fetch_uk_refuses_a_suspiciously_small_harvest(monkeypatch):
     monkeypatch.setattr(countries, "http_get", lambda url, timeout=60: (200, {}, b'{"records": [], "count": 0}'))
     with pytest.raises(ValueError):
         countries.fetch_uk()
+
+
+# --- main(): the weekly refresh writes production D1 ---
+
+def _refresh(monkeypatch, fetchers, argv):
+    """countries.main with network and D1 faked; returns (exit code, applied SQL texts)."""
+    applied = []
+    monkeypatch.setattr(countries, "_d1_json", lambda sql: [
+        {"country": "uk", "record_count": 40, "content_hash": "oldhash", "last_changed": "2026-01-01"}])
+    monkeypatch.setattr(countries, "apply_sql", lambda p: applied.append(open(p, encoding="utf-8").read()))
+    monkeypatch.setattr(countries, "fetch_country", lambda c: fetchers[c]())
+    return countries.main(argv), applied
+
+
+def _boom():
+    raise RuntimeError("HTTP 503")
+
+
+def _one_brazil():
+    return load_catalog()["brazil"][:1], []
+
+
+def test_failed_country_keeps_its_records_and_the_others_still_refresh(monkeypatch):
+    code, applied = _refresh(monkeypatch, {"uk": _boom, "brazil": _one_brazil},
+                             ["--live", "--countries", "uk,brazil"])
+    assert code == 1                       # the workflow opens its failure issue on this
+    uk, brazil = applied
+    assert "country_records" not in uk     # nothing deleted or replaced
+    assert "HTTP 503" in uk and "oldhash" in uk and "40" in uk
+    assert "INSERT OR REPLACE INTO country_records" in brazil
+
+
+def test_dead_link_fails_the_run_but_is_recorded(monkeypatch):
+    recs = load_catalog()["brazil"][:1]
+    code, applied = _refresh(monkeypatch, {"brazil": lambda: (recs, ["dead link https://x (HTTP 404)"])},
+                             ["--live", "--countries", "brazil"])
+    assert code == 1
+    assert "dead link https://x (HTTP 404)" in applied[0]
+
+
+def test_country_dry_run_writes_nothing(monkeypatch):
+    code, applied = _refresh(monkeypatch, {"uk": _boom, "brazil": _one_brazil},
+                             ["--dry-run", "--countries", "uk,brazil"])
+    assert code == 1 and applied == []
+
+
+def test_unknown_country_is_refused_before_any_fetch(monkeypatch):
+    with pytest.raises(SystemExit) as e:
+        _refresh(monkeypatch, {}, ["--live", "--countries", "atlantis"])
+    assert e.value.code == 2
+
+
+def test_catalog_link_check_separates_dead_blocked_and_unreachable(monkeypatch):
+    recs = [{"source_url": f"https://x/{n}#a"} for n in ("dead", "wall", "slow", "ok")]
+    monkeypatch.setattr(countries, "load_catalog", lambda: {"brazil": recs})
+
+    def status(url):
+        if url.endswith("slow"):
+            raise TimeoutError("slow")
+        return {"dead": 404, "wall": 403, "ok": 200}[url.rsplit("/", 1)[1]]
+    monkeypatch.setattr(countries, "http_status", status)
+    got, errors = countries.fetch_catalog("brazil", delay=0)
+    assert got == recs
+    assert errors == ["dead link https://x/dead (HTTP 404)"]
