@@ -24,3 +24,28 @@ def test_title_location_fills_empty_incident_location():
     assert wargov.title_location("DOW-UAP-PR118, Unresolved UAP Report, Gulf of Oman, 2021") == "Gulf of Oman"
     assert wargov.title_location("DOW-UAP-D101, Intelligence Information Report, Unresolved UAP Report, Middle East, 2022") == "Middle East"
     assert wargov.title_location("CIA-UAP-002, Scientific Advisory Panel on Unidentified Flying Objects, Report, 1952-1953") == ""
+
+
+def test_refresh_csvs_falls_back_per_file(monkeypatch, tmp_path):
+    """A blocked war.gov CSV uses the committed copy; the one that downloads stays live."""
+    fallback = tmp_path / "repo"
+    fallback.mkdir()
+    (fallback / "uap-data.csv").write_text("committed")
+    work = tmp_path / "work"
+    work.mkdir()
+
+    def download(url, dest):
+        if url.endswith("uap-data.csv"):
+            raise OSError("403")
+        with open(dest, "w") as f:
+            f.write("live")
+    monkeypatch.setattr("ingest.fetch.download", download)
+    out = wargov.refresh_csvs(str(work), [str(fallback / "uap-data.csv")])
+    assert [open(p).read() for p in out] == ["committed", "live"]
+
+
+def test_refresh_csvs_skips_a_file_with_no_copy_at_all(monkeypatch, tmp_path):
+    def download(url, dest):
+        raise OSError("403")
+    monkeypatch.setattr("ingest.fetch.download", download)
+    assert wargov.refresh_csvs(str(tmp_path), [str(tmp_path / "missing" / "uap-data.csv")]) == []

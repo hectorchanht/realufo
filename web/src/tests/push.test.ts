@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { enablePush } from "../lib/push";
+import { disablePush, enablePush, resyncPush } from "../lib/push";
 import { api } from "../api/client";
 
 vi.mock("../api/client", () => ({ api: { get: vi.fn(), post: vi.fn() } }));
@@ -61,5 +61,48 @@ describe("enablePush", () => {
     expect(await enablePush()).toBe("ok");
     expect(subscribe).not.toHaveBeenCalled();
     expect(api.post).toHaveBeenCalledWith("/api/push/subscribe", { subscription: { endpoint: "old" } });
+  });
+});
+
+describe("disablePush", () => {
+  const sub = () => ({ endpoint: "old", toJSON: () => ({ endpoint: "old" }), unsubscribe: vi.fn(async () => true) });
+
+  it("tells the server, then drops the browser subscription", async () => {
+    const s = (existing = sub());
+    await disablePush();
+    expect(api.post).toHaveBeenCalledWith("/api/push/unsubscribe", { endpoint: "old" });
+    expect(s.unsubscribe).toHaveBeenCalledTimes(1);
+  });
+
+  it("still drops the browser subscription when the server cannot be reached", async () => {
+    const s = (existing = sub());
+    vi.mocked(api.post).mockRejectedValue(new TypeError("offline"));
+    await disablePush();
+    expect(s.unsubscribe).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("resyncPush", () => {
+  beforeEach(() => localStorage.clear());
+
+  it("re-posts the subscription once a day", async () => {
+    existing = { endpoint: "old", toJSON: () => ({ endpoint: "old" }) };
+    await resyncPush();
+    await resyncPush();
+    expect(api.post).toHaveBeenCalledTimes(1);
+  });
+
+  it("tries again on the next start after a failure", async () => {
+    existing = { endpoint: "old", toJSON: () => ({ endpoint: "old" }) };
+    vi.mocked(api.post).mockRejectedValueOnce(new TypeError("offline"));
+    await resyncPush();
+    await resyncPush();
+    expect(api.post).toHaveBeenCalledTimes(2);
+  });
+
+  it("does nothing without a subscription", async () => {
+    await resyncPush();
+    expect(api.post).not.toHaveBeenCalled();
+    expect(localStorage.getItem("pushSync")).toBeNull();
   });
 });

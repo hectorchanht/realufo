@@ -3,6 +3,7 @@ import json
 
 import pytest
 
+from ingest import countries
 from ingest.countries import (COUNTRIES, RECORD_FIELDS, build_country_sql,
                               build_error_sql, content_hash, geipan_date,
                               load_catalog, parse_chile_posts,
@@ -180,3 +181,50 @@ def test_build_error_sql_preserves_hash_and_count():
     sql = build_error_sql("uk", "2026-12-16T00:00:00Z", prev, "boom 'x'")
     assert "'abc'" in sql and "42" in sql and "boom ''x''" in sql
     assert "country_records" not in sql
+
+
+# A partial harvest must raise: the refresh deletes rows that vanished upstream.
+
+def _chile_http(monkeypatch, pages, total):
+    urls = []
+
+    def get(url, timeout=60):
+        urls.append(url)
+        page = len(urls)
+        if page > len(pages):
+            return 500, {}, b""
+        posts = [{"id": i, "title": {"rendered": f"Caso {i}"}} for i in pages[page - 1]]
+        return 200, {"x-wp-totalpages": "2", "x-wp-total": str(total)}, json.dumps(posts).encode()
+    monkeypatch.setattr(countries, "http_get", get)
+    return urls
+
+
+def test_fetch_chile_reads_every_page(monkeypatch):
+    urls = _chile_http(monkeypatch, [[1, 2], [3]], total=3)
+    assert [r["external_id"] for r in countries.fetch_chile()] == ["1", "2", "3"]
+    assert [u.rsplit("=", 1)[1] for u in urls] == ["1", "2"]
+
+
+def test_fetch_chile_raises_on_a_failed_or_short_harvest(monkeypatch):
+    _chile_http(monkeypatch, [[1, 2]], total=3)             # page 2 answers 500
+    with pytest.raises(RuntimeError):
+        countries.fetch_chile()
+    _chile_http(monkeypatch, [[1], [3]], total=3)           # both pages 200, one post missing
+    with pytest.raises(ValueError):
+        countries.fetch_chile()
+
+
+def test_fetch_uk_retries_once_then_raises(monkeypatch):
+    calls = []
+    monkeypatch.setattr(countries.time, "sleep", lambda s: None)
+    monkeypatch.setattr(countries, "http_get", lambda url, timeout=60: calls.append(url) or (503, {}, b""))
+    with pytest.raises(RuntimeError):
+        countries.fetch_uk()
+    assert len(calls) == 2
+
+
+def test_fetch_uk_refuses_a_suspiciously_small_harvest(monkeypatch):
+    monkeypatch.setattr(countries.time, "sleep", lambda s: None)
+    monkeypatch.setattr(countries, "http_get", lambda url, timeout=60: (200, {}, b'{"records": [], "count": 0}'))
+    with pytest.raises(ValueError):
+        countries.fetch_uk()
