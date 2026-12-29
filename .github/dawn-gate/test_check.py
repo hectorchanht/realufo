@@ -14,6 +14,8 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import check  # noqa: E402
+# Loaded here so dawn-gate.yml runs the verify-gate guard on every push.
+from test_verify_gate import *  # noqa: E402,F401,F403
 
 
 def run_gate(files):
