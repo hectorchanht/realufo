@@ -80,7 +80,7 @@ def live_verdict(live_js, change=None, commit=False, ref="live"):
 
             for rel, content in FILES.items():
                 write(root, rel, content)
-            for rel in ("scripts/verify.mjs", RECORD):
+            for rel in ("scripts/verify.mjs", "web/scripts/bundle-size.mjs", RECORD):
                 write(root, rel, read(rel))
             write(root, "web/dist/og.png", b"\x89PNG\r\n\x1a\n" + struct.pack(">I4sII", 13, b"IHDR", 1200, 630))
             git("init", "-q")
