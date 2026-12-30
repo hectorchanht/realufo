@@ -19,9 +19,9 @@
 import { spawn, spawnSync } from "node:child_process";
 import { createServer } from "node:http";
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
-import { gzipSync } from "node:zlib";
 import { extname, join, normalize } from "node:path";
 import { tmpdir } from "node:os";
+import { bundleSize } from "../web/scripts/bundle-size.mjs";
 
 const ROOT = new URL("..", import.meta.url).pathname;
 const DIST = join(ROOT, "web/dist");
@@ -72,21 +72,8 @@ if (!SKIP_BUILD) {
   check("build", existsSync(join(DIST, "index.html")), "--skip-build, dist/index.html present");
 }
 
-// ---------- 2. Budget (same math as web/scripts/check-bundle-budget.mjs) ----------
-const gz = (f) => gzipSync(readFileSync(join(DIST, f)), { level: 9 }).length;
-const manifest = JSON.parse(readFileSync(join(DIST, "asset-manifest.json"), "utf8"));
-const PRELOAD_FONTS = /(space-grotesk-latin-400|jetbrains-mono-latin-500)-normal-[^.]+\.woff2$/;
-const graph = new Set(); const seen = new Set();
-(function walk(k) {
-  if (seen.has(k) || !manifest[k]) return; seen.add(k);
-  const e = manifest[k];
-  [e.file, ...(e.css ?? [])].forEach((f) => f && graph.add(f));
-  (e.imports ?? []).forEach(walk);
-})("index.html");
-const first = gz("index.html") + [...graph].reduce((n, f) => n + gz(f), 0);
-const precacheFiles = new Set(graph);
-for (const f of manifest["index.html"].assets ?? []) if (PRELOAD_FONTS.test(f)) precacheFiles.add(f);
-const precache = [...precacheFiles].reduce((n, f) => n + gz(f), 0);
+// ---------- 2. Budget (same measure as web/scripts/check-bundle-budget.mjs) ----------
+const { graph, first, precache } = bundleSize(DIST);
 const budgetCap = FIXTURE === "break-budget" ? 1_000 : BUDGET.first;
 check("budget first-download", first <= budgetCap,
   `${kb(first)} / budget ${kb(BUDGET.first)} (baseline ${BASELINE.first})${FIXTURE === "break-budget" ? " [fixture: cap forced to 1.0 KB]" : ""}`);

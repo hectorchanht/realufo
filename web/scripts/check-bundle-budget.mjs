@@ -7,9 +7,7 @@
 // Measured 2026-12-28 before the diet: first 460.6 KB gz, precache 897.6 KB gz.
 // After (latin/latin-ext woff2-only fonts + entry-graph-only precache) the
 // budgets below sit just above the new measured size and well below the old.
-import { readFileSync } from "node:fs";
-import { gzipSync } from "node:zlib";
-import { join } from "node:path";
+import { bundleSize } from "./bundle-size.mjs";
 
 const BUDGETS = {
   // dist/index.html + entry JS/CSS graph (what a first visit downloads to run).
@@ -19,26 +17,7 @@ const BUDGETS = {
 };
 
 const dist = new URL("../dist/", import.meta.url).pathname;
-const gz = (file) => gzipSync(readFileSync(join(dist, file)), { level: 9 }).length;
-const manifest = JSON.parse(readFileSync(join(dist, "asset-manifest.json"), "utf8"));
-
-// Mirror of swPrecache in public/sw-route.js (entry graph; keep in sync —
-// web/src/tests/swRoute.test.ts pins the SW side).
-const PRELOAD_FONTS = /(space-grotesk-latin-400|jetbrains-mono-latin-500)-normal-[^.]+\.woff2$/;
-const graph = new Set();
-const seen = new Set();
-(function walk(key) {
-  if (seen.has(key) || !manifest[key]) return;
-  seen.add(key);
-  const e = manifest[key];
-  [e.file, ...(e.css ?? [])].forEach((f) => f && graph.add(f));
-  (e.imports ?? []).forEach(walk);
-})("index.html");
-
-const first = gz("index.html") + [...graph].reduce((n, f) => n + gz(f), 0);
-const precacheFiles = new Set(graph);
-for (const f of manifest["index.html"].assets ?? []) if (PRELOAD_FONTS.test(f)) precacheFiles.add(f);
-const precache = [...precacheFiles].reduce((n, f) => n + gz(f), 0);
+const { first, precache } = bundleSize(dist);
 
 let failed = false;
 for (const [name, value, budget] of [

@@ -10,6 +10,7 @@ import { caseStoryUrl, RELEASES_TITLE } from "./shared";
 import { agencyList, longDate, pad2, shortDate, type FaqItem, type ReleaseBlock, type TrackerData } from "./releases";
 import type { TopicBlock } from "./topics";
 import { sourceLinks } from "../../web/src/lib/sourceLinks";
+import { docTitleParts } from "../../web/src/lib/docTitle";
 import { smallThumb } from "../../web/src/lib/recordMedia";
 import { DATASET_URL } from "./profiles";
 import { PLACES, placeSlug } from "./places";
@@ -19,6 +20,9 @@ import { HOME_ARE_REAL, HOME_CASES, HOME_INTRO, HOME_START_HERE, HOME_STATS_SLOT
 // Same copy as the default block in web/index.html.
 export const DEFAULT_DESCRIPTION =
   "Real UFO files, declassified: a searchable archive of UAP/UFO records from the Pentagon, CIA, FBI and NASA, with case files, a sighting map and anonymous discussion boards.";
+
+// One rule for id + title, shared with the SPA; the routes import it from here.
+export { docTitleParts };
 
 export const esc = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -31,46 +35,6 @@ export function snippet(text: string, max = 160): string {
   if (s.length <= max) return s;
   const cut = s.slice(0, max - 1);
   return cut.slice(0, cut.lastIndexOf(" ") > max / 2 ? cut.lastIndexOf(" ") : cut.length) + "…";
-}
-
-// How a file's id and title are shown together: id prefix and underscores
-// stripped; showId false when the id only respells the title.
-// Same rule as web/src/lib/docTitle.ts — keep them in sync.
-const squash = (s: string) =>
-  s.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean).map((w) => w.replace(/^0+(?=\d)/, "")).join("");
-
-// `id` in the result is the id to display: the record id, or the official
-// code the title leads with when the record id is an internal slug
-// (WARGOV-VID-111688723 / "DOW-UAP-PR019, Unresolved UAP Report…").
-export function docTitleParts(id: string, raw: string | null | undefined, kind?: string): { id: string; title: string; showId: boolean } {
-  let t = raw || "";
-  let label = id;
-  // National Archives filename "<record group>_<NAID>_<title>" (341_110677_Numerical_File):
-  // drop the numbers, name the group; FBI (RG 65) case files read as file + part.
-  const nara = t.match(/^(\d+)_(?:HS1-)?\d+_\s*(.+)$/);
-  if (nara) {
-    const rest = nara[2].replace(/_/g, " ").replace(/\s+/g, " ").replace(/^box\d*\s+/i, "").trim();
-    const fbi = nara[1] === "65" && rest.match(/^(\d+-[A-Z]+-\d+)(?:\s+(Section|Serial|Sub)\s+0*(\w+))?$/i);
-    const part = fbi && fbi[2] ? `, ${fbi[2][0].toUpperCase()}${fbi[2].slice(1).toLowerCase()} ${fbi[3]}` : "";
-    return { id: label, title: fbi ? `FBI file ${fbi[1]}${part}` : `${rest} (National Archives RG ${nara[1]})`, showId: false };
-  }
-  const code = t.match(/^([A-Z]{2,6}-UAP-[A-Za-z0-9-]+?)(?=[,_\s:])/)?.[1];
-  if (t.startsWith(id) && /^[,_\s:]/.test(t.slice(id.length))) t = t.slice(id.length);
-  // A video/image slug borrowing its PDF twin's code (DOW-UAP-PR019 is both) gets
-  // the kind appended, so the pair doesn't share one id and one title.
-  else if (code) [label, t] = [kind && kind !== "pdf" ? `${code} (${kind})` : code, t.slice(code.length)];
-  t = t.replace(/_/g, " ").replace(/\s+/g, " ").replace(/^[\s,:;]+|[\s,]+$/g, "");
-  // war.gov quotes some video titles whole ("Spherical UAP in clouds"), most not: show all bare.
-  t = t.replace(/^["“]([^"“”]+)["”]$/, "$1");
-  if (!t) return { id: label, title: label, showId: false };
-  const [a, b] = [squash(t), squash(label)];
-  const [short, long] = a.length < b.length ? [a, b] : [b, a];
-  // Respelled: one squashes into the other, or most of the title's words (3+
-  // chars) sit inside the id (filename ids drift: "Taqaddam_…_Final.pdf").
-  const words = t.toLowerCase().split(/[^a-z0-9]+/).map((w) => w.replace(/^0+(?=\d)/, "")).filter((w) => w.length >= 3);
-  const inId = words.filter((w) => b.includes(w)).length;
-  const respelled = (long.includes(short) && short.length >= long.length / 2) || (words.length > 0 && inId / words.length >= 0.6);
-  return { id: label, title: t, showId: !respelled };
 }
 
 // The part of an official summary that isn't boilerplate shared with sibling

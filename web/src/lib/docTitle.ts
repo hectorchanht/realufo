@@ -3,7 +3,7 @@
 // vault: AARO-IMG-Go_Fast_UAP / "Go Fast UAP"), or a plain title. Returns the
 // title with any id prefix and underscores removed, and whether the id adds
 // anything beside it (false when one is just a respelling of the other).
-// Same rule as worker/lib/ssr.ts docTitleParts — keep them in sync.
+// The Worker pre-render uses this same function (worker/lib/ssr.ts re-exports it).
 const squash = (s: string) =>
   s.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean).map((w) => w.replace(/^0+(?=\d)/, "")).join("");
 
