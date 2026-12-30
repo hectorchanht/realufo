@@ -27,6 +27,8 @@ export const PURSUE_HTML = `
 // Ask grounding sections: the same facts, condensed to plain text, each with
 // the question-words that should pull it in. lib/ask.ts matches a section
 // when one of its keys is among the question's keywords, strongest first.
+// No latest-release number or date in them: it changes at every drop, so
+// routes/ask.ts latestTranche reads it from D1.
 export interface PursueSection {
   id: string;
   keys: string[];
@@ -41,8 +43,8 @@ export const PURSUE_SECTIONS: PursueSection[] = [
   },
   {
     id: "tranches",
-    keys: ["tranche", "tranches", "first", "released", "release", "releases", "rolling", "latest", "ninth"],
-    text: "PURSUE records are released in rolling tranches every few weeks, as files are discovered and declassified. The first tranche was released on May 8, 2026; the ninth tranche (Release 09) came out on December 11, 2026.",
+    keys: ["tranche", "tranches", "first", "released", "release", "releases", "rolling", "latest"],
+    text: "PURSUE records are released in rolling tranches every few weeks, as files are discovered and declassified. The first tranche was released on May 8, 2026.",
   },
   {
     id: "unresolved",

@@ -190,6 +190,17 @@ describe("GET /api/ask", () => {
     const trec = await env.DB.prepare("SELECT archive FROM records WHERE id=?").bind(tranche.sources[0].record_id).first<{ archive: string }>();
     expect(trec?.archive).toBe("wargov");
 
+    // The latest release is read from D1: a new drop is in the next answer's context with no edit.
+    expect(ctxOf()).toContain("The latest tranche is Release 02, released on 12 June 2026.");
+    await env.DB.prepare("INSERT INTO records(id,archive,kind,title,status,doc_date,agency) VALUES ('ASK-R3','wargov','pdf','New drop','live','7/10/26','DoW')").run();
+    try {
+      aiCalls = [];
+      await ask("When did the latest PURSUE tranche come out?", {}, "explainer-5");
+      expect(ctxOf()).toContain("The latest tranche is Release 03, released on 10 July 2026.");
+    } finally {
+      await env.DB.prepare("DELETE FROM records WHERE id='ASK-R3'").run();
+    }
+
     aiCalls = [];
     const unres = await body(await ask("Are these cases resolved or unresolved?", {}, "explainer-4"));
     expect(unres.answer).not.toBe(NOT_COVERED);

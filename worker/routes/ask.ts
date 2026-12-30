@@ -5,6 +5,7 @@ import { allowWrite, overDailyCap } from "../lib/ratelimit";
 import { actorId } from "../lib/anon";
 import { isoDate, wargovReleases } from "../lib/facets";
 import { hubsFor } from "../lib/hubs";
+import { longDate, pad2 } from "../lib/releases";
 import { listHubsCached } from "./hubs";
 import {
   ASK_EMBED_MODEL, ASK_LLM_MODEL, ASK_RERANK_MODEL, ASK_TOP_K, ASK_POOL, ASK_PER_RECORD, NOT_COVERED, RESTING,
@@ -290,6 +291,11 @@ const ASK_STOPWORDS = new Set(
 );
 const escLike = (s: string) => s.replace(/\\/g, "\\\\").replace(/%/g, "\\%").replace(/_/g, "\\_");
 type KwRow = { record_id: string; title: string; summary: string; archive_label: string | null; agency: string | null };
+// The one changing fact of the "tranches" section, from D1. "" when D1 can't say.
+async function latestTranche(env: Env): Promise<string> {
+  const r = (await wargovReleases(env).catch(() => [])).at(-1);
+  return r ? ` The latest tranche is Release ${pad2(r.no)}, released on ${longDate(r.date)}.` : "";
+}
 async function keywordChunks(env: Env, q: string): Promise<{ record_id: string; page: number; text: string }[]> {
   const seen = new Set<string>();
   const kws = ((q.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).filter(
@@ -298,6 +304,7 @@ async function keywordChunks(env: Env, q: string): Promise<{ record_id: string; 
   if (!kws.length) return [];
   const defs = glossaryMatches(glossaryEntries(GLOSSARY_HTML), kws);
   const sections = explainerMatches(PURSUE_SECTIONS, kws);
+  const latest = sections.some((s) => s.id === "tranches") ? await latestTranche(env) : "";
   const hay =
     "lower(r.title || ' ' || coalesce(r.summary,'') || ' ' || coalesce(t.ai_summary,'') || ' ' || coalesce(a.label,'') || ' ' || coalesce(r.agency_full, r.agency, ''))";
   const ors = kws.map(() => `(${hay} LIKE ? ESCAPE '\\')`).join(" OR ");
@@ -344,7 +351,7 @@ async function keywordChunks(env: Env, q: string): Promise<{ record_id: string; 
   // label, so the LLM can attribute provenance/definition claims properly.
   const grounding = [
     ...(defs.length ? [`Site glossary: ${defs.map((d) => `${d.term} — ${d.text}`).join(" ")}`] : []),
-    ...(sections.length ? [`Site explainer (source: war.gov/UFO): ${sections.map((s) => s.text).join(" ")}`] : []),
+    ...(sections.length ? [`Site explainer (source: war.gov/UFO): ${sections.map((s) => s.text + (s.id === "tranches" ? latest : "")).join(" ")}`] : []),
   ].join("\n");
   return picked.map((r, i) => ({
     record_id: r.record_id,

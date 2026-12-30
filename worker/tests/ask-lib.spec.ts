@@ -144,7 +144,8 @@ describe("explainer retrieval helpers", () => {
     expect(byId.program).toContain("Presidential Unsealing and Reporting System for UAP Encounters");
     expect(byId.program).toContain("February 19, 2026");
     expect(byId.tranches).toContain("May 8, 2026");
-    expect(byId.tranches).toContain("Release 09) came out on December 11, 2026");
+    // The latest release comes from D1 (routes/ask.ts latestTranche): typed here it is wrong at the next drop.
+    expect(byId.tranches).not.toMatch(/Release \d|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth/i);
     expect(byId.unresolved).toContain("cannot make a definitive determination");
     expect(byId.provenance).toContain("war.gov/UFO");
     expect(byId.provenance).toContain("not a government website");
