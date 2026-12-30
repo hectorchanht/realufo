@@ -29,6 +29,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 } # the live-hash check diffs against the live commit
       - uses: pnpm/action-setup@v4
         with: { version: "8.15.5" }
       - uses: actions/setup-node@v4
@@ -36,6 +37,9 @@ jobs:
       - run: pnpm -C web install --frozen-lockfile
       - name: Verify gate (build, boot, break, red lines, budget)
         run: node scripts/verify.mjs
+        env:
+          # On a push, live still serves the commit before it. Empty on a PR or manual run: origin/main.
+          VERIFY_LIVE_REF: ${{ github.event.before }}
       - name: Upload verify evidence
         if: always()
         uses: actions/upload-artifact@v4

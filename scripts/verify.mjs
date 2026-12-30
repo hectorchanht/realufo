@@ -10,6 +10,7 @@
 //   node scripts/verify.mjs [--skip-build] [--fixture=break-meta|break-budget]
 // Env:
 //   VERIFY_API_ORIGIN  live origin proxied for /api (default https://realufo.org)
+//   VERIFY_LIVE_REF    commit that is live now (default origin/main)
 //   CHROME_PATH        chrome/chromium binary (auto-detected otherwise)
 //   VERIFY_EVIDENCE_DIR  evidence output (default verify-evidence/<iso>/)
 //
@@ -25,6 +26,7 @@ import { tmpdir } from "node:os";
 const ROOT = new URL("..", import.meta.url).pathname;
 const DIST = join(ROOT, "web/dist");
 const API_ORIGIN = process.env.VERIFY_API_ORIGIN ?? "https://realufo.org";
+const LIVE_REF = process.env.VERIFY_LIVE_REF || "origin/main";
 const SKIP_BUILD = process.argv.includes("--skip-build");
 const FIXTURE = (process.argv.find((a) => a.startsWith("--fixture=")) ?? "").split("=")[1] ?? "";
 const DOC_ID = "CIA-UAP-017"; // wargov record pinned for the value checks
@@ -50,6 +52,10 @@ function check(name, pass, evidence) {
   results.push({ name, pass: Boolean(pass), evidence: String(evidence) });
   console.log(`${pass ? "PASS" : "FAIL"}  ${name} — ${evidence}`);
   return Boolean(pass);
+}
+function skip(name, why) {
+  results.push({ name, pass: true, evidence: `SKIP: ${why}` });
+  console.log(`SKIP  ${name} — ${why}`);
 }
 const kb = (n) => `${(n / 1000).toFixed(1)} KB gz`;
 
@@ -146,9 +152,41 @@ try {
 check("war.gov source pinned", record?.source_url?.startsWith("https://www.war.gov/") && record?.archive === "wargov",
   `mode=${apiMode} source_url=${record?.source_url}`);
 
-// ---------- 5. Real boot + break it (headless Chrome via CDP) ----------
+// ---------- 5. Live bundle ----------
+// A bundle change cannot be live before its deploy, so a mismatch is a SKIP
+// when the bundle's inputs differ from the live commit and a FAIL when they
+// are the same. Unknown live commit = FAIL. Rerun after the deploy: then the
+// inputs are equal and only an equal hash passes.
+const git = (...args) => spawnSync("git", args, { cwd: ROOT, encoding: "utf8" });
+function bundleInputs() {
+  // web/ plus every worker/ module the app imports (page texts live there).
+  const inputs = new Set(["web", ":(exclude)web/src/tests"]);
+  const follow = (file) => {
+    for (const [, spec] of readFileSync(join(ROOT, file), "utf8").matchAll(/(?:from|import)\s*\(?\s*["'](\.[^"']+)["']/g)) {
+      const base = normalize(join(file, "..", spec));
+      const hit = [base, `${base}.ts`, `${base}.tsx`, `${base}/index.ts`].find((f) => f.startsWith("worker/") && extname(f) && existsSync(join(ROOT, f)));
+      if (hit && !inputs.has(hit)) { inputs.add(hit); follow(hit); }
+    }
+  };
+  git("ls-files", "web/src", ":(exclude)web/src/tests").stdout.split("\n").filter((f) => /\.tsx?$/.test(f) && existsSync(join(ROOT, f))).forEach(follow);
+  return [...inputs];
+}
+const liveEntry = await liveFetch(API_ORIGIN + "/").then((r) => r.text())
+  .then((html) => html.match(/assets\/(index-[^"]+\.js)/)?.[1], () => null);
+const hashes = `live=${liveEntry} local=${entryJs}`;
+const inputsDiff = git("diff", "--quiet", LIVE_REF, "--", ...bundleInputs()).status; // 0 same, 1 differs, else unknown ref
+if (!liveEntry) {
+  skip("live entry hash == booted dist", "origin unreachable, or no entry asset in its HTML (blocked/challenge)");
+} else if (liveEntry !== entryJs.split("/").pop() && inputsDiff === 1) {
+  skip("live entry hash == booted dist", `bundle inputs differ from live commit ${LIVE_REF}, not deployed yet; rerun after the deploy (${hashes})`);
+} else {
+  check("live entry hash == booted dist", liveEntry === entryJs.split("/").pop(),
+    `${hashes}, inputs vs ${LIVE_REF}: ${["same", "changed"][inputsDiff] ?? "unknown (ref not found)"} (VM Chrome cannot egress; hash-identical dist boot is the live evidence)`);
+}
+
+// ---------- 6. Real boot + break it (headless Chrome via CDP) ----------
 // VM Chrome cannot use the egress proxy, so we boot the local prod dist
-// (hash-identical to live when entry assets match, checked below) with
+// (hash-identical to live when entry assets match, checked above) with
 // /api proxied to live. Same evidence standard as the 2026-12-28 audit.
 function findChrome() {
   if (process.env.CHROME_PATH) return process.env.CHROME_PATH;
@@ -310,18 +348,6 @@ await ev("localStorage.clear()");
 
 if (consoleErrors.length) console.log(`note: ${consoleErrors.length} console.error(s): ${consoleErrors.slice(0, 3).join(" | ")}`);
 chrome.kill(); server.close();
-
-// Hash equivalence with live (skip, not fail, when offline)
-try {
-  const live = await (await liveFetch(API_ORIGIN + "/")).text();
-  const liveEntry = live.match(/assets\/(index-[^"]+\.js)/)?.[1];
-  if (!liveEntry) throw new Error("no entry asset in live HTML (blocked/challenge)");
-  check("live entry hash == booted dist", liveEntry === entryJs.split("/").pop(),
-    `live=${liveEntry} local=${entryJs} (VM Chrome cannot egress; hash-identical dist boot is the live evidence)`);
-} catch {
-  console.log("SKIP  live entry hash — origin unreachable from here");
-  results.push({ name: "live entry hash == booted dist", pass: true, evidence: "SKIP: origin unreachable" });
-}
 
 function finish() {
   const failed = results.filter((r) => !r.pass);

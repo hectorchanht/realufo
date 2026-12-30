@@ -33,7 +33,8 @@ red gate blocks the deploy.
 - No pnpm → the script falls back to `web/node_modules/.bin` (tsc + vite).
 - VM Chrome cannot use the egress proxy, so live boot evidence =
   local prod `dist` boot + entry-asset hash identical to live
-  (the gate checks this; offline it reports SKIP, never a silent pass).
+  (the gate checks this; offline or before the deploy it reports SKIP,
+  never a silent pass).
 - API origin unreachable (Cloudflare blocks some CI egress IPs) → the
   gate falls back to the verbatim snapshot in `scripts/verify-fixtures/`
   and marks every affected line `mode=fixture`; live-hash reports SKIP.
@@ -74,7 +75,11 @@ Checklist (all must pass):
       canonical on realufo.org
 - [ ] Red line: social/meta English only — no CJK in head meta,
       manifest, robots (the zh-Hant UI itself is intentional)
-- [ ] Live entry hash == booted dist hash (or explicit SKIP offline)
+- [ ] Live entry hash == booted dist hash. SKIP only when offline, or when
+      the bundle's inputs (`web/` + the `worker/` modules it imports)
+      differ from the live commit (`VERIFY_LIVE_REF`, default
+      `origin/main`): not deployed yet. After the deploy, `git fetch` and
+      rerun; it must then PASS
 
 ## Cleanup
 

@@ -21,6 +21,9 @@ jobs:
         run: python3 .github/dawn-gate/test_name_rule.py
       - name: Dawn Gate allowlist seam tests
         run: python3 -B .github/dawn-gate/test_check.py
+      - name: Verify gate tells "not deployed yet" from "live is wrong"
+        if: always()
+        run: python3 -B .github/dawn-gate/test_live_hash.py
 
   dawn-chrome:
     name: dawn-chrome
