@@ -80,6 +80,9 @@ Checklist (all must pass):
       differ from the live commit (`VERIFY_LIVE_REF`, default
       `origin/main`): not deployed yet. After the deploy, `git fetch` and
       rerun; it must then PASS
+- [ ] After the deploy, a text change is read on the live page as rendered
+      (curl can show pre-rendered HTML up to an hour old):
+      `node scripts/read-live.mjs /pursue "<new text>" --absent "<old text>"`
 
 ## Cleanup
 
