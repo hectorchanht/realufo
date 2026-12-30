@@ -47,7 +47,7 @@ const EVIDENCE = process.env.VERIFY_EVIDENCE_DIR ?? join(ROOT, "verify-evidence"
 mkdirSync(EVIDENCE, { recursive: true });
 
 const results = [];
-let entryJs = "?", entryCss = "?";
+let entryJs = "?", entryCss = "?", chrome = null;
 function check(name, pass, evidence) {
   results.push({ name, pass: Boolean(pass), evidence: String(evidence) });
   console.log(`${pass ? "PASS" : "FAIL"}  ${name} — ${evidence}`);
@@ -152,6 +152,13 @@ try {
 check("war.gov source pinned", record?.source_url?.startsWith("https://www.war.gov/") && record?.archive === "wargov",
   `mode=${apiMode} source_url=${record?.source_url}`);
 
+// From here on a crash is a FAIL with a report, not a bare stack trace.
+process.on("uncaughtException", (e) => {
+  check("gate ran to the end", false, e?.stack ?? e);
+  chrome?.kill();
+  finish();
+});
+
 // ---------- 5. Live bundle ----------
 // A bundle change cannot be live before its deploy, so a mismatch is a SKIP
 // when the bundle's inputs differ from the live commit and a FAIL when they
@@ -230,17 +237,19 @@ const ORIGIN = `http://127.0.0.1:${server.address().port}`;
 const chromePath = findChrome();
 if (!check("chrome available", chromePath, chromePath ?? "set CHROME_PATH")) { server.close(); finish(); }
 const port = 9300 + Math.floor(Math.random() * 500);
-const chrome = spawn(chromePath, ["--headless=new", "--disable-gpu", "--no-sandbox",
+chrome = spawn(chromePath, ["--headless=new", "--disable-gpu", "--no-sandbox",
   `--remote-debugging-port=${port}`, `--user-data-dir=${join(tmpdir(), "realufo-verify-" + stamp)}`,
   "--window-size=390,844", "about:blank"], { stdio: "ignore" });
 let ws;
-for (let i = 0; i < 50 && !ws; i++) {
+for (let i = 0; i < 150 && !ws; i++) { // 30 s: a cold CI runner can need more than 10
   try {
     const t = await (await fetch(`http://127.0.0.1:${port}/json/new?about:blank`, { method: "PUT" })).json();
-    ws = new WebSocket(t.webSocketDebuggerUrl);
-    await new Promise((r, j) => { ws.onopen = r; ws.onerror = j; });
+    const sock = new WebSocket(t.webSocketDebuggerUrl);
+    await new Promise((r, j) => { sock.onopen = r; sock.onerror = j; });
+    ws = sock;
   } catch { await new Promise((r) => setTimeout(r, 200)); }
 }
+if (!ws) throw new Error("Chrome did not open its debugging port within 30 s");
 let msgId = 0; const pending = new Map(); const pageErrors = []; const dialogs = []; const consoleErrors = [];
 ws.onmessage = (m) => {
   const d = JSON.parse(m.data);

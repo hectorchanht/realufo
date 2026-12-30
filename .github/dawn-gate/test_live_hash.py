@@ -53,7 +53,7 @@ def write(root, rel, content):
 
 
 def live_verdict(live_js, change=None, commit=False, ref="live"):
-    """(verdict of the live-hash check, full output). The gate stops at the missing Chrome, after this check."""
+    """(verdict of the live-hash check, full output). The gate crashes at the missing Chrome, after this check."""
     class Live(BaseHTTPRequestHandler):
         def do_GET(self):
             body = (read(RECORD) if self.path.startswith("/api/")
@@ -98,6 +98,9 @@ def live_verdict(live_js, change=None, commit=False, ref="live"):
             run = subprocess.run(["node", "scripts/verify.mjs", "--skip-build"], cwd=root, env=env,
                                  capture_output=True, text=True, encoding="utf-8", timeout=90)
             out = run.stdout + run.stderr
+            report = os.path.join(root, "evidence", "report.md")
+            if os.path.exists(report):
+                out += "\n[report.md]\n" + read(report)
     finally:
         server.shutdown()
         server.server_close()
@@ -137,6 +140,11 @@ class LiveHash(unittest.TestCase):
 
     def test_a_skip_does_not_fail_the_run(self):
         self.assertIn("results.push({ name, pass: true, evidence: `SKIP: ${why}` });", read("scripts/verify.mjs"))
+
+    def test_a_crash_leaves_a_failed_report(self):
+        # The missing Chrome crashes the gate; CI run 52762042603 did so without evidence.
+        _, out = live_verdict(live_js="index-local.js")
+        self.assertIn("| gate ran to the end | FAIL |", out.partition("[report.md]")[2])
 
 
 if __name__ == "__main__":
