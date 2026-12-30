@@ -9,13 +9,14 @@ export function isoDate(mdy: string): string | null {
 }
 
 // All war.gov releases, oldest first: no, ISO date, the raw doc_date strings
-// that map to it, and how many files it holds. `filter` (the archive listing's
+// that map to it, and how many live files it holds (a drop whose files are all
+// still 'pending' is not a release yet: it would show as "0 files"). `filter` (the archive listing's
 // WHERE, minus the release clause itself) narrows the counts to the active
 // filters — used by the faceted /api/records/facets.
 export async function wargovReleases(env: Env, filter?: { where: string[]; bind: unknown[] }) {
   const extra = filter?.where.length ? ` AND ${filter.where.join(" AND ")}` : "";
   const rows = await env.DB.prepare(
-    `SELECT doc_date d, count(*) n FROM records r WHERE r.archive='wargov' AND r.doc_date IS NOT NULL${extra} GROUP BY r.doc_date`
+    `SELECT doc_date d, count(*) n FROM records r WHERE r.archive='wargov' AND r.status='live' AND r.doc_date IS NOT NULL${extra} GROUP BY r.doc_date`
   ).bind(...(filter?.bind ?? [])).all<{ d: string; n: number }>();
   const byDate = new Map<string, { raw: string[]; count: number }>();
   for (const r of rows.results) {

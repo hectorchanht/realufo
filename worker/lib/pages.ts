@@ -47,7 +47,9 @@ import { EXTERNAL_CLIPS, TIER_LABEL, clipEmbedUrl } from "../../web/src/lib/clip
 // noStore: a degraded fallback — served, but never memoized (meta.ts cachedPage).
 // boot: JSON embedded in the page for the SPA's first render (e.g. useFeed's
 // initialData) — real content on first paint, no skeleton flash.
-export type Page = { meta: Omit<MetaInput, "url">; body: string; footer?: Link[]; canonicalPath?: string; noStore?: boolean; boot?: unknown };
+export type Page = { meta: Omit<MetaInput, "url">; body: string; footer?: Link[]; canonicalPath?: string; noStore?: boolean; fresh?: boolean; boot?: unknown };
+// noStore: a degraded fallback, kept out of the page memo. fresh: the loader has its own
+// short cache, so the page skips the one-hour memo and the day-long stale window.
 export type Loader = (env: Env, groups: Record<string, string>, url: URL) => Promise<Page | null>;
 // cacheKey: extra page-HTML memo key derived from the URL. Hub routes paginate
 // via ?page=N, so each page gets its own cached render.
@@ -700,6 +702,7 @@ const releasesPage: Loader = async (env, _g, url) => {
       ],
     },
     body: releasesBody(d),
+    fresh: true, // follows the DB within SERIES_TTL (owner's call 2026-10-25)
   };
 };
 

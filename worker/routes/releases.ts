@@ -13,7 +13,7 @@ import {
   type CountRow, type ReleaseBlock, type ReleaseInfo, type TrackerData,
 } from "../lib/releases";
 
-const SERIES_TTL = 300; // 5 min: dynamic to the DB, without a D1 hit per request
+export const SERIES_TTL = 300; // 5 min: dynamic to the DB, without a D1 hit per request
 export const loadSeries = async (env: Env, origin: string): Promise<ReleaseInfo[]> =>
   (await cachedJson(`${origin}/__releases`, async () => {
     // Both entries are promises before Promise.all sees them: a synchronous

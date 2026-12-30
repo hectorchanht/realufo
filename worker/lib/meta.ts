@@ -106,13 +106,13 @@ const shareCard = () => `${CANONICAL_ORIGIN}/og.png`;
 // page data itself is already colo-cached for an hour — 5 min of edge
 // staleness on related lists is the same trade PAGE_TTL already makes.
 // 404s are never edge-cached: a just-ingested doc must not 404 from cache.
-const htmlResponse = (body: string, status = 200) =>
+const htmlResponse = (body: string, status = 200, fresh = false) =>
   new Response(body, {
     status,
     headers: {
       "content-type": "text/html;charset=utf-8",
       "cache-control":
-        status === 200 ? "public, max-age=0, s-maxage=300, stale-while-revalidate=86400" : "no-store",
+        status !== 200 ? "no-store" : `public, max-age=0, s-maxage=300${fresh ? "" : ", stale-while-revalidate=86400"}`,
     },
   });
 
@@ -142,12 +142,12 @@ const PAGE_TTL = 3600;
 // ponytail: crawlers may see up to 1h-old related lists / replies; humans get
 // fresh data from the SPA's API calls. Purge or shorten PAGE_TTL if that matters.
 async function cachedPage(url: URL, load: () => Promise<Page | null>, cacheSuffix = ""): Promise<Page | null> {
-  // A noStore page (degraded fallback) goes out but isn't cached: returning null
-  // from the memo's loader skips the store.
+  // A noStore or fresh page goes out but isn't cached: returning null from the
+  // memo's loader skips the store.
   let fallback: Page | null = null;
   const page = await cachedJson(`${url.origin}/__page${url.pathname}${cacheSuffix}`, async () => {
     const p = await load();
-    if (p?.noStore) {
+    if (p?.noStore || p?.fresh) {
       fallback = p;
       return null;
     }
@@ -192,7 +192,7 @@ export async function serveWithMeta(req: Request, env: Env): Promise<Response> {
       // Decided here, not in the loader: the page memo is keyed by path, query ignored.
       const robots = url.pathname === "/ask" && url.searchParams.has("q") ? "noindex" : page.meta.robots;
       const out = injectBody(injectMeta(html, { ...page.meta, robots, image, url: canonical, jsonLd }), page.body, page.footer);
-      return htmlResponse(page.boot === undefined ? out : injectBoot(out, page.boot));
+      return htmlResponse(page.boot === undefined ? out : injectBoot(out, page.boot), 200, page.fresh);
     }
     const res = await env.ASSETS.fetch(req);
     if (url.pathname !== "/index.html" && res.headers.get("content-type")?.startsWith("text/html")) return notFound(await res.text(), url);
