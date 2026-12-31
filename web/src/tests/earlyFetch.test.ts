@@ -35,6 +35,13 @@ describe("index.html early fetch", () => {
     expect(src).toContain("__early");
   });
 
+  it("doc chunk preload placeholder is present for the build to fill", () => {
+    // vite.config.ts docPreload replaces this with the Doc chunk graph and
+    // fails the build if it is gone; pin the source side here too.
+    expect(html).toContain("/*__DOC_CHUNKS__*/");
+    expect(html).toContain("modulepreload");
+  });
+
   it("home: bootstrap, hubs, feed", () => {
     expect(run("/").paths).toEqual([...BASE, "/api/feed"]);
   });

@@ -4,6 +4,9 @@
 // diet lands, lower the number in the same change; raising one needs a reason
 // in the commit message naming the user value bought with the kilobytes.
 //
+// 2026-12-31: Doc route went lazy (index.html modulepreloads its chunk graph
+// on /doc/* landings): first 430.8 -> 350.7 KB gz, precache 462.7 -> 382.0;
+// budgets below are measured +2% headroom.
 // Measured 2026-12-28 before the diet: first 460.6 KB gz, precache 897.6 KB gz.
 // After (latin/latin-ext woff2-only fonts + entry-graph-only precache) the
 // budgets below sit just above the new measured size and well below the old.
@@ -11,9 +14,9 @@ import { bundleSize } from "./bundle-size.mjs";
 
 const BUDGETS = {
   // dist/index.html + entry JS/CSS graph (what a first visit downloads to run).
-  firstDownloadGz: 445_000,
+  firstDownloadGz: 358_000,
   // What the service worker precaches on install (entry graph + 2 latin faces).
-  precacheGz: 480_000,
+  precacheGz: 390_000,
 };
 
 const dist = new URL("../dist/", import.meta.url).pathname;

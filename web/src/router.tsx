@@ -5,15 +5,18 @@ import { createBrowserRouter, type RouteObject } from "react-router-dom";
 import { restoreLastRoute } from "./lib/resumeRoute";
 import { AppShell } from "./components/AppShell";
 import Feed from "./screens/Feed";
-import Doc from "./screens/Doc";
 import NotFound from "./screens/NotFound";
 import { RouteError } from "./components/RouteError";
 import type { ComponentType } from "react";
 import type { HubKind } from "./api/types";
 
-// Feed (the landing page) and Doc (where search traffic lands, aacdaa8) ship in
-// the main bundle; every other screen is its own chunk, fetched on first visit,
-// so the homepage doesn't download the map, Ask, Shorts, etc. up front.
+// Feed (the landing page) ships in the main bundle; every other screen is its
+// own chunk, fetched on first visit, so the homepage doesn't download the map,
+// Ask, Shorts, etc. up front. Doc (where search traffic lands) is lazy too
+// since 2026-12-31: it alone was ~80 KB gz of the entry graph. The landing
+// round trip that kept it eager (aacdaa8) is avoided by index.html, which
+// modulepreloads the Doc chunk graph in parallel when the URL is /doc/*
+// (chunk list injected at build time, see vite.config.ts docPreload).
 const screen = (load: () => Promise<{ default: ComponentType }>) => async () => ({
   Component: (await load()).default,
 });
@@ -37,7 +40,7 @@ export const routes: RouteObject[] = [
           { path: "/archive/:country", lazy: screen(() => import("./screens/CountryArchive")) },
           { path: "/ask", lazy: screen(() => import("./screens/Ask")) },
           { path: "/ask/:id", lazy: screen(() => import("./screens/AskShared")) },
-          { path: "/doc/:id", element: <Doc /> },
+          { path: "/doc/:id", lazy: screen(() => import("./screens/Doc")) },
           { path: "/shorts/:id", lazy: screen(() => import("./screens/Shorts")) },
           { path: "/clips", lazy: screen(() => import("./screens/Clips")) },
           { path: "/clips/:id", lazy: screen(() => import("./screens/Clips")) },

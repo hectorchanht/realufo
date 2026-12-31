@@ -64,6 +64,22 @@
         })();
       } catch (e) {}
     </script>
+    <!-- Doc chunk preload: /doc/* is where search traffic lands, so start its
+         lazy chunk graph downloading now, in parallel with the entry bundle,
+         instead of after the router resolves. The list is injected at build
+         time (vite.config.ts docPreload); empty in dev/source. -->
+    <script>
+      try {
+        if (/^\/doc\//.test(location.pathname)) {
+          var docChunks = [];/*__DOC_CHUNKS__*/
+          docChunks.forEach(function (href) {
+            var l = document.createElement("link");
+            l.rel = "modulepreload"; l.href = href;
+            document.head.appendChild(l);
+          });
+        }
+      } catch (e) {}
+    </script>
   <!--dawn-chrome:style-->
 <style data-dawn-chrome="style" data-v="1">
 header.dawn-header[data-dawn-chrome],footer.dawn-footer[data-dawn-chrome]{box-sizing:border-box;display:block;position:relative;width:100%;max-width:none;min-height:0;margin:0;padding:14px var(--dawn-pad,20px);background:var(--dawn-bg,transparent);color:inherit;font:inherit;border:0;flex:none}

@@ -34,9 +34,39 @@ const dawnChromeStyle = (): Plugin => ({
   },
 })
 
+
+// Injects the Doc screen's chunk graph into index.html's preload script
+// (placeholder /*__DOC_CHUNKS__*/), so a /doc/* landing modulepreloads it in
+// parallel with the entry bundle. Fails the build if the chunk or the
+// placeholder is missing — a silent miss would re-add the landing round trip
+// Doc was kept eager for (aacdaa8) with nobody noticing.
+const docPreload = (): Plugin => ({
+  name: 'doc-chunk-preload',
+  apply: 'build',
+  transformIndexHtml: {
+    order: 'post',
+    handler(html, ctx) {
+      const chunks = Object.values(ctx.bundle ?? {}).filter((c) => c.type === 'chunk')
+      const doc = chunks.find((c) => c.facadeModuleId?.endsWith('/screens/Doc.tsx'))
+      if (!doc) throw new Error('doc-chunk-preload: Doc chunk not found in bundle')
+      const byName = new Map(chunks.map((c) => [c.fileName, c]))
+      const files = new Set<string>()
+      const walk = (name: string) => {
+        if (files.has(name)) return
+        files.add(name)
+        byName.get(name)?.imports.forEach(walk)
+      }
+      walk(doc.fileName)
+      const list = JSON.stringify([...files].map((f) => '/' + f))
+      if (!html.includes('/*__DOC_CHUNKS__*/')) throw new Error('doc-chunk-preload: placeholder missing in index.html')
+      return html.replace('[];/*__DOC_CHUNKS__*/', () => list + ';')
+    },
+  },
+})
+
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), swBuildId(), dawnChromeStyle()],
+  plugins: [react(), swBuildId(), dawnChromeStyle(), docPreload()],
   // String form = file name inside dist/ (default lives in the .vite/ dot-directory).
   build: { manifest: 'asset-manifest.json' },
   server: {
