@@ -1,6 +1,8 @@
-import { describe, it, expect } from "vitest";
+import { env } from "cloudflare:test";
+import { beforeAll, describe, it, expect } from "vitest";
 import { weightedLength, stripLinks, finalize, template, draft, mustContain, FORMATS, HOOKS, facts } from "../lib/xcopy";
 import type { Candidate, PickRecord } from "../lib/xpick";
+import { seedTestDB } from "./helpers";
 
 const record = (over: Partial<PickRecord> = {}): PickRecord => ({
   id: "DOW-UAP-D012", archive: "wargov", kind: "video", title: "Object over Gulf", agency: "Navy",
@@ -245,10 +247,10 @@ describe("facts", () => {
 });
 
 describe("template on real archive data", () => {
+  // Migrations + seed take seconds on a busy host: setup, not part of the test's 5 s budget.
+  beforeAll(() => seedTestDB(env.DB));
+
   it("every seeded record yields a valid pick post", async () => {
-    const { env } = await import("cloudflare:test");
-    const { seedTestDB } = await import("./helpers");
-    await seedTestDB(env.DB);
     const { results } = await env.DB.prepare(
       "SELECT id, archive, kind, title, agency, incident_date, location, summary, NULL duration FROM records"
     ).all<PickRecord>();
