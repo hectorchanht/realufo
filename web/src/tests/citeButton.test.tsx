@@ -1,8 +1,5 @@
-// CiteButton: the modal must be portaled to <body>, not rendered inside the
-// screen. Doc/Case screens run a filling `fadeup` enter animation, which makes
-// the screen div a containing block for position:fixed descendants — an
-// inline modal then sizes to the whole article height and its card lands
-// below the viewport, leaving only the dim visible (2026-10-07 report).
+// CiteButton: the modal is the kit Dialog, portaled to <body> so taps and swipes
+// in it stay out of the doc screen's touch handlers.
 import { describe, it, expect, beforeEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { OverlayProvider } from "../overlays/OverlayProvider";
@@ -36,8 +33,6 @@ describe("CiteButton modal", () => {
     const container = setup();
     const dialog = openModal();
     expect(document.body.contains(dialog)).toBe(true);
-    // The regression: the dialog must NOT be a descendant of the screen div,
-    // otherwise fixed inset-0 measures the article height, not the viewport.
     expect(container.contains(dialog)).toBe(false);
     expect(dialog.parentElement).toBe(document.body);
   });
@@ -55,7 +50,9 @@ describe("CiteButton modal", () => {
   it("closes on backdrop tap and on Escape", () => {
     setup();
     let dialog = openModal();
-    fireEvent.click(dialog); // backdrop (outer div) click
+    fireEvent.click(dialog.querySelector("h2")!); // inside the card: stays
+    expect(dialog).toBeInTheDocument();
+    fireEvent.click(dialog.querySelector(".place-items-center")!); // the dim
     expect(screen.queryByRole("dialog", { name: "Cite this record" })).toBeNull();
 
     dialog = openModal();
@@ -63,17 +60,17 @@ describe("CiteButton modal", () => {
     expect(screen.queryByRole("dialog", { name: "Cite this record" })).toBeNull();
 
     openModal();
-    fireEvent.keyDown(window, { key: "Escape" });
+    fireEvent.keyDown(document.body, { key: "Escape" });
     expect(screen.queryByRole("dialog", { name: "Cite this record" })).toBeNull();
   });
 
   it("Escape does not trigger Doc's global Esc-leaves-the-file navigation", () => {
     // Doc.tsx registers a bubble-phase window keydown: Esc -> goBack(). The
-    // modal's capture-phase handler must claim the key first so the page
+    // kit claims the key on document, before window, so the page
     // doesn't navigate to /archive as the modal closes.
     const navigated: string[] = [];
     const docKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") navigated.push("/archive");
+      if (e.key === "Escape" && !e.defaultPrevented) navigated.push("/archive");
     };
     window.addEventListener("keydown", docKey); // bubble, like Doc
     try {

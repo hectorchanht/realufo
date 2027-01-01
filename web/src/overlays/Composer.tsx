@@ -19,13 +19,13 @@ import { Button, IconButton, TextArea, TextInput } from "@astryxdesign/core";
 import { ImagePlus, BellRing, X, Send, Minus, Heart, HelpCircle, Microscope, ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import AstryxScope from "../components/AstryxScope";
+import { Modal } from "../components/Modal";
 import { useNavigate } from "react-router-dom";
 import { appealModeration, useAddComment, useAddCaseComment, useCreateThread, useReply } from "../api/queries";
 import { ApiError, QueuedError } from "../api/client";
 import { moderationReasonOf, moderationStateOf, type ModTargetType, type ModerationNotice, type Stance } from "../api/types";
 import { useOverlay, type ComposerMode } from "./OverlayProvider";
 import { useLang } from "../lib/lang";
-import { useModal } from "../lib/useModal";
 
 type StanceValue = NonNullable<Stance>;
 
@@ -97,8 +97,6 @@ export function Composer() {
   const lightboxSrc = lightbox === null ? null : (lightboxItems[lightbox] ?? null);
 
   const sheetRef = useRef<HTMLDivElement | null>(null);
-  const rootRef = useRef<HTMLDivElement | null>(null);
-  useModal(rootRef, !!composer);
   const dragRef = useRef<{ startY: number; dragging: boolean }>({ startY: 0, dragging: false });
 
   // In-flight guard: without this, double-tapping POST before onSuccess
@@ -108,18 +106,8 @@ export function Composer() {
   const closeComposer = () => {
     if (!busy) closeSheet();
   };
-  // Esc is ours, not OverlayHost's: lightbox first, then the guarded close.
-  const escRef = useRef<() => void>(() => {});
-  escRef.current = () => (lightbox !== null ? setLightbox(null) : closeComposer());
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      e.preventDefault();
-      escRef.current();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  // Esc: lightbox first, then the guarded close.
+  const onEscape = () => (lightbox !== null ? setLightbox(null) : closeComposer());
 
   if (!composer) return null;
 
@@ -281,7 +269,7 @@ export function Composer() {
   const asLabel = handle.trim() || "Anonymous"; // prototype line 645
 
   return (
-    <div ref={rootRef} role="dialog" aria-modal="true" aria-label={HEADLINES[composer.mode].toLowerCase()} className="fixed inset-0 z-[80] animate-[fadein_.2s_ease]" data-composer>
+    <Modal label={HEADLINES[composer.mode].toLowerCase()} onClose={onEscape} data-composer>
       <div
         onClick={closeComposer}
         aria-hidden="true"
@@ -558,7 +546,7 @@ export function Composer() {
           </div>
         </div>
       )}
-    </div>
+    </Modal>
   );
 }
 

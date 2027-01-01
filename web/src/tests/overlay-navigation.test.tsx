@@ -13,7 +13,7 @@
 // with a real useNavigate, and a new-thread submit actually navigates.
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router-dom";
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import { OverlayProvider, OverlayHost, useOverlay } from "../overlays/OverlayProvider";
 
 // Mock only the data mutations (no network); react-router navigation is REAL.
@@ -58,7 +58,7 @@ describe("overlay navigation — Composer must render inside the router", () => 
     // real — this line throws (and the test fails) if OverlayHost/Composer is
     // ever placed outside a <Router> again.
     fireEvent.click(screen.getByText("open composer"));
-    expect(screen.getByText("NEW THREAD")).toBeInTheDocument();
+    expect(await screen.findByText("NEW THREAD")).toBeInTheDocument();
 
     fireEvent.change(screen.getByPlaceholderText("Say your piece. Keep it sourced."), {
       target: { value: "a real theory worth its own thread" },
@@ -70,6 +70,9 @@ describe("overlay navigation — Composer must render inside the router", () => 
 });
 
 describe("overlay navigation — browser Back closes the open overlay", () => {
+  // closing a composer pops history a task later: let the last test's pop land first
+  beforeEach(() => new Promise<void>((r) => setTimeout(r, 10)));
+
   function renderAt(path: string) {
     render(
       <OverlayProvider>
@@ -85,7 +88,7 @@ describe("overlay navigation — browser Back closes the open overlay", () => {
   it("Back closes the composer instead of leaving the page", async () => {
     renderAt("/board/uap");
     fireEvent.click(screen.getByText("open composer"));
-    expect(screen.getByText("NEW THREAD")).toBeInTheDocument();
+    expect(await screen.findByText("NEW THREAD")).toBeInTheDocument();
 
     window.history.back();
 
@@ -98,7 +101,7 @@ describe("overlay navigation — browser Back closes the open overlay", () => {
     fireEvent.click(screen.getByText("open composer"));
     expect(window.history.state?.overlay).toBe(true);
 
-    fireEvent.click(screen.getByLabelText("Close composer"));
+    fireEvent.click(await screen.findByLabelText("Close composer"));
 
     await waitFor(() => expect(window.history.state?.overlay).toBeFalsy());
   });

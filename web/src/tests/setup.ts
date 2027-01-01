@@ -20,3 +20,12 @@ const dom = (globalThis as unknown as { jsdom?: { window: Window } }).jsdom?.win
 for (const k of ["localStorage", "sessionStorage"] as const) {
   if (dom && !globalThis[k]) Object.defineProperty(globalThis, k, { value: dom[k], configurable: true, writable: true });
 }
+
+// jsdom has no showModal/close: open and shut the kit Dialog here. Focus, inertness and the
+// top layer are the browser's; e2e/kit-controls.test.mjs checks those in Chrome.
+HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
+  this.setAttribute("open", "");
+};
+HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
+  this.removeAttribute("open");
+};

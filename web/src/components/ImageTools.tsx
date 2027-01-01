@@ -519,7 +519,7 @@ export function LensLayer({
           >
             {children(hit)}
           </div>,
-          document.body,
+          ref.current?.closest("dialog") ?? document.body, // the full-screen viewer covers <body>
         )}
     </div>
   );

@@ -35,6 +35,7 @@ import { useParams, useSearchParams } from "react-router-dom";
 import { BOARD_SORTS, parseBoardSort, sortThreads } from "../lib/inlineMedia";
 import { useBoardThreads, useBootstrap } from "../api/queries";
 import { ThreadRow } from "../components/ThreadRow";
+import { ViewTabs } from "../components/ViewTabs";
 import { useOverlay } from "../overlays/OverlayProvider";
 import { useSetPageTitle } from "../lib/pageTitle";
 import { Skeleton } from "../components/Skeleton";
@@ -115,23 +116,18 @@ export function Board() {
       </div>
 
       {/* sort pills — hot/new/top (URL=state) */}
-      <div className="mb-3 flex gap-2" role="tablist" aria-label="sort threads">
-        {BOARD_SORTS.map((s) => (
-          <button
-            key={s}
-            type="button"
-            role="tab"
-            aria-selected={sort === s}
-            data-sort={s}
-            onClick={() => setSearchParams(s === "hot" ? {} : { sort: s }, { replace: true })}
-            className="btn btn-sort"
-          >
-            {s}
-          </button>
-        ))}
-      </div>
+      <ViewTabs
+        label="sort threads"
+        value={sort}
+        options={BOARD_SORTS.map((s) => [s, s] as const)}
+        onChange={(s) => setSearchParams(s === "hot" ? {} : { sort: s }, { replace: true })}
+        panelId="board-threads"
+        look="btn btn-sort"
+        className="mb-3"
+      />
 
       {/* thread list — prototype lines 243-253 */}
+      <div id="board-threads" role="tabpanel" aria-label={`${sort} threads`}>
       {threadsLoading ? (
         <Skeleton rows={4} h={136} />
       ) : (
@@ -146,6 +142,7 @@ export function Board() {
           )}
         </div>
       )}
+      </div>
     </div>
   );
 }

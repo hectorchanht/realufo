@@ -34,3 +34,5 @@ jobs:
       # Poteto budget gate: build fails over first-download / precache budget
       # (web/scripts/check-bundle-budget.mjs).
       - run: pnpm -C web build
+      # Dialogs, tabs and the help panel in real Chrome, on the build above.
+      - run: pnpm -C web test:e2e

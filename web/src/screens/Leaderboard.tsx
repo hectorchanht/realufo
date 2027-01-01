@@ -9,6 +9,7 @@ import { useSetPageTitle } from "../lib/pageTitle";
 import { useLang } from "../lib/lang";
 import { DocCard } from "../components/DocCard";
 import { Skeleton } from "../components/Skeleton";
+import { ViewTabs } from "../components/ViewTabs";
 import { LoadError } from "../components/LoadError";
 
 type Win = "week" | "month";
@@ -35,20 +36,17 @@ export default function Leaderboard() {
       <p className="mb-4 mt-1 text-[13.5px] leading-[1.6] text-dim">{t("leaderboard.subtitle")}</p>
 
       {/* window tabs */}
-      <div className="mb-4 flex gap-2" role="tablist" aria-label={t("leaderboard.title")}>
-        {TABS.map((k) => (
-          <button
-            key={k}
-            role="tab"
-            aria-selected={win === k}
-            onClick={() => setWin(k)}
-            className="btn btn-tab"
-          >
-            {t(`leaderboard.${k}`)}
-          </button>
-        ))}
-      </div>
+      <ViewTabs
+        label={t("leaderboard.title")}
+        value={win}
+        options={TABS.map((k) => [k, t(`leaderboard.${k}`)] as const)}
+        onChange={setWin}
+        panelId="leaderboard-list"
+        look="btn btn-tab"
+        className="mb-4"
+      />
 
+      <div id="leaderboard-list" role="tabpanel" aria-label={t(`leaderboard.${win}`)}>
       {isLoading && !data ? (
         <Skeleton rows={6} h={120} />
       ) : !data ? (
@@ -81,6 +79,7 @@ export default function Leaderboard() {
           ))}
         </div>
       )}
+      </div>
     </div>
   );
 }

@@ -13,9 +13,9 @@
 // state fields `composer`/`viewer`/`toast` (lines 472-474), the
 // open/close actions (lines 487-497), and the 1900ms toast auto-dismiss
 // (line 495: `setTimeout(()=>this.setState({toast:null}),1900)`).
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Composer } from "./Composer";
-import { MediaViewer } from "./MediaViewer";
+import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import { useTopModal } from "../lib/topModal";
 import { Toast, type ToastAction } from "./Toast";
 import { outboxMessage, type OutboxEvent } from "../lib/outbox";
 
@@ -162,6 +162,27 @@ export function useOverlay(): OverlayContextValue {
   return ctx;
 }
 
+// Both overlays open on a tap, so they (and the kit Dialog under them) stay out of
+// the first download: fetched once the page has settled, or on the tap itself.
+const loadComposer = () => import("./Composer");
+const loadViewer = () => import("./MediaViewer");
+const PRELOAD_MS = 1500;
+
+// The chunk would not load (offline, or a deploy replaced it): say so, keep the page.
+function LoadFailed() {
+  const { closeComposer, closeViewer, composer, toast } = useOverlay();
+  useEffect(() => {
+    toast("Could not open — check your connection and reload");
+    (composer ? closeComposer : closeViewer)();
+    // once, on mount
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return null;
+}
+const failed = () => ({ default: LoadFailed });
+const Composer = lazy(() => loadComposer().catch(failed));
+const MediaViewer = lazy(() => loadViewer().catch(failed));
+
 /**
  * Renders whichever overlay is currently active (at most one of
  * Composer/MediaViewer at a time — mirrors the prototype's
@@ -169,7 +190,16 @@ export function useOverlay(): OverlayContextValue {
  * tree (AppShell) so the Composer's useNavigate() has a <Router> ancestor.
  */
 export function OverlayHost() {
-  const { composer, viewer, toastMsg, toastAction, closeViewer, toast } = useOverlay();
+  const { composer, viewer, toastMsg, toastAction, toast } = useOverlay();
+  const top = useTopModal();
+
+  useEffect(() => {
+    const t = setTimeout(() => {
+      loadComposer().catch(() => {});
+      loadViewer().catch(() => {});
+    }, PRELOAD_MS);
+    return () => clearTimeout(t);
+  }, []);
 
   // Offline outbox (lib/outbox.ts): "saved offline" and "N sent / couldn't post" toasts.
   useEffect(() => {
@@ -178,22 +208,16 @@ export function OverlayHost() {
     return () => window.removeEventListener("outbox", on);
   }, [toast]);
 
-  // Esc closes the viewer. The Composer handles its own Esc (lightbox first,
-  // and never mid-send), so it is skipped here.
-  useEffect(() => {
-    if (composer || !viewer) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") closeViewer();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [composer, viewer, closeViewer]);
-
   return (
     <>
-      {composer && <Composer />}
-      {viewer && <MediaViewer />}
-      <Toast message={toastMsg} action={toastAction} />
+      <Suspense fallback={null}>
+        {composer && <Composer />}
+        {viewer && <MediaViewer />}
+      </Suspense>
+      {/* A modal covers and disables the page's toast, so an open one shows it itself. The page's
+          live region stays mounted: a message sent as the modal closes is still announced. */}
+      <Toast message={top ? null : toastMsg} action={toastAction} />
+      {top && createPortal(<Toast message={toastMsg} action={toastAction} />, top)}
     </>
   );
 }

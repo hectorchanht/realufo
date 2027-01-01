@@ -4,23 +4,20 @@ import { useEffect, useRef } from "react";
 import type { MouseEvent } from "react";
 import { X } from "lucide-react";
 import { useOverlay } from "./OverlayProvider";
+import { Modal } from "../components/Modal";
 import { ZoomLens } from "../components/ImageTools";
 import { DEFAULT_VIEW, pointToUV } from "../lib/mediaView";
 import { useMediaQuery } from "../lib/useMediaQuery";
-import { useModal } from "../lib/useModal";
 
 export function MediaViewer() {
   const { viewer, closeViewer } = useOverlay();
   const imgRef = useRef<HTMLImageElement>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const finePointer = useMediaQuery("(hover: hover) and (pointer: fine)");
-  const rootRef = useRef<HTMLDivElement>(null);
-  useModal(rootRef, !!viewer);
 
   // Viewer-video shortcuts (YouTube convention). The Doc's keys are ALL off
   // while an overlay is open (Doc.tsx + VideoTransport skip when viewer is
-  // set), so F / L / ← / → are conflict-free here; Esc stays with the overlay
-  // host, which closes the viewer.
+  // set), so F / L / ← / → are conflict-free here; Esc is the Modal's.
   useEffect(() => {
     if (viewer?.kind !== "video") return;
     const onKey = (e: KeyboardEvent) => {
@@ -69,19 +66,10 @@ export function MediaViewer() {
   }
 
   return (
-    // focus lands on the dialog itself (data-autofocus), not the close X: Space
-    // must stay play/pause, not "close"
-    <div
-      ref={rootRef}
-      role="dialog"
-      aria-modal="true"
-      aria-label={viewer.label || "Media viewer"}
-      tabIndex={-1}
-      data-autofocus
-      className="fixed inset-0 z-[70] flex animate-[fadein_.2s_ease] flex-col outline-none"
-      style={{ background: "rgba(0,0,0,.94)" }}
-      data-media-viewer
-    >
+    <Modal label={viewer.label || "Media viewer"} onClose={closeViewer} data-media-viewer>
+    {/* focus lands here (data-autofocus), not on the close X: Space must stay
+        play/pause, not "close" */}
+    <div tabIndex={-1} data-autofocus className="flex h-full flex-col outline-none" style={{ background: "rgba(0,0,0,.94)" }}>
       <div className="flex flex-none items-center gap-2 px-4 py-4">
         <span className="flex-1 truncate font-mono text-[11px] text-dim">{viewer.label}</span>
         <button
@@ -157,6 +145,7 @@ export function MediaViewer() {
         </div>
       )}
     </div>
+    </Modal>
   );
 }
 

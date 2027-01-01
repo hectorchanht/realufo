@@ -444,7 +444,7 @@ export function Doc() {
   }
 
   // Keyboard nav while viewing a file: ← / → flip through the list, Esc leaves.
-  // Ignored while an overlay is open (Esc closes it instead, see OverlayHost)
+  // Ignored while an overlay is open (Esc closes it instead, see Modal)
   // or while typing in a field.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -452,7 +452,7 @@ export function Doc() {
       const el = document.activeElement as HTMLElement | null;
       if (el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.isContentEditable)) return;
       // a focused control owns its keys (slider arrows, open popover's Esc, …)
-      if (el?.closest?.("[role=slider], video, audio, select, [role=dialog], [aria-expanded=true]")) return;
+      if (el?.closest?.("[role=slider], video, audio, select, dialog, [aria-expanded=true]")) return;
       if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
         e.preventDefault();
         const href = e.key === "ArrowRight" ? nextHref : prevHref;

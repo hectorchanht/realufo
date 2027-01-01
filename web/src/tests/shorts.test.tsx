@@ -162,7 +162,7 @@ describe("Shorts player", () => {
     fireEvent.click(within(sheet).getByRole("button", { name: /add a comment/i }));
     await waitFor(() => expect(document.querySelector("[data-composer]")).toBeInTheDocument());
     expect(container).not.toHaveAttribute("inert");
-    fireEvent.keyDown(window, { key: "Escape" }); // composer's, not the player's
+    fireEvent.keyDown(document.body, { key: "Escape" }); // composer's, not the player's
     expect(document.querySelector("[data-screen=shorts]")).toBeInTheDocument();
   });
 
@@ -172,16 +172,19 @@ describe("Shorts player", () => {
     try {
       const { container } = renderAppAt("/shorts/A-1");
       fireEvent.click(await screen.findByRole("button", { name: "Comments" }));
-      const open = () => fireEvent.click(screen.getByRole("button", { name: "open attached image" }));
-      open();
+      const open = async () => {
+        fireEvent.click(screen.getByRole("button", { name: "open attached image" }));
+        await waitFor(() => expect(document.querySelector("[data-media-viewer]")).toBeInTheDocument());
+      };
+      await open();
       const viewer = document.querySelector("[data-media-viewer]")!;
-      expect(viewer).toBeInTheDocument();
       expect(container).not.toHaveAttribute("inert");
       fireEvent.click(viewer.querySelector("img")!.parentElement!.parentElement!); // the backdrop
       expect(document.querySelector("[data-media-viewer]")).toBeNull();
       expect(container).toHaveAttribute("inert");
-      open();
-      fireEvent.keyDown(window, { key: "Escape" }); // the viewer's, not the player's or the sheet's
+      await new Promise((r) => setTimeout(r, 10)); // the closed viewer's history pop
+      await open();
+      fireEvent.keyDown(document.body, { key: "Escape" }); // the viewer's, not the player's or the sheet's
       expect(document.querySelector("[data-media-viewer]")).toBeNull();
       expect(screen.getByRole("dialog", { name: "Comments" })).toBeInTheDocument();
     } finally {

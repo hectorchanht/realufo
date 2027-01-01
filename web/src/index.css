@@ -45,6 +45,29 @@
   }
 }
 
+/* components/Modal: the kit Dialog as a bare full-view layer. Unlayered, so it beats the kit's
+   sheet; the type comes from the app, not from the kit's text reset. */
+.modal.modal {
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  animation: fadein 0.2s ease;
+}
+.modal::backdrop {
+  background: none;
+}
+
+/* components/ViewTabs: the kit tabs wear a .btn look, so the kit's own underline and hover fill go. */
+.view-tabs > [role="tablist"] {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.view-tabs :is(.astryx-tab-indicator, [role="tab"] > span[aria-hidden="true"]) {
+  display: none;
+}
+
 /* The one button source. A <button> wears `btn` plus one variant; utilities on it only place it
    (margin, float, position, width). New look = a new variant here, not utilities in the component.
    Guarded by tests/buttons.test.tsx and the fleet lint (T36). */
@@ -78,6 +101,13 @@
   .btn-tab[aria-selected="true"] {
     @apply border-signal text-ink;
     background-color: color-mix(in srgb, var(--signal) 12%, transparent);
+  }
+  /* citation format (role=tab) */
+  .btn-format {
+    @apply rounded-full border-0 px-4 py-2 font-mono text-[12px] text-dim transition hover:bg-surface hover:text-ink;
+  }
+  .btn-format[aria-selected="true"] {
+    @apply bg-signal text-on-signal;
   }
   /* sort order (role=tab) */
   .btn-sort {

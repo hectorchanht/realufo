@@ -46,7 +46,7 @@ export function MoreMenu({ items, activeTab, sheet = false }: { items: NavItem[]
     else alert("Not a RealUFO ID file.");
   };
 
-  useDismiss(open, () => setOpen(false), refs.domReference, refs.floating);
+  useDismiss(open, () => setOpen(false), refs.reference, refs.floating);
 
   const list = (
     <nav

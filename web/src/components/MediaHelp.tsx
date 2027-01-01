@@ -1,8 +1,11 @@
 // "How to use" panel for the Doc media tools: every tool, grouped by what a
 // visitor wants to do, in plain words, with its key (mouse + keyboard) or its
 // gesture (touch screens). Rows for the other kind of file are left out.
-// Hover shows it; a click pins it open (outside click / Esc closes).
-import { useEffect, useId, useRef, useState } from "react";
+// Hover or keyboard focus shows it; a click pins it open (outside click / Esc closes).
+// Floating UI does all of that, not the kit Tooltip: this is a long scrolling panel,
+// and a tooltip is a short line of text.
+import { useId, useState } from "react";
+import { useClick, useDismiss, useFloating, useFocus, useHover, useInteractions } from "@floating-ui/react";
 import {
   Activity,
   ArrowLeftRight,
@@ -45,7 +48,7 @@ import {
 import type { LucideIcon } from "lucide-react";
 import { chip, ico, off, on } from "./ImageTools";
 import { DeskLabel } from "./console/DeskLabel";
-import { useAnchored } from "../lib/useAnchored";
+import { anchored } from "../lib/useAnchored";
 
 type Kind = "image" | "video";
 interface Row {
@@ -147,35 +150,21 @@ const HELP: { title: string; only?: Kind; rows: Row[] }[] = [
 
 export function MediaHelp({ media, touch }: { media: Kind; touch: boolean }) {
   const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLSpanElement>(null);
   const id = useId();
-  const { refs, style } = useAnchored("bottom-start", 0);
-  useEffect(() => {
-    if (!open) return;
-    const onDown = (e: PointerEvent) => {
-      if (!ref.current?.contains(e.target as Node)) setOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      // claim it: Doc's window handler treats Esc as "leave the file"
-      e.preventDefault();
-      e.stopPropagation();
-      setOpen(false);
-    };
-    document.addEventListener("pointerdown", onDown);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("pointerdown", onDown);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [open]);
+  const { refs, floatingStyles, context } = useFloating({ ...anchored("bottom-start", 0), open, onOpenChange: setOpen });
+  const { getReferenceProps, getFloatingProps } = useInteractions([
+    useHover(context, { mouseOnly: true, delay: { close: 100 } }),
+    useFocus(context),
+    useClick(context),
+    useDismiss(context), // claims Escape: Doc's window handler treats it as "leave the file"
+  ]);
 
   const groups = HELP.filter((g) => !g.only || g.only === media)
     .map((g) => ({ ...g, rows: g.rows.filter((r) => (!r.only || r.only === media) && !(touch && r.keyboardOnly)) }))
     .filter((g) => g.rows.length);
 
   return (
-    <span ref={ref} className="group">
+    <span>
       <button
         ref={refs.setReference}
         type="button"
@@ -183,7 +172,7 @@ export function MediaHelp({ media, touch }: { media: Kind; touch: boolean }) {
         aria-expanded={open}
         aria-controls={id}
         title="How to use"
-        onClick={() => setOpen(!open)}
+        {...getReferenceProps()}
         className={`${chip} ${open ? on : off}`}
       >
         <CircleHelp {...ico} />
@@ -193,10 +182,12 @@ export function MediaHelp({ media, touch }: { media: Kind; touch: boolean }) {
       <div
         ref={refs.setFloating}
         id={id}
-        role="tooltip"
+        role="group"
+        aria-label="How to use the media tools"
         data-popup
-        style={style}
-        className={`z-30 w-[min(640px,calc(100vw-16px))] py-2 ${open ? "block" : "hidden group-hover:block group-focus-within:block"}`}
+        style={floatingStyles}
+        {...getFloatingProps()}
+        className={`z-30 w-[min(640px,calc(100vw-16px))] py-2 ${open ? "block" : "hidden"}`}
       >
         <div className="grid max-h-[min(70vh,560px,calc(var(--avail-h,100vh)-16px))] gap-x-6 gap-y-3 overflow-y-auto rounded-xl border border-line2 bg-bg2 p-4 shadow-[0_6px_24px_rgba(0,0,0,.45)] min-[640px]:grid-cols-2">
           {groups.map((g) => (

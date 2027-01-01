@@ -62,8 +62,8 @@ and look — a green report nobody eyeballed is not verification.
 Checklist (all must pass):
 
 - [ ] Build succeeds (includes the bundle-budget gate in `pnpm build`)
-- [ ] Budget: first download ≤ 358 KB gz, SW precache ≤ 390 KB gz
-      (baseline 350.7 / 382.0, 2026-12-31; ratchet down only)
+- [ ] Budget: first download ≤ 322 KB gz, SW precache ≤ 354 KB gz
+      (baseline 317.2 / 348.0, 2026-12-31; ratchet down only)
 - [ ] Boot home + doc page at 390px, screenshots, zero page errors
 - [ ] Break-it: weird search, Escape/back, double-click, old data
 - [ ] Red line: war.gov values verbatim — pinned record's title/date/

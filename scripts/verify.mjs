@@ -30,8 +30,8 @@ const LIVE_REF = process.env.VERIFY_LIVE_REF || "origin/main";
 const SKIP_BUILD = process.argv.includes("--skip-build");
 const FIXTURE = (process.argv.find((a) => a.startsWith("--fixture=")) ?? "").split("=")[1] ?? "";
 const DOC_ID = "CIA-UAP-017"; // wargov record pinned for the value checks
-const BUDGET = { first: 358_000, precache: 390_000 }; // ratchet DOWN only
-const BASELINE = { first: 350.7, precache: 382.0 }; // KB gz, measured 2026-12-31 (Doc route lazy + /doc modulepreload; was 430.8/462.7)
+const BUDGET = { first: 322_000, precache: 354_000 }; // ratchet DOWN only
+const BASELINE = { first: 317.2, precache: 348.0 }; // KB gz, measured 2026-12-31 (overlays load after the page; was 350.4/381.7)
 const UA = { "user-agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36 RealUFO-verify", accept: "application/json,text/html" };
 const liveFetch = async (url) => {
   let last;

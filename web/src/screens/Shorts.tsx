@@ -25,9 +25,9 @@ import { docTitleParts } from "../lib/docTitle";
 import { shareLink } from "../lib/shareLink";
 import { useAutoplayInView } from "../lib/useAutoplayInView";
 import { useSetPageTitle } from "../lib/pageTitle";
+import { Modal } from "../components/Modal";
 import { Skeleton } from "../components/Skeleton";
 import { scrollBehavior } from "../lib/motion";
-import { useModal } from "../lib/useModal";
 
 const DOUBLE_TAP_MS = 250;
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
@@ -118,14 +118,15 @@ function CommentsSheet({ id, onClose, onCount }: { id: string; onClose: () => vo
   const { data, isLoading } = useComments(id);
   const { openComposer } = useOverlay();
   const comments = data?.comments ?? [];
-  const ref = useRef<HTMLDivElement>(null);
-  useModal(ref, true);
   useEffect(() => {
     if (data) onCount(data.comments.length);
   }, [data, onCount]);
   return (
-    <div className="absolute inset-0 z-30 flex flex-col justify-end bg-black/40" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div ref={ref} role="dialog" aria-modal="true" aria-label="Comments" className="flex max-h-[70%] flex-col rounded-t-2xl bg-bg2 text-ink animate-[fadeup_.2s_ease_both]">
+    <Modal label="Comments" onClose={onClose}>
+    <div className="h-full" onClick={(e) => e.target === e.currentTarget && onClose()}>
+    {/* the same 9:16 box as the slide under it */}
+    <div className="mx-auto flex aspect-[9/16] h-full max-w-full flex-col justify-end bg-black/40" onClick={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="flex max-h-[70%] flex-col rounded-t-2xl bg-bg2 text-ink animate-[fadeup_.2s_ease_both]">
         <div className="flex items-center justify-between border-b border-line px-4 py-2">
           <span className="font-mono text-[11px] uppercase tracking-[.8px] text-dim">Comments {data ? comments.length : ""}</span>
           <button type="button" aria-label="Close comments" onClick={onClose} className="grid h-9 w-9 place-items-center rounded-full hover:bg-surface">
@@ -154,6 +155,8 @@ function CommentsSheet({ id, onClose, onCount }: { id: string; onClose: () => vo
         </button>
       </div>
     </div>
+    </div>
+    </Modal>
   );
 }
 
@@ -272,7 +275,7 @@ export default function Shorts() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (overlay || e.metaKey || e.ctrlKey || e.altKey || (e.target as HTMLElement)?.closest?.("input,textarea")) return;
+      if (overlay || sheet || e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || (e.target as HTMLElement)?.closest?.("input,textarea")) return;
       const n = { ArrowDown: 1, j: 1, ArrowUp: -1, k: -1 }[e.key];
       if (n) {
         e.preventDefault();
@@ -284,8 +287,7 @@ export default function Shorts() {
           toggle(v);
         }
       } else if (e.key === "Escape") {
-        if (sheet) setSheet(null);
-        else goBack(navigate, pathname);
+        goBack(navigate, pathname);
       }
     };
     window.addEventListener("keydown", onKey);

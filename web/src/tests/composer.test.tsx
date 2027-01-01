@@ -58,8 +58,9 @@ function renderReopenable(opts: ComposerOpts) {
   );
 }
 
-function renderComposer(opts: ComposerOpts) {
-  return render(
+// The overlay is a lazy chunk: wait for it.
+async function renderComposer(opts: ComposerOpts) {
+  const view = render(
     <MemoryRouter>
       <OverlayProvider>
         <Opener opts={opts} />
@@ -67,9 +68,13 @@ function renderComposer(opts: ComposerOpts) {
       </OverlayProvider>
     </MemoryRouter>,
   );
+  await screen.findByRole("dialog");
+  return view;
 }
 
-beforeEach(() => {
+beforeEach(async () => {
+  // closing a composer pops history a task later: let the last test's pop land first
+  await new Promise((r) => setTimeout(r, 10));
   mockAddCommentMutate.mockReset();
   mockReplyMutate.mockReset();
   mockCreateThreadMutate.mockReset();
@@ -77,16 +82,16 @@ beforeEach(() => {
 });
 
 describe("Composer", () => {
-  it("shows the referencing-file chip and thread-title input for newThread mode with a refLabel", () => {
-    renderComposer({ mode: "newThread", boardId: "uap", refLabel: "cia_report_1978.pdf" });
+  it("shows the referencing-file chip and thread-title input for newThread mode with a refLabel", async () => {
+    await renderComposer({ mode: "newThread", boardId: "uap", refLabel: "cia_report_1978.pdf" });
 
     expect(screen.getByText("REFERENCING FILE")).toBeInTheDocument();
     expect(screen.getByText("cia_report_1978.pdf")).toBeInTheDocument();
     expect(screen.getByPlaceholderText("Thread title")).toBeInTheDocument();
   });
 
-  it("stance row scrolls horizontally; pills never squeeze or clip (Analyst stays reachable on phones)", () => {
-    renderComposer({ mode: "newThread", boardId: "uap" });
+  it("stance row scrolls horizontally; pills never squeeze or clip (Analyst stays reachable on phones)", async () => {
+    await renderComposer({ mode: "newThread", boardId: "uap" });
 
     const row = screen.getByRole("button", { name: /believer/i }).parentElement!;
     expect(row.hasAttribute("data-scroll")).toBe(true);
@@ -102,8 +107,8 @@ describe("Composer", () => {
     }
   });
 
-  it("toasts 'Say something first' and does not submit when the body is empty", () => {
-    renderComposer({ mode: "newThread", boardId: "uap" });
+  it("toasts 'Say something first' and does not submit when the body is empty", async () => {
+    await renderComposer({ mode: "newThread", boardId: "uap" });
 
     fireEvent.click(screen.getByRole("button", { name: /post/i }));
 
@@ -111,8 +116,8 @@ describe("Composer", () => {
     expect(mockCreateThreadMutate).not.toHaveBeenCalled();
   });
 
-  it("submits a filled newThread composer with source_record_id and op_body", () => {
-    renderComposer({
+  it("submits a filled newThread composer with source_record_id and op_body", async () => {
+    await renderComposer({
       mode: "newThread",
       boardId: "uap",
       sourceRecordId: "rec42",
@@ -137,8 +142,8 @@ describe("Composer", () => {
     });
   });
 
-  it("shows a promoted comment's image and sends it as image_ref; ✕ drops it", () => {
-    renderComposer({ mode: "newThread", boardId: "uap", presetBody: "orb", presetImageUrl: "https://cdn/x/abc.png" });
+  it("shows a promoted comment's image and sends it as image_ref; ✕ drops it", async () => {
+    await renderComposer({ mode: "newThread", boardId: "uap", presetBody: "orb", presetImageUrl: "https://cdn/x/abc.png" });
     expect(screen.getByRole("button", { name: "View attached image" }).querySelector("img")).toHaveAttribute(
       "src",
       "https://cdn/x/abc.png",
@@ -152,8 +157,8 @@ describe("Composer", () => {
     expect(mockCreateThreadMutate.mock.calls[0][0].image_ref).toBeUndefined();
   });
 
-  it("sends a picked image file with the reply", () => {
-    renderComposer({ mode: "reply", threadId: "t1" });
+  it("sends a picked image file with the reply", async () => {
+    await renderComposer({ mode: "reply", threadId: "t1" });
     const file = new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], "timeline.png", { type: "image/png" });
     fireEvent.change(screen.getByLabelText(/attach image/i), { target: { files: [file] } });
     expect(screen.getByRole("button", { name: "View attached image 1 of 1" })).toBeInTheDocument();
@@ -162,8 +167,8 @@ describe("Composer", () => {
     expect(mockReplyMutate.mock.calls[0][0]).toMatchObject({ body: "see pic", images: [file] });
   });
 
-  it("attaches up to 4 images, lightbox previews each, posts them all", () => {
-    renderComposer({ mode: "reply", threadId: "t1" });
+  it("attaches up to 4 images, lightbox previews each, posts them all", async () => {
+    await renderComposer({ mode: "reply", threadId: "t1" });
     const files = [0, 1, 2].map((i) => new File([new Uint8Array([i])], `${i}.png`, { type: "image/png" }));
     fireEvent.change(screen.getByLabelText(/attach images/i), { target: { files } });
     expect(screen.getByRole("button", { name: "View attached image 1 of 3" })).toBeInTheDocument();
@@ -182,8 +187,8 @@ describe("Composer", () => {
     expect(mockReplyMutate.mock.calls[0][0]).toMatchObject({ body: "three pics", images: files });
   });
 
-  it("reply mode shows the reply-alert email field and sends it with the reply", () => {
-    renderComposer({ mode: "reply", threadId: "t1" });
+  it("reply mode shows the reply-alert email field and sends it with the reply", async () => {
+    await renderComposer({ mode: "reply", threadId: "t1" });
     expect(screen.getByPlaceholderText(/Email for reply alerts/i)).toBeInTheDocument();
     fireEvent.change(screen.getByPlaceholderText(/Say your piece/i), { target: { value: "quoting you" } });
     fireEvent.change(screen.getByPlaceholderText(/Email for reply alerts/i), { target: { value: " me@Example.com " } });
@@ -192,30 +197,30 @@ describe("Composer", () => {
     expect(mockReplyMutate.mock.calls[0][0]).toMatchObject({ body: "quoting you", notify_email: "me@Example.com" });
   });
 
-  it("reply mode without an email sends no notify_email", () => {
-    renderComposer({ mode: "reply", threadId: "t1" });
+  it("reply mode without an email sends no notify_email", async () => {
+    await renderComposer({ mode: "reply", threadId: "t1" });
     fireEvent.change(screen.getByPlaceholderText(/Say your piece/i), { target: { value: "no email" } });
     fireEvent.click(screen.getByRole("button", { name: /post/i }));
     expect(mockReplyMutate.mock.calls[0][0].notify_email).toBeUndefined();
   });
 
-  it("comment mode (flat record comments) shows no email field", () => {
-    renderComposer({ mode: "comment", recordId: "rec1" });
+  it("comment mode (flat record comments) shows no email field", async () => {
+    await renderComposer({ mode: "comment", recordId: "rec1" });
     expect(screen.queryByPlaceholderText(/Email for reply alerts/i)).not.toBeInTheDocument();
   });
 
-  it("newThread mode sends notify_email for the OP", () => {
-    renderComposer({ mode: "newThread", boardId: "uap" });
+  it("newThread mode sends notify_email for the OP", async () => {
+    await renderComposer({ mode: "newThread", boardId: "uap" });
     fireEvent.change(screen.getByPlaceholderText(/Say your piece/i), { target: { value: "op body" } });
     fireEvent.change(screen.getByPlaceholderText(/Email for reply alerts/i), { target: { value: "op@example.com" } });
     fireEvent.click(screen.getByRole("button", { name: /post/i }));
     expect(mockCreateThreadMutate.mock.calls[0][0]).toMatchObject({ notify_email: "op@example.com" });
   });
 
-  it("previews the picked image; ✕ removes it, frees the blob URL, and posts without it", () => {
+  it("previews the picked image; ✕ removes it, frees the blob URL, and posts without it", async () => {
     const create = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:preview-1");
     const revoke = vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
-    renderComposer({ mode: "reply", threadId: "t1" });
+    await renderComposer({ mode: "reply", threadId: "t1" });
     const file = new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], "timeline.png", { type: "image/png" });
     fireEvent.change(screen.getByLabelText(/attach image/i), { target: { files: [file] } });
     expect(create).toHaveBeenCalledWith(file);
@@ -236,8 +241,8 @@ describe("Composer", () => {
     revoke.mockRestore();
   });
 
-  it("comment mode offers attach image and sends it with the comment", () => {
-    renderComposer({ mode: "comment", recordId: "rec1" });
+  it("comment mode offers attach image and sends it with the comment", async () => {
+    await renderComposer({ mode: "comment", recordId: "rec1" });
     const file = new File([new Uint8Array([1])], "c.png", { type: "image/png" });
     fireEvent.change(screen.getByLabelText(/attach image/i), { target: { files: [file] } });
     fireEvent.change(screen.getByPlaceholderText(/Say your piece/i), { target: { value: "pic read" } });
@@ -245,10 +250,10 @@ describe("Composer", () => {
     expect(mockAddCommentMutate.mock.calls[0][0]).toMatchObject({ body: "pic read", images: [file] });
   });
 
-  it("frees the preview blob URL when the composer closes", () => {
+  it("frees the preview blob URL when the composer closes", async () => {
     vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:preview-2");
     const revoke = vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
-    renderComposer({ mode: "reply", threadId: "t1" });
+    await renderComposer({ mode: "reply", threadId: "t1" });
     const file = new File([new Uint8Array([1])], "a.png", { type: "image/png" });
     fireEvent.change(screen.getByLabelText(/attach image/i), { target: { files: [file] } });
     fireEvent.click(screen.getByRole("button", { name: /close composer/i }));
@@ -256,12 +261,12 @@ describe("Composer", () => {
     vi.restoreAllMocks();
   });
 
-  it("toasts 'slow down — too many posts' when the mutation rejects with a 429 ApiError", () => {
+  it("toasts 'slow down — too many posts' when the mutation rejects with a 429 ApiError", async () => {
     mockCreateThreadMutate.mockImplementation((_vars: unknown, opts?: { onError?: (e: unknown) => void }) => {
       opts?.onError?.(new ApiError(429, "rate limited"));
     });
 
-    renderComposer({ mode: "newThread", boardId: "uap" });
+    await renderComposer({ mode: "newThread", boardId: "uap" });
 
     fireEvent.change(screen.getByPlaceholderText(/Say your piece/i), {
       target: { value: "Body text here" },
@@ -271,9 +276,9 @@ describe("Composer", () => {
     expect(screen.getByText(/slow down — too many posts/i)).toBeInTheDocument();
   });
 
-  it("disables POST and ignores clicks while a mutation is already in flight (no duplicate submit on double-tap)", () => {
+  it("disables POST and ignores clicks while a mutation is already in flight (no duplicate submit on double-tap)", async () => {
     mockCreateThreadPending = true;
-    renderComposer({ mode: "newThread", boardId: "uap" });
+    await renderComposer({ mode: "newThread", boardId: "uap" });
 
     fireEvent.change(screen.getByPlaceholderText(/Say your piece/i), {
       target: { value: "Body text here" },
@@ -289,43 +294,48 @@ describe("Composer", () => {
     expect(mockCreateThreadMutate).not.toHaveBeenCalled();
   });
 
-  it("keeps the draft when dismissed and restores it when the same composer reopens", () => {
+  it("keeps the draft when dismissed and restores it when the same composer reopens", async () => {
     renderReopenable({ mode: "comment", recordId: "draft-1" });
     fireEvent.click(screen.getByText("open composer"));
+    await screen.findByRole("dialog");
     fireEvent.change(screen.getByPlaceholderText(/Say your piece/i), { target: { value: "half-written read" } });
     fireEvent.click(screen.getByRole("button", { name: /close composer/i }));
     expect(screen.queryByPlaceholderText(/Say your piece/i)).toBeNull();
 
     fireEvent.click(screen.getByText("open composer"));
+    await screen.findByRole("dialog");
     expect(screen.getByPlaceholderText(/Say your piece/i)).toHaveValue("half-written read");
   });
 
-  it("a post queued offline closes the composer and drops the draft", () => {
+  it("a post queued offline closes the composer and drops the draft", async () => {
     mockAddCommentMutate.mockImplementation((_v: unknown, o?: { onError?: (e: unknown) => void }) => o?.onError?.(new QueuedError()));
     renderReopenable({ mode: "comment", recordId: "draft-q" });
     fireEvent.click(screen.getByText("open composer"));
+    await screen.findByRole("dialog");
     fireEvent.change(screen.getByPlaceholderText(/Say your piece/i), { target: { value: "offline read" } });
     fireEvent.click(screen.getByRole("button", { name: /post/i }));
     expect(screen.queryByPlaceholderText(/Say your piece/i)).toBeNull();
     expect(screen.queryByText(/Could not post/i)).toBeNull();
 
     fireEvent.click(screen.getByText("open composer"));
+    await screen.findByRole("dialog");
     expect(screen.getByPlaceholderText(/Say your piece/i)).toHaveValue("");
   });
 
-  it("an image post offline says it needs a connection (and keeps the draft)", () => {
+  it("an image post offline says it needs a connection (and keeps the draft)", async () => {
     mockAddCommentMutate.mockImplementation((_v: unknown, o?: { onError?: (e: unknown) => void }) =>
       o?.onError?.(new ApiError(0, "Image posts need a connection")),
     );
     renderReopenable({ mode: "comment", recordId: "draft-img" });
     fireEvent.click(screen.getByText("open composer"));
+    await screen.findByRole("dialog");
     fireEvent.change(screen.getByPlaceholderText(/Say your piece/i), { target: { value: "look at this" } });
     fireEvent.click(screen.getByRole("button", { name: /post/i }));
     expect(screen.getByText(/Image posts need a connection/)).toBeInTheDocument();
     expect(screen.queryByText(/Could not post/i)).toBeNull();
   });
 
-  it("OverlayHost toasts outbox events", () => {
+  it("OverlayHost toasts outbox events", async () => {
     renderReopenable({ mode: "comment", recordId: "draft-t" });
     act(() => {
       window.dispatchEvent(new CustomEvent("outbox", { detail: { sent: 2, failed: [] } }));
@@ -333,41 +343,45 @@ describe("Composer", () => {
     expect(screen.getByText(/2 offline posts sent/)).toBeInTheDocument();
   });
 
-  it("a submitted post clears its draft", () => {
+  it("a submitted post clears its draft", async () => {
     mockAddCommentMutate.mockImplementation((_v: unknown, o?: { onSuccess?: (d: unknown) => void }) => o?.onSuccess?.({ comment: { id: "c1" } }));
     renderReopenable({ mode: "comment", recordId: "draft-2" });
     fireEvent.click(screen.getByText("open composer"));
+    await screen.findByRole("dialog");
     fireEvent.change(screen.getByPlaceholderText(/Say your piece/i), { target: { value: "sent read" } });
     fireEvent.click(screen.getByRole("button", { name: /post/i }));
     expect(mockAddCommentMutate).toHaveBeenCalled();
 
     fireEvent.click(screen.getByText("open composer"));
+    await screen.findByRole("dialog");
     expect(screen.getByPlaceholderText(/Say your piece/i)).toHaveValue("");
   });
 
-  it("a failed post keeps the draft", () => {
+  it("a failed post keeps the draft", async () => {
     mockAddCommentMutate.mockImplementation((_v: unknown, o?: { onError?: (e: unknown) => void }) => o?.onError?.(new Error("net")));
     renderReopenable({ mode: "comment", recordId: "draft-3" });
     fireEvent.click(screen.getByText("open composer"));
+    await screen.findByRole("dialog");
     fireEvent.change(screen.getByPlaceholderText(/Say your piece/i), { target: { value: "unsent read" } });
     fireEvent.click(screen.getByRole("button", { name: /post/i }));
     fireEvent.click(screen.getByRole("button", { name: /close composer/i }));
 
     fireEvent.click(screen.getByText("open composer"));
+    await screen.findByRole("dialog");
     expect(screen.getByPlaceholderText(/Say your piece/i)).toHaveValue("unsent read");
   });
 
-  it("can't be dismissed while a post is sending", () => {
+  it("can't be dismissed while a post is sending", async () => {
     mockCreateThreadPending = true;
-    renderComposer({ mode: "newThread", boardId: "uap" });
+    await renderComposer({ mode: "newThread", boardId: "uap" });
     fireEvent.click(screen.getByRole("button", { name: /close composer/i }));
     expect(screen.getByPlaceholderText(/Say your piece/i)).toBeInTheDocument();
     fireEvent.keyDown(document, { key: "Escape" }); // Esc is guarded the same way
     expect(screen.getByPlaceholderText(/Say your piece/i)).toBeInTheDocument();
   });
 
-  it("Esc closes the attachment lightbox first, then the composer", () => {
-    renderComposer({ mode: "reply", threadId: "t1" });
+  it("Esc closes the attachment lightbox first, then the composer", async () => {
+    await renderComposer({ mode: "reply", threadId: "t1" });
     const files = [new File([new Uint8Array([1])], "a.png", { type: "image/png" })];
     fireEvent.change(screen.getByLabelText(/attach images/i), { target: { files } });
     fireEvent.click(screen.getByRole("button", { name: /View attached image 1/ }));
