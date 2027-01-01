@@ -21,8 +21,15 @@ async function finishBox(b: Box, id: string): Promise<Finished> {
   const s = (await graph(`${b.base}/${id}`, { fields: b.statusField, access_token: b.token }, "GET"))[b.statusField];
   if (s === "IN_PROGRESS") return "processing";
   if (s !== "FINISHED") throw new SocialError(422, `container ${s}`);
-  const r = await graph(`${b.base}/${b.user}/${b.publish}`, { creation_id: id, access_token: b.token });
-  return { remoteId: String(r.id) };
+  try {
+    const r = await graph(`${b.base}/${b.user}/${b.publish}`, { creation_id: id, access_token: b.token });
+    return { remoteId: String(r.id) };
+  } catch (e) {
+    // "Media not found" right after FINISHED: Meta's publish side has not seen the container yet.
+    // Nothing was posted, so try the same container again (the tick gives up after an hour).
+    if (e instanceof SocialError && /"error_subcode"\s*:\s*4279009\b/.test(e.body)) return "processing";
+    throw e;
+  }
 }
 
 export async function boxFlow(b: Box, params: Record<string, string>, ctx: Ctx, path: "media" | "threads"): Promise<Published> {

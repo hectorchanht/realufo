@@ -95,4 +95,18 @@ describe("threads", () => {
     expect(calls[0].body).toContain("media_type=VIDEO");
     expect(calls[0].body).toContain("video_url=");
   });
+  // Release 09 (2026-12-12): the announcement was lost on Threads to this answer, final after one attempt.
+  const NOT_FOUND = '{"error":{"message":"The requested resource does not exist","code":24,"type":"OAuthException","error_subcode":4279009,"is_transient":false}}';
+  it("publish says 'media not found' for a FINISHED container → same container tried again", async () => {
+    fail = { match: "/TU/threads_publish", code: 400, body: NOT_FOUND };
+    const sleep = async () => { fail = null; }; // the container is visible by the next poll
+    expect(await threads.publish(E, P(null), { now: NOW, sleep })).toEqual({ remoteId: "PUB1" });
+    expect(calls.filter((c) => c.url.endsWith("/TU/threads")).length).toBe(1); // one container: no double post
+  });
+  it("still not found after polling → containerId for the next tick; other 400s stay errors", async () => {
+    fail = { match: "/TU/threads_publish", code: 400, body: NOT_FOUND };
+    expect(await threads.publish(E, P(null), ctx)).toEqual({ containerId: "C1" });
+    fail = { match: "/TU/threads_publish", code: 400, body: '{"error":{"code":100,"message":"bad text"}}' };
+    await expect(threads.publish(E, P(null), ctx)).rejects.toMatchObject({ status: 400 });
+  });
 });
