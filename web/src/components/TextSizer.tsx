@@ -11,13 +11,6 @@ import { useDismiss } from "../lib/useDismiss";
 
 // px on purpose: the badge doesn't follow the text size it sets.
 const BADGE = 18;
-const BITE = BADGE / 2 + 2; // badge + a 2px gap
-
-/** Mask style that bites a BITE-radius circle centred at (x, y) out of an element. */
-export function biteMask(x: string, y: string): CSSProperties {
-  const m = `radial-gradient(circle at ${x} ${y}, transparent ${BITE}px, #000 ${BITE + 0.5}px)`;
-  return { maskImage: m, WebkitMaskImage: m };
-}
 
 export function TextSizer({ className = "", iconSize = 17 }: { className?: string; iconSize?: number }) {
   const { textScale, setTextScale } = useTheme();

@@ -56,5 +56,3 @@ export const EFFECTS: EffectDef[] = [
     next: (a) => ({ ...a, sharpen: !a.sharpen }),
   },
 ];
-
-export const effectById = (id: string) => EFFECTS.find((e) => e.id === id);
