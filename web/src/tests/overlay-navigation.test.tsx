@@ -13,7 +13,7 @@
 // with a real useNavigate, and a new-thread submit actually navigates.
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router-dom";
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeAll } from "vitest";
 import { OverlayProvider, OverlayHost, useOverlay } from "../overlays/OverlayProvider";
 
 // Mock only the data mutations (no network); react-router navigation is REAL.
@@ -41,6 +41,11 @@ function LocationProbe() {
   const { pathname } = useLocation();
   return <div data-testid="path">{pathname}</div>;
 }
+
+// The overlays are lazy chunks: load them before the clock of a findBy* starts.
+beforeAll(async () => {
+  await import("../overlays/Composer");
+}, 60_000);
 
 describe("overlay navigation — Composer must render inside the router", () => {
   it("opens the composer and navigates on new-thread submit without crashing", async () => {
@@ -70,9 +75,6 @@ describe("overlay navigation — Composer must render inside the router", () => 
 });
 
 describe("overlay navigation — browser Back closes the open overlay", () => {
-  // closing a composer pops history a task later: let the last test's pop land first
-  beforeEach(() => new Promise<void>((r) => setTimeout(r, 10)));
-
   function renderAt(path: string) {
     render(
       <OverlayProvider>

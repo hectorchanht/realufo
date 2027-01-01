@@ -9,7 +9,7 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "test": "vitest run",
-    "test:e2e": "node --test e2e/"
+    "test:e2e": "node --test e2e/kit-controls.mjs"
   },
   "dependencies": {
     "@astryxdesign/core": "^0.7.17",

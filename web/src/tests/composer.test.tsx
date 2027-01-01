@@ -10,7 +10,7 @@
 // so each test can drive the *real* OverlayProvider/OverlayHost (not a mock
 // of the overlay context itself) — this exercises the actual open/close/toast
 // wiring end-to-end, only the network-touching mutation hooks are stubbed.
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, beforeAll } from "vitest";
 import { render, screen, fireEvent, act } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { useEffect } from "react";
@@ -72,9 +72,12 @@ async function renderComposer(opts: ComposerOpts) {
   return view;
 }
 
-beforeEach(async () => {
-  // closing a composer pops history a task later: let the last test's pop land first
-  await new Promise((r) => setTimeout(r, 10));
+// The overlays are lazy chunks: load them before the clock of a findBy* starts.
+beforeAll(async () => {
+  await import("../overlays/Composer");
+}, 60_000);
+
+beforeEach(() => {
   mockAddCommentMutate.mockReset();
   mockReplyMutate.mockReset();
   mockCreateThreadMutate.mockReset();

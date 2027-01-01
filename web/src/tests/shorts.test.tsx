@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, beforeAll } from "vitest";
 import { screen, fireEvent, act, waitFor, within } from "@testing-library/react";
 import { QueuedError } from "../api/client";
 import type { Short } from "../api/types";
@@ -70,6 +70,12 @@ const clockOn = (v: HTMLVideoElement, duration: number, paused = false) => {
     fireEvent(v, new Event("timeupdate"));
   };
 };
+
+// The overlays are lazy chunks: load them before the clock of a findBy* starts.
+beforeAll(async () => {
+  await import("../overlays/Composer");
+  await import("../overlays/MediaViewer");
+}, 60_000);
 
 describe("Shorts player", () => {
   it("each slide snaps on its own (one swipe = one Short)", async () => {
@@ -182,7 +188,7 @@ describe("Shorts player", () => {
       fireEvent.click(viewer.querySelector("img")!.parentElement!.parentElement!); // the backdrop
       expect(document.querySelector("[data-media-viewer]")).toBeNull();
       expect(container).toHaveAttribute("inert");
-      await new Promise((r) => setTimeout(r, 10)); // the closed viewer's history pop
+      await waitFor(() => expect(window.history.state?.overlay).toBeFalsy()); // the closed viewer's history pop
       await open();
       fireEvent.keyDown(document.body, { key: "Escape" }); // the viewer's, not the player's or the sheet's
       expect(document.querySelector("[data-media-viewer]")).toBeNull();
