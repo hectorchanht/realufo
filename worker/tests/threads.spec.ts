@@ -1,7 +1,7 @@
 import { env } from "cloudflare:test";
 import { describe, it, expect, beforeAll } from "vitest";
 import worker from "../index";
-import { seedTestDB } from "./helpers";
+import { PNG, seedTestDB } from "./helpers";
 
 beforeAll(() => seedTestDB(env.DB));
 const call = (p: string, init?: RequestInit) => worker.fetch(new Request("https://x" + p, init), env as any, {} as any);
@@ -139,7 +139,7 @@ describe("threads", () => {
   it("promoting a comment with an image carries the image over (image_ref)", async () => {
     const f = new FormData();
     f.set("body", "look at this");
-    f.set("image", new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47, 1, 2, 3])], "x.png"));
+    f.set("image", new File([PNG], "x.png"));
     const c: any = await (
       await call("/api/records/CIA-UAP-017/comments", { method: "POST", headers: { "X-Anon-Id": "u2" }, body: f })
     ).json();

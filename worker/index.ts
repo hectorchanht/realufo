@@ -50,6 +50,7 @@ import { createWebhookRoute, getWebhookRoute, deleteWebhookRoute } from "./route
 import { webhookTick } from "./lib/webhooks";
 import { badge, card } from "./routes/embed";
 import { hashAssets, hashBackfillTick } from "./routes/hashbackfill";
+import { pruneRateEvents } from "./lib/ratelimit";
 import { getCountry } from "./routes/country";
 import { eventStatus, eventFlip, eventSocial } from "./routes/event";
 import { getEventState, eventBannerHtml, lightweightHomeHtml, eventCacheControl } from "./lib/eventMode";
@@ -136,7 +137,8 @@ on("DELETE", "/api/v1/webhooks/:id", deleteWebhookRoute);
 // FEATURE_SOCIAL_* gate it). Social failing never affects X.
 async function runTick(env: Env) {
   const logErr = (who: string) => (e: unknown) => console.log(JSON.stringify({ [who]: true, crashed: String(e).slice(0, 300) }));
-  await sweepStuck(env).catch(logErr("gate")); // first, and independent of FEATURE_X
+  await pruneRateEvents(env).catch(logErr("pruneRate")); // privacy page: IP hashes go within two days
+  await sweepStuck(env).catch(logErr("gate")); // early, and independent of FEATURE_X
   await contentTick(env).catch(logErr("contentGate")); // Telegram portal producers: staged records + one short/day
   await tick(env).catch(logErr("xbot"));
   await socialTick(env).catch(logErr("social"));

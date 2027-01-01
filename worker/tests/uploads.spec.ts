@@ -1,16 +1,16 @@
 import { env } from "cloudflare:test";
 import { describe, it, expect, beforeAll } from "vitest";
 import worker from "../index";
-import { seedTestDB } from "./helpers";
+import { PNG, seedTestDB } from "./helpers";
 
 beforeAll(() => seedTestDB(env.DB));
 const call = (p: string, init?: RequestInit) => worker.fetch(new Request("https://x" + p, init), env as any, {} as any);
-const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
+let poster = 0; // a new browser id per post, so the write limit stays out of the way
 const form = (fields: Record<string, string>, bytes: Uint8Array, type = "image/png") => {
   const f = new FormData();
   for (const [k, v] of Object.entries(fields)) f.set(k, v);
   f.set("image", new File([bytes], "x.png", { type }));
-  return call(fields.body ? "/api/threads/t1/posts" : "/api/threads", { method: "POST", headers: { "X-Anon-Id": "up1" }, body: f });
+  return call(fields.body ? "/api/threads/t1/posts" : "/api/threads", { method: "POST", headers: { "X-Anon-Id": "up" + poster++ }, body: f });
 };
 
 describe("image uploads", () => {
@@ -140,6 +140,8 @@ const reachesScan = (b: Uint8Array) => {
   return b[i] === 0xff && b[i + 1] === 0xda;
 };
 const SCAN = cat([0xff, 0xda], be16(8), [1, 1, 0, 0, 63, 0], enc("PIXELS"), [0xff, 0xd9]);
+const JFIF = seg(0xe0, enc("JFIF\0\x01\x01\0\0\x01\0\x01\0\0"));
+const DQT = seg(0xdb, new Uint8Array([0, 1, 2]));
 const jpeg = (le: boolean, orientation = 6) =>
   cat(
     [0xff, 0xd8],
@@ -195,5 +197,103 @@ describe("upload metadata stripping", () => {
     const webp = riff(vp8x(0x10 | 0x08 | 0x04), VP8L, chunk("EXIF", SECRET), chunk("XMP ", SECRET));
     const out = await served(await form({ board: "uap", op_body: "webp" }, webp, "image/webp"));
     expect(out).toEqual(riff(vp8x(0x10), VP8L));
+  });
+
+  it("JPEG: drops comments, C2PA (APP11), multi-picture data, unknown APPn and the JFXX thumbnail", async () => {
+    const extras = [
+      seg(0xfe, SECRET),
+      seg(0xeb, cat(enc("JP\0\x01\0\0\0\x01"), enc("\0\0\0\x20jumbc2pa"), SECRET)),
+      seg(0xe2, cat(enc("MPF\0"), SECRET)),
+      seg(0xe5, SECRET),
+      seg(0xe0, cat(enc("JFXX\0\x10"), SECRET)),
+    ];
+    for (const [k, x] of extras.entries()) {
+      const out = await served(await form({ board: "uap", op_body: "jpg-x" + k }, cat([0xff, 0xd8], JFIF, x, DQT, SCAN), "image/jpeg"));
+      expect(out, "segment " + k).toEqual(cat([0xff, 0xd8], JFIF, DQT, SCAN));
+    }
+  });
+
+  it("JPEG: cuts everything after the end of the image (motion photo film, second picture)", async () => {
+    const film = cat(be32(24), enc("ftypmp42"), SECRET);
+    const out = await served(await form({ board: "uap", op_body: "jpg-tail" }, cat([0xff, 0xd8], JFIF, DQT, SCAN, film), "image/jpeg"));
+    expect(out).toEqual(cat([0xff, 0xd8], JFIF, DQT, SCAN));
+  });
+
+  it("JPEG: drops the small picture inside the JFIF header", async () => {
+    const thumb = seg(0xe0, cat(enc("JFIF\0\x01\x01\0\0\x01\0\x01\x04\x01"), SECRET, [0]));
+    const out = await served(await form({ board: "uap", op_body: "jpg-thumb" }, cat([0xff, 0xd8], thumb, DQT, SCAN), "image/jpeg"));
+    expect(out).toEqual(cat([0xff, 0xd8], JFIF, DQT, SCAN));
+  });
+
+  it("JPEG: keeps the ICC profile and the Adobe colour marker", async () => {
+    const icc = seg(0xe2, cat(enc("ICC_PROFILE\0\x01\x01"), enc("colour")));
+    const adobe = seg(0xee, cat(enc("Adobe"), [0, 100, 0, 0, 0, 0, 2]));
+    const src = cat([0xff, 0xd8], JFIF, icc, adobe, DQT, SCAN);
+    expect(await served(await form({ board: "uap", op_body: "jpg-icc" }, src, "image/jpeg"))).toEqual(src);
+  });
+
+  it("JPEG: progressive file keeps every scan, restart markers and stuffed bytes, drops a comment between scans", async () => {
+    const sos = cat([0xff, 0xda], be16(8), [1, 1, 0, 0, 63, 0]);
+    const scan1 = cat(sos, enc("AB"), [0xff, 0x00], enc("CD"), [0xff, 0xd0], enc("EF"));
+    const dht = seg(0xc4, new Uint8Array([0, 0xff, 0xd9, 1])); // FF D9 inside a table is not the end of the image
+    const scan2 = cat(sos, enc("GH"), [0xff, 0xd9]);
+    const src = cat([0xff, 0xd8], JFIF, DQT, scan1, seg(0xfe, SECRET), dht, scan2);
+    const out = await served(await form({ board: "uap", op_body: "jpg-prog" }, src, "image/jpeg"));
+    expect(out).toEqual(cat([0xff, 0xd8], JFIF, DQT, scan1, dht, scan2));
+  });
+
+  it("PNG: drops unknown chunks, C2PA, timestamps and bytes after IEND; keeps colour and animation", async () => {
+    const chunk = (type: string, data: Uint8Array) => cat(be32(data.length), enc(type), data, [0, 0, 0, 0]);
+    const sig = PNG.slice(0, 8);
+    const keep = (t: string) => chunk(t, enc("x"));
+    const head = [chunk("IHDR", new Uint8Array(13)), keep("iCCP"), keep("gAMA"), keep("acTL"), keep("fcTL")];
+    const body = [keep("IDAT"), keep("fdAT"), chunk("IEND", new Uint8Array())];
+    const png = cat(sig, ...head, chunk("caBX", SECRET), chunk("tIME", SECRET), chunk("prVt", SECRET), ...body, SECRET);
+    expect(await served(await form({ board: "uap", op_body: "png-x" }, png))).toEqual(cat(sig, ...head, ...body));
+  });
+
+  it("WebP: drops unknown chunks (also inside a frame) and bytes after the RIFF end; keeps ICC", async () => {
+    const chunk = (type: string, data: Uint8Array) => cat(enc(type), le32(data.length), data, data.length % 2 ? [0] : []);
+    const riff = (...cs: Uint8Array[]) => {
+      const body = cat(enc("WEBP"), ...cs);
+      return cat(enc("RIFF"), le32(body.length), body);
+    };
+    const vp8x = (flags: number) => chunk("VP8X", new Uint8Array([flags, 0, 0, 0, 0, 0, 0, 0, 0, 0]));
+    const frame = (...cs: Uint8Array[]) => chunk("ANMF", cat(new Uint8Array(16), ...cs));
+    const ICCP = chunk("ICCP", enc("colour"));
+    const ANIM = chunk("ANIM", new Uint8Array(6));
+    const VP8 = chunk("VP8 ", enc("PIXELS"));
+    const webp = cat(
+      riff(vp8x(0x22), ICCP, ANIM, chunk("C2PA", SECRET), frame(VP8, chunk("prVt", SECRET)), chunk("prVt", SECRET)),
+      SECRET,
+    );
+    const out = await served(await form({ board: "uap", op_body: "webp-x" }, webp, "image/webp"));
+    expect(out).toEqual(riff(vp8x(0x22), ICCP, ANIM, frame(VP8)));
+  });
+
+  it("GIF: drops comments, XMP, other extensions and bytes after the trailer; keeps frames, timing and loop", async () => {
+    const sub = (...xs: Uint8Array[]) => cat(...xs.map((x) => cat([x.length], x)), [0]);
+    const head = cat(enc("GIF89a"), [1, 0, 1, 0, 0x80, 0, 0], [0, 0, 0, 255, 255, 255]);
+    const loop = cat([0x21, 0xff, 11], enc("NETSCAPE2.0"), sub(new Uint8Array([1, 0, 0])));
+    const gce = cat([0x21, 0xf9, 4, 0, 10, 0, 0, 0]);
+    // local colour table of 2 entries, LZW size 2; a sub-block holding 0x3B is not the trailer
+    const frame = cat([0x2c, 0, 0, 0, 0, 1, 0, 1, 0, 0x80], [1, 2, 3, 4, 5, 6], [2], sub(new Uint8Array([0x44, 0x3b])));
+    const comment = cat([0x21, 0xfe], sub(SECRET));
+    const xmp = cat([0x21, 0xff, 11], enc("XMP DataXMP"), sub(SECRET));
+    const other = cat([0x21, 0xff, 11], enc("C2PA_GIF\x01\0\0"), sub(SECRET));
+    const text = cat([0x21, 0x01, 12], new Uint8Array(12), sub(SECRET));
+    const gif = cat(head, comment, loop, xmp, other, gce, frame, text, gce, frame, [0x3b], SECRET);
+    const out = await served(await form({ board: "uap", op_body: "gif" }, gif, "image/gif"));
+    expect(out).toEqual(cat(head, loop, gce, frame, gce, frame, [0x3b]));
+  });
+
+  it("rejects a file with an image signature but no image in it, and stores nothing", async () => {
+    const before = (await env.MEDIA.list({ prefix: "uploads/" })).objects.length;
+    for (const b of [cat(PNG.slice(0, 8), SECRET), cat([0xff, 0xd8, 0xff], SECRET), enc("GIF89a" + "LAT-37.2431"), cat(enc("RIFF"), le32(4), enc("WEBP"), SECRET)]) {
+      const r = await form({ board: "uap", op_body: "hollow" }, b);
+      expect(r.status).toBe(400);
+      expect(((await r.json()) as any).error).toMatch(/image/);
+    }
+    expect((await env.MEDIA.list({ prefix: "uploads/" })).objects.length).toBe(before);
   });
 });

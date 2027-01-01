@@ -1,6 +1,6 @@
 // /privacy text: one trusted HTML constant shared by the crawler body
 // (worker/lib/pages.ts) and the SPA screen (web/src/screens/Privacy.tsx).
-export const PRIVACY_UPDATED = "2026-12-27";
+export const PRIVACY_UPDATED = "2027-01-01";
 
 export const PRIVACY_HTML = `
 <p>RealUFO is an independent archive of declassified, public-domain UAP records. There are no accounts, no ads and no tracking across sites. To count visits we use <b>Cloudflare Web Analytics</b>, which sets no cookies, stores nothing in your browser and does not fingerprint you; it reports only aggregate page views, referrers and page speed.</p>
@@ -8,8 +8,8 @@ export const PRIVACY_HTML = `
 <ul>
 <li><b>Anonymous browser id.</b> Your browser makes a random id and keeps it in local storage. We store only a salted hash of it, to attribute votes and posts and to apply rate limits.</li>
 <li><b>Notifications (optional).</b> If you turn them on, we store your browser's push address, your notification choices and what you follow, linked to the hashed anonymous id. Turning notifications off deletes the push address.</li>
-<li><b>IP address.</b> Used only for rate limiting and stored as a salted hash, never in plain form.</li>
-<li><b>What you post.</b> Comments, threads, votes, verdicts and uploaded images are public. Uploads pass through Cloudflare's CSAM scanning.</li>
+<li><b>IP address.</b> Used only for rate limiting and stored as a salted hash, never in plain form. The hash is deleted within two days.</li>
+<li><b>What you post.</b> Comments, threads, votes, verdicts and uploaded images are public. Before we store an image we remove hidden data such as location, device details, comments and attached video. Uploads pass through Cloudflare's CSAM scanning.</li>
 <li><b>Ask questions.</b> Questions you ask are logged with the hashed browser id so we can improve answers. They are shown publicly only if you choose to share them.</li>
 <li><b>Your own AI key (optional).</b> If you pick an AI provider that needs your key, the key is kept in your browser's local storage and sent with each question you ask it. Our server passes it to that provider and does not store or log it.</li>
 <li><b>Preferences.</b> Theme and similar settings stay in your browser's local storage.</li>

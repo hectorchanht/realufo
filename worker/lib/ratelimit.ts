@@ -45,3 +45,18 @@ export async function overDailyCap(env: Env): Promise<boolean> {
   ).first<{ c: number }>();
   return (used?.c ?? 0) >= (Number(env.ASK_DAILY_MAX) || 2000);
 }
+
+/**
+ * Delete rows no limit reads any more, so the IP and browser hashes don't pile up.
+ * The longest reader is overDailyCap (since midnight UTC), so a day covers it. Runs on
+ * the cron, in batches from the oldest id so one statement never holds D1 for long.
+ */
+export async function pruneRateEvents(env: Env, batch = 5000): Promise<number> {
+  let total = 0;
+  for (let n = batch, i = 0; n === batch && i < 50; i++, total += n) {
+    n = (await env.DB.prepare(
+      "DELETE FROM rate_events WHERE id IN (SELECT id FROM rate_events WHERE created_at < datetime('now','-1 day') ORDER BY id LIMIT ?)"
+    ).bind(batch).run()).meta.changes;
+  }
+  return total;
+}

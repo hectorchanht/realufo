@@ -1,7 +1,7 @@
 import { env } from "cloudflare:test";
 import { describe, it, expect, beforeAll } from "vitest";
 import worker from "../index";
-import { seedTestDB } from "./helpers";
+import { PNG, seedTestDB } from "./helpers";
 
 beforeAll(() => seedTestDB(env.DB));
 const call = (p: string, init?: RequestInit) => worker.fetch(new Request("https://x" + p, init), env as any, {} as any);
@@ -46,7 +46,6 @@ describe("comments", () => {
   });
 });
 
-const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
 const withImage = (path: string, body: string, bytes = PNG) => {
   const f = new FormData();
   f.set("body", body);

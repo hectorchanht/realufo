@@ -18,3 +18,9 @@ export async function seedTestDB(DB: D1Database) {
   await applyD1Migrations(DB, env.TEST_MIGRATIONS);
   await DB.batch(env.TEST_SEED_SQL.map((s) => DB.prepare(s)));
 }
+
+// A real 1x1 PNG: an upload must hold an image, not only its signature.
+export const PNG = Uint8Array.from(
+  atob("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR4nGNgAAAAAgABSK+kcQAAAABJRU5ErkJggg=="),
+  (c) => c.charCodeAt(0),
+);

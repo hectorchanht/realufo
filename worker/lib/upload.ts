@@ -18,7 +18,7 @@ export const withThreadThumb = (env: Env, { thumbKey, recThumb, ...t }: any) => 
 
 // Type comes from magic bytes, never the client's Content-Type, so nothing but
 // these four raster formats (no SVG/HTML) can be stored or served.
-function sniff(b: Uint8Array): { mime: string; ext: string } | null {
+export function sniff(b: Uint8Array): { mime: string; ext: "jpg" | "png" | "gif" | "webp" } | null {
   const at = (i: number, ...xs: number[]) => xs.every((x, j) => b[i + j] === x);
   if (at(0, 0xff, 0xd8, 0xff)) return { mime: "image/jpeg", ext: "jpg" };
   if (at(0, 0x89, 0x50, 0x4e, 0x47)) return { mime: "image/png", ext: "png" };
@@ -54,8 +54,10 @@ export async function putImage(env: Env, file: File): Promise<string | Response>
   const bytes = new Uint8Array(await file.arrayBuffer());
   const t = sniff(bytes);
   if (!t) return error(400, "image must be JPG, PNG, GIF or WebP");
+  const clean = stripMeta(bytes, t.ext);
+  if (!clean) return error(400, "image is damaged or incomplete");
   const key = `uploads/${crypto.randomUUID()}.${t.ext}`;
-  await env.MEDIA.put(key, stripMeta(bytes, t.ext), { httpMetadata: { contentType: t.mime } });
+  await env.MEDIA.put(key, clean, { httpMetadata: { contentType: t.mime } });
   return key;
 }
 
