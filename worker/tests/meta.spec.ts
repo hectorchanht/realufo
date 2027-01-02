@@ -55,6 +55,16 @@ describe("injectMeta", () => {
     expect(out).toContain('name="twitter:card" content="summary"');
   });
 
+  it("states the size of the site card only, and an alt for every image", () => {
+    const card = injectMeta("<!--META-->", { title: "T", description: "d", image: "https://realufo.org/og.png", url: "https://r/" });
+    expect(card).toContain('<meta property="og:image:width" content="1200">');
+    expect(card).toContain('<meta property="og:image:height" content="630">');
+    expect(card).toContain('<meta property="og:image:alt" content="RealUFO: declassified UAP archive">');
+    const own = injectMeta("<!--META-->", { title: 'A "b"', description: "d", image: "https://c/i.jpg", url: "https://r/doc/1" });
+    expect(own).toContain('<meta property="og:image:alt" content="A &quot;b&quot;">');
+    expect(own).not.toMatch(/og:image:(width|height)/);
+  });
+
   it("uses twitter:card=summary_large_image when image is given", () => {
     const out = injectMeta("<head><!--META--></head>", {
       title: "T",

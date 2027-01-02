@@ -64,6 +64,9 @@ export function injectMeta(html: string, m: MetaInput): string {
     `<meta property="og:description" content="${od}">`,
     `<meta property="og:url" content="${u}">`,
     img && `<meta property="og:image" content="${img}">`,
+    // Only the site card has a size we know; a wrong size is worse than none.
+    og === shareCard() && `<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">`,
+    img && `<meta property="og:image:alt" content="${og === shareCard() ? "RealUFO: declassified UAP archive" : t}">`,
     `<meta name="twitter:card" content="${img ? "summary_large_image" : "summary"}">`,
     `<meta name="twitter:site" content="@realufo_org">`,
     // Twitter falls back to the OG tags when its own are absent, but the
